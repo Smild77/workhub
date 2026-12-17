@@ -3,6 +3,7 @@ rem Windows (cmd) wrapper: runs scripts/start.sh with Git Bash.
 rem   scripts\start.cmd          start / update
 rem   scripts\start.cmd --demo   start with demo data
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0.."
 
 where docker >nul 2>nul
