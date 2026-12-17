@@ -1,0 +1,50 @@
+@echo off
+rem Try WorkHub on Windows WITHOUT Docker: SQLite database + demo data.
+rem For trying it out only. A real server should use Docker (scripts\start.cmd).
+rem   scripts\local.cmd
+setlocal
+chcp 65001 >nul
+cd /d "%~dp0.."
+
+set "PY="
+py -3 --version >nul 2>nul
+if not errorlevel 1 set "PY=py -3"
+if not defined PY (
+  python --version >nul 2>nul
+  if not errorlevel 1 set "PY=python"
+)
+if not defined PY (
+  echo [WorkHub] Python not found. Install Python 3.12 or 3.13 from https://www.python.org/downloads/
+  echo           and tick "Add python.exe to PATH", then run this again.
+  exit /b 1
+)
+%PY% -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+if errorlevel 1 (
+  echo [WorkHub] Python is too old. Need 3.10 or newer.
+  exit /b 1
+)
+
+if not exist ".venv\Scripts\python.exe" (
+  echo [WorkHub] Creating .venv ...
+  %PY% -m venv .venv
+  if errorlevel 1 exit /b 1
+)
+set "VPY=.venv\Scripts\python.exe"
+
+echo [WorkHub] Installing packages, first time takes a minute ...
+"%VPY%" -m pip install -q --disable-pip-version-check -r requirements-local.txt
+if errorlevel 1 (
+  echo [WorkHub] pip install failed. On a company network pip may need a proxy:
+  echo           set HTTPS_PROXY=http://PROXY-HOST:PORT   then run this again.
+  exit /b 1
+)
+
+set "DJANGO_DEBUG=1"
+"%VPY%" manage.py migrate -v0
+if errorlevel 1 exit /b 1
+"%VPY%" manage.py seed_demo
+
+echo.
+echo [WorkHub] Open http://127.0.0.1:8000   all demo accounts incl. admin: password demo1234
+echo [WorkHub] Press Ctrl+C to stop.
+"%VPY%" manage.py runserver 127.0.0.1:8000

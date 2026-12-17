@@ -35,6 +35,7 @@
 ## เริ่มใช้งาน (Docker)
 
 ต้องมี [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) หรือ Docker Engine (Linux)
+(Docker Desktop ฟรีสำหรับใช้ส่วนตัวและบริษัทเล็ก แต่บริษัทที่มีพนักงานตั้งแต่ 250 คน หรือรายได้เกิน 10 ล้านดอลลาร์ต้องซื้อ license ส่วน Docker Engine บน Linux ใช้ฟรี)
 
 ```bash
 git clone https://github.com/Smild77/workhub.git
@@ -53,7 +54,9 @@ cd workhub
 | `tv` | จอห้องช่าง | เปิด `/maintenance/board/` บนทีวี |
 | `admin` | ผู้ดูแลระบบ | รหัสผ่านอยู่ในไฟล์ `.env` (`DJANGO_SUPERUSER_PASSWORD`) |
 
-**Windows (cmd):** ใช้ `scripts\start.cmd --demo` แทน (ต้องมี Git for Windows ซึ่งมากับ git อยู่แล้ว และเปิด Docker Desktop ไว้) ส่วนสคริปต์ backup/restore ให้รันใน Git Bash
+**ลองบน Windows แบบไม่ใช้ Docker:** `scripts\local.cmd` (ต้องมี Python 3.10 ขึ้นไป) ใช้ SQLite กับข้อมูลตัวอย่าง เหมาะสำหรับลองเล่นเท่านั้น
+
+**Windows (cmd) แบบมี Docker:** ใช้ `scripts\start.cmd --demo` แทน (ต้องมี Git for Windows ซึ่งมากับ git อยู่แล้ว และเปิด Docker Desktop ไว้) ส่วนสคริปต์ backup/restore ให้รันใน Git Bash
 
 ### ใช้งานจริง (ไม่ใส่ข้อมูลตัวอย่าง)
 
