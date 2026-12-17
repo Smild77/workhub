@@ -6,11 +6,14 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0.."
 
+echo [WorkHub] Checking Python ...
+rem "call" matters: if python/py is a .bat shim (e.g. pyenv-win), running it
+rem without call would end this script silently.
 set "PY="
-py -3 --version >nul 2>nul
+call py -3 --version >nul 2>nul
 if not errorlevel 1 set "PY=py -3"
 if not defined PY (
-  python --version >nul 2>nul
+  call python --version >nul 2>nul
   if not errorlevel 1 set "PY=python"
 )
 if not defined PY (
@@ -18,7 +21,8 @@ if not defined PY (
   echo           and tick "Add python.exe to PATH", then run this again.
   exit /b 1
 )
-%PY% -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+echo [WorkHub] Using: %PY%
+call %PY% -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
 if errorlevel 1 (
   echo [WorkHub] Python is too old. Need 3.10 or newer.
   exit /b 1
@@ -26,13 +30,13 @@ if errorlevel 1 (
 
 if not exist ".venv\Scripts\python.exe" (
   echo [WorkHub] Creating .venv ...
-  %PY% -m venv .venv
+  call %PY% -m venv .venv
   if errorlevel 1 exit /b 1
 )
 set "VPY=.venv\Scripts\python.exe"
 
 echo [WorkHub] Installing packages, first time takes a minute ...
-"%VPY%" -m pip install -q --disable-pip-version-check -r requirements-local.txt
+call "%VPY%" -m pip install -q --disable-pip-version-check -r requirements-local.txt
 if errorlevel 1 (
   echo [WorkHub] pip install failed. On a company network pip may need a proxy:
   echo           set HTTPS_PROXY=http://PROXY-HOST:PORT   then run this again.
@@ -40,11 +44,11 @@ if errorlevel 1 (
 )
 
 set "DJANGO_DEBUG=1"
-"%VPY%" manage.py migrate -v0
+call "%VPY%" manage.py migrate -v0
 if errorlevel 1 exit /b 1
-"%VPY%" manage.py seed_demo
+call "%VPY%" manage.py seed_demo
 
 echo.
 echo [WorkHub] Open http://127.0.0.1:8000   all demo accounts incl. admin: password demo1234
 echo [WorkHub] Press Ctrl+C to stop.
-"%VPY%" manage.py runserver 127.0.0.1:8000
+call "%VPY%" manage.py runserver 127.0.0.1:8000
