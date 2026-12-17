@@ -13,6 +13,9 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
+# Safety net if the repo was checked out on Windows with CRLF line endings.
+RUN sed -i 's/\r$//' scripts/*.sh
+
 # Static files are collected at build time (no secrets needed for this step).
 RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput -v0
 

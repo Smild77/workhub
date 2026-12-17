@@ -5,6 +5,8 @@
 #
 # The media file is optional (database only if you leave it out).
 set -euo pipefail
+# Git Bash on Windows: don't rewrite /app/... paths passed to docker.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 
 db_file="${1:?ระบุไฟล์ db-*.sql.gz}"

@@ -53,7 +53,7 @@ cd workhub
 | `tv` | จอห้องช่าง | เปิด `/maintenance/board/` บนทีวี |
 | `admin` | ผู้ดูแลระบบ | รหัสผ่านอยู่ในไฟล์ `.env` (`DJANGO_SUPERUSER_PASSWORD`) |
 
-> Windows: รันคำสั่ง `./scripts/*.sh` ใน **Git Bash** หรือ WSL ถ้ารันไม่ได้ ให้ก๊อป `.env.example` เป็น `.env` แก้ค่าเอง แล้วสั่ง `docker compose up -d --build`
+**Windows (cmd):** ใช้ `scripts\start.cmd --demo` แทน (ต้องมี Git for Windows ซึ่งมากับ git อยู่แล้ว และเปิด Docker Desktop ไว้) ส่วนสคริปต์ backup/restore ให้รันใน Git Bash
 
 ### ใช้งานจริง (ไม่ใส่ข้อมูลตัวอย่าง)
 

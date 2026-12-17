@@ -8,6 +8,8 @@
 #   30 23 * * * cd /path/to/workhub && ./scripts/backup.sh >> backups/backup.log 2>&1
 # Then copy the backups folder to another machine/NAS now and then.
 set -euo pipefail
+# Git Bash on Windows: don't rewrite /app/... paths passed to docker.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 mkdir -p backups
 stamp="$(date +%Y%m%d-%H%M)"

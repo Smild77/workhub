@@ -7,12 +7,20 @@
 # First run creates .env with random passwords. Run it again after `git pull`
 # to rebuild and restart with the new version; your data stays.
 set -euo pipefail
+# Git Bash on Windows: don't rewrite /app/... paths passed to docker.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 
 rand() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
 if [ ! -f .env ]; then
+  ipv4='^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'
   ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+  if ! [[ "$ip" =~ $ipv4 ]]; then
+    # Windows (Git Bash): first IPv4 address from ipconfig
+    ip="$(ipconfig 2>/dev/null | grep -a 'IPv4' | head -1 | sed -E 's/.*: *([0-9.]+).*/\1/' | tr -d '\r' || true)"
+  fi
+  [[ "$ip" =~ $ipv4 ]] || ip=""
   hosts="localhost,127.0.0.1${ip:+,$ip}"
   admin_pw="$(rand | cut -c1-12)"
   sed -e "s|^DJANGO_SECRET_KEY=.*|DJANGO_SECRET_KEY=$(rand)$(rand)|" \
@@ -22,6 +30,7 @@ if [ ! -f .env ]; then
       -e "s|^DJANGO_SUPERUSER_PASSWORD=.*|DJANGO_SUPERUSER_PASSWORD=$admin_pw|" \
       .env.example > .env
   echo "สร้างไฟล์ .env แล้ว — รหัสผ่าน admin: $admin_pw (เก็บไว้ใน .env ด้วย)"
+  echo "เปิดเว็บได้จาก: $hosts (เพิ่ม IP อื่นได้ที่ DJANGO_ALLOWED_HOSTS ใน .env)"
 fi
 
 docker compose up -d --build
