@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load workhub %}
+{% block title %}{{ machine.code }} {{ machine.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'maintenance:dashboard' %}">แจ้งซ่อม</a> › <a href="{% url 'maintenance:machine_list' %}">เครื่องจักร</a> › {{ machine.code }}</div>
+<div class="page-head">
+  <div>
+    <h1>{{ machine.code }} · {{ machine.name }}</h1>
+    <p class="sub">{{ machine.location|default:"ไม่ได้ระบุพื้นที่" }}{% if not machine.is_active %} · <span class="badge">เลิกใช้</span>{% endif %}</p>
+  </div>
+  <div class="btn-row">
+    {% if can_manage %}<a class="btn secondary" href="{% url 'maintenance:machine_edit' machine.code %}">แก้ไข</a>{% endif %}
+    {% if can_report and machine.is_active %}<a class="btn" href="{{ machine.report_url }}">{% include "_icon.html" with name="plus" %}แจ้งซ่อมเครื่องนี้</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <div class="kpis" style="grid-template-columns:repeat(2,1fr); margin:0">
+      <div class="kpi"><div class="label">แจ้งซ่อมทั้งหมด</div><div class="value">{{ stats.total }}</div></div>
+      <div class="kpi"><div class="label">90 วันล่าสุด</div><div class="value">{{ stats.last_90 }}</div></div>
+      <div class="kpi {% if stats.active %}warn{% endif %}"><div class="label">ยังไม่ปิด</div><div class="value">{{ stats.active }}</div></div>
+      <div class="kpi"><div class="label">เวลาซ่อมรวม 1 ปี {% help_tip "รวมจากที่ช่างกรอกในรายงานการซ่อม" %}</div><div class="value">{% widthratio stats.minutes_year 60 1 %} <small>ชม.</small></div></div>
+    </div>
+    <section class="card flush">
+      <div class="card-head"><h2>ประวัติการซ่อม</h2></div>
+      {% if page.object_list %}
+        {% include "maintenance/_ticket_rows.html" with tickets=page.object_list %}
+        {% include "includes/pagination.html" %}
+      {% else %}<p class="empty">เครื่องนี้ยังไม่เคยแจ้งซ่อม</p>{% endif %}
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="card" style="text-align:center">
+      <h3>QR แจ้งซ่อม {% help_tip "พิมพ์ติดที่เครื่อง คนสแกนด้วยกล้องมือถือแล้วจะเปิดฟอร์มแจ้งซ่อมของเครื่องนี้ทันที (ต้องล็อกอินก่อน)" %}</h3>
+      <div class="qr" style="margin:0 auto">{{ qr|safe }}</div>
+      <p style="margin:.5rem 0 0; font-size:.8rem; word-break:break-all" class="muted">{{ report_url }}</p>
+      {% if can_manage %}<a class="btn secondary small" style="margin-top:.5rem" href="{% url 'maintenance:machine_qr_sheet' %}?code={{ machine.code|urlencode }}">พิมพ์ QR</a>{% endif %}
+    </section>
+    {% if machine.note %}<section class="card"><h3>หมายเหตุ</h3><p class="prewrap" style="margin:0">{{ machine.note }}</p></section>{% endif %}
+  </aside>
+</div>
+{% endblock %}

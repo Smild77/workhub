@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}ไม่มีสิทธิ์{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>ไม่มีสิทธิ์เข้าหน้านี้</h1>
+  <p>{% if exception %}{{ exception }}{% else %}บัญชีของคุณยังไม่ได้รับสิทธิ์สำหรับส่วนนี้{% endif %}</p>
+  <p class="muted">ถ้าคิดว่าควรเข้าได้ ให้แจ้งหัวหน้าหรือผู้ดูแลระบบเพิ่มสิทธิ์ (ดูระดับสิทธิ์ได้ใน <a href="{% url 'core:help' %}#permissions">คู่มือ</a>)</p>
+  <a class="btn secondary" href="{% url 'core:home' %}">กลับไปงานของฉัน</a>
+</div>
+{% endblock %}

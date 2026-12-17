@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load workhub %}
+{% block title %}แจ้งซ่อม{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>แจ้งซ่อม</h1>
+    <p class="sub">ภาพรวมงานซ่อมทั้งหมด อัปเดตตามเวลาจริง</p>
+  </div>
+  {% if can_create %}<a class="btn hide-sm" href="{% url 'maintenance:ticket_create' %}">{% include "_icon.html" with name="plus" %}แจ้งซ่อม</a>{% endif %}
+</div>
+{% include "maintenance/_subnav.html" %}
+
+<div class="kpis">
+  <a class="kpi" href="?tab=all"><div class="label">แจ้งวันนี้</div><div class="value">{{ kpi.today }}</div></a>
+  <a class="kpi" href="?tab=active"><div class="label">ยังซ่อมไม่เสร็จ {% help_tip "งานที่อยู่ฝั่งช่าง: รอรับงาน + รับงานแล้ว + กำลังซ่อม + รออะไหล่" %}</div><div class="value">{{ kpi.open }}{% if kpi.unassigned %} <small class="muted">ไม่มีคนรับ {{ kpi.unassigned }}</small>{% endif %}</div></a>
+  <a class="kpi violet" href="?tab=done"><div class="label">รอตรวจรับ</div><div class="value">{{ kpi.waiting_verify }}</div></a>
+  <a class="kpi {% if kpi.overdue %}danger{% endif %}" href="?tab=overdue"><div class="label">เกินกำหนด</div><div class="value">{{ kpi.overdue }}</div></a>
+  <div class="kpi {% if kpi.oldest_days and kpi.oldest_days >= 3 %}warn{% endif %}"><div class="label">ค้างนานสุด</div><div class="value">{% if kpi.oldest_days is not None %}{{ kpi.oldest_days }} <small>วัน</small>{% else %}-{% endif %}</div></div>
+  <div class="kpi"><div class="label">เวลาซ่อมเฉลี่ย {% help_tip "นับจากตอนแจ้ง ถึงตอนช่างกดซ่อมเสร็จ เฉพาะงานใน 30 วันล่าสุด" %}</div><div class="value">{% if kpi.avg_repair %}{{ kpi.avg_repair.0 }} <small>{{ kpi.avg_repair.1 }}</small>{% else %}-{% endif %}</div></div>
+</div>
+
+<div class="grid grid-main">
+  <section class="card">
+    <form class="filters" method="get" hx-get="{% url 'maintenance:dashboard' %}" hx-target="#ticket-list" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change, submit, input changed delay:400ms from:#id_q" style="margin-bottom:.75rem">
+      <input type="hidden" name="tab" id="tab-input" value="{{ tab }}">
+      <div class="field"><label for="id_q">ค้นหา</label>{{ filter_form.q.as_widget }}</div>
+      <div class="field"><label for="id_machine">เครื่อง</label>{{ filter_form.machine }}</div>
+      <div class="field"><label for="id_assignee">ช่าง</label>{{ filter_form.assignee }}</div>
+      <div class="field"><label for="id_priority">ความเร่งด่วน</label>{{ filter_form.priority }}</div>
+      <noscript><button class="btn" type="submit">กรอง</button></noscript>
+    </form>
+    {% include "maintenance/_ticket_table.html" %}
+  </section>
+
+  <aside class="stack">
+    <section class="card">
+      <h3>งานค้างของช่างแต่ละคน {% help_tip "นับเฉพาะงานที่ยังซ่อมไม่เสร็จ ดูว่าใครงานล้นมือ จะได้แบ่งงานได้" %}</h3>
+      {% if workload %}
+        {% with top=workload.0.n %}
+        <table class="table">
+          {% for w in workload %}
+          <tr>
+            <td><a href="?tab=open&assignee={{ w.assignee__id }}">{% if w.assignee__first_name %}{{ w.assignee__first_name }} {{ w.assignee__last_name }}{% else %}{{ w.assignee__username }}{% endif %}</a>
+              <div class="bar"><span style="width: {% widthratio w.n top 100 %}%"></span></div></td>
+            <td class="num">{{ w.n }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% endwith %}
+      {% else %}<p class="muted">ไม่มีงานค้าง</p>{% endif %}
+      {% if kpi.unassigned %}<p style="margin:.5rem 0 0"><a href="?tab=new">ยังไม่มีคนรับ {{ kpi.unassigned }} งาน →</a></p>{% endif %}
+    </section>
+    <section class="card">
+      <h3>เครื่องที่แจ้งซ่อมบ่อย (30 วัน)</h3>
+      {% if top_machines %}
+        <table class="table">
+          {% for m in top_machines %}
+            <tr><td><a href="{{ m.get_absolute_url }}">{{ m.code }}</a> <small class="muted">{{ m.name }}</small></td><td class="num">{{ m.n }} ครั้ง</td></tr>
+          {% endfor %}
+        </table>
+      {% else %}<p class="muted">ยังไม่มีข้อมูล</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% if can_create %}<a class="btn fab" href="{% url 'maintenance:ticket_create' %}">{% include "_icon.html" with name="plus" %}แจ้งซ่อม</a>{% endif %}
+{% endblock %}

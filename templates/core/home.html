@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load workhub %}
+{% block title %}งานของฉัน{% endblock %}
+{% block content %}
+<div class="hello">
+  <div>
+    <h1>สวัสดี {{ user|display_name }}</h1>
+    <p class="muted" style="margin:0">
+      {% if total_waiting %}มีงานรอคุณอยู่ <b>{{ total_waiting }}</b> รายการ{% else %}ตอนนี้ไม่มีงานค้างที่คุณ 👍{% endif %}
+      {% help_tip "หน้านี้รวมทุกอย่างที่รอคุณอยู่จากทุกหมวด เปิดเว็บมาดูหน้านี้หน้าเดียวก็รู้ว่าต้องทำอะไรต่อ" %}
+    </p>
+  </div>
+  {% for spec, level in modules %}{% if spec.key == "maintenance" and level >= 2 %}
+    <a class="btn" href="{% url 'maintenance:ticket_create' %}">{% include "_icon.html" with name="plus" %}แจ้งซ่อม</a>
+  {% endif %}{% endfor %}
+</div>
+
+<section class="card welcome" data-dismiss-key="welcome-v1" hidden style="margin-bottom:1rem">
+  <h2>ยินดีต้อนรับสู่ {{ workhub_name }}</h2>
+  <p style="margin:0">ทุกอย่างอยู่ในเว็บนี้ที่เดียว ไม่ต้องส่งไฟล์ทางไลน์แล้ว</p>
+  <ol>
+    <li><b>งานของฉัน</b> (หน้านี้) — รวมงานที่รอคุณอยู่</li>
+    <li><b>กระดิ่ง</b> มุมขวาบน — มีอะไรใหม่จะขึ้นตัวเลขสีแดง</li>
+    <li>เห็นปุ่ม <b>?</b> ตรงไหน กดอ่านคำอธิบายได้ · อ่านทั้งหมดที่ <a href="{% url 'core:help' %}">คู่มือ</a></li>
+  </ol>
+  <button type="button" class="btn small" data-dismiss>เข้าใจแล้ว</button>
+</section>
+
+{% if sections %}
+<div class="grid grid-2">
+  {% for spec, s in sections %}
+    <section class="card flush {{ s.tone }}">
+      <div class="card-head">
+        <h2>{{ s.title }} <span class="badge count">{{ s.count }}</span>{% if s.help_text %} {% help_tip s.help_text %}{% endif %}</h2>
+        <small class="muted">{{ spec.name }}</small>
+      </div>
+      {% if s.items %}
+        {% include s.template with tickets=s.items %}
+        {% if s.more_url %}<a class="more" href="{{ s.more_url }}">ดูทั้งหมด {{ s.count }} รายการ →</a>{% endif %}
+      {% else %}
+        <p class="empty">{{ s.empty_text }}</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2 style="margin-top:1.5rem">หมวดทั้งหมด</h2>
+<div class="module-cards">
+  {% for spec, level in modules %}
+    {% if spec.is_ready %}
+      <a class="card module-card" href="{{ spec.url }}">
+        <h3>{% include "_icon.html" with name=spec.icon %}{{ spec.name }}</h3>
+        <p class="muted" style="margin:0 0 .4rem">{{ spec.description }}</p>
+        <span class="badge level-{{ level }}">สิทธิ์ของคุณ: {% if level == 3 %}ผู้ดูแลหมวด{% elif level == 2 %}ใช้งาน{% elif level == 1 %}ดูอย่างเดียว{% endif %}</span>
+      </a>
+    {% else %}
+      <div class="card module-card soon">
+        <h3>{% include "_icon.html" with name=spec.icon %}{{ spec.name }}</h3>
+        <p class="muted" style="margin:0 0 .4rem">{{ spec.description }}</p>
+        <span class="badge">เร็วๆ นี้</span>
+      </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

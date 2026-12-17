@@ -1,0 +1,124 @@
+"""
+Shared services every module uses: notifications, audit log, attachments,
+document numbers. Modules call these instead of touching the models directly,
+so behaviour stays the same everywhere.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Iterable
+
+from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from .models import Attachment, AuditLog, DocumentCounter, Notification
+
+# --- Notifications -------------------------------------------------------------
+
+
+def notify(recipients: Iterable, message: str, url: str = "", module: str = "", actor=None) -> int:
+    """Create one notification per recipient. The actor never notifies themself.
+    `recipients` may contain users or user IDs; duplicates are ignored."""
+    actor_id = getattr(actor, "pk", None)
+    ids = set()
+    for r in recipients:
+        if r is None:
+            continue
+        rid = getattr(r, "pk", r)
+        if rid != actor_id:
+            ids.add(rid)
+    now = timezone.now()
+    Notification.objects.bulk_create(
+        [
+            Notification(recipient_id=rid, actor=actor, module=module, message=message[:255], url=url, created_at=now)
+            for rid in ids
+        ]
+    )
+    return len(ids)
+
+
+def unread_count(user) -> int:
+    if not user.is_authenticated:
+        return 0
+    return Notification.objects.filter(recipient=user, is_read=False).count()
+
+
+# --- Audit log -----------------------------------------------------------------
+
+
+def client_ip(request) -> str | None:
+    if request is None:
+        return None
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR")
+
+
+def audit(actor, module: str, action: str, message: str, obj=None, request=None) -> AuditLog:
+    entry = AuditLog(
+        actor=actor if getattr(actor, "is_authenticated", False) else None,
+        module=module,
+        action=action,
+        message=message[:500],
+        ip_address=client_ip(request),
+    )
+    if obj is not None:
+        entry.content_type = ContentType.objects.get_for_model(obj)
+        entry.object_id = obj.pk
+        entry.object_repr = str(obj)[:200]
+    entry.save()
+    return entry
+
+
+# --- Document numbers ----------------------------------------------------------
+
+
+def next_document_number(prefix: str, when=None, digits: int = 4) -> str:
+    """Return e.g. MR-2612-0007. The counter restarts every month per prefix.
+    Safe under concurrent requests (row lock on Postgres)."""
+    when = timezone.localtime(when or timezone.now())
+    period = when.strftime("%y%m")
+    key = f"{prefix}-{period}"
+    with transaction.atomic():
+        counter, _ = DocumentCounter.objects.select_for_update().get_or_create(key=key)
+        counter.last_value += 1
+        counter.save(update_fields=["last_value"])
+        return f"{key}-{counter.last_value:0{digits}d}"
+
+
+# --- Attachments ---------------------------------------------------------------
+
+
+def validate_upload(f) -> None:
+    ext = os.path.splitext(f.name)[1].lower().lstrip(".")
+    allowed = settings.WORKHUB_ALLOWED_UPLOAD_EXTENSIONS
+    if ext not in allowed:
+        raise ValidationError(f"ไม่รองรับไฟล์ .{ext or '?'} (รองรับ: {', '.join(allowed)})")
+    max_bytes = settings.WORKHUB_MAX_UPLOAD_MB * 1024 * 1024
+    if f.size > max_bytes:
+        raise ValidationError(f"ไฟล์ {f.name} ใหญ่เกิน {settings.WORKHUB_MAX_UPLOAD_MB} MB")
+
+
+def save_attachments(obj, files, module: str, user, kind: str = "") -> list[Attachment]:
+    saved = []
+    ct = ContentType.objects.get_for_model(obj)
+    for f in files or []:
+        validate_upload(f)
+        att = Attachment(
+            content_type=ct,
+            object_id=obj.pk,
+            module=module,
+            kind=kind,
+            original_name=os.path.basename(f.name)[:255],
+            size=f.size,
+            uploaded_by=user,
+        )
+        att.file.save(f.name, f, save=False)
+        att.save()
+        saved.append(att)
+    return saved

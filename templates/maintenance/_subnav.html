@@ -1,0 +1,5 @@
+<nav class="tabs no-print" aria-label="เมนูแจ้งซ่อม" style="margin-bottom:1rem">
+  <a href="{% url 'maintenance:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">ภาพรวม / รายการ</a>
+  <a href="{% url 'maintenance:machine_list' %}" class="{% if 'machine' in request.resolver_match.url_name %}active{% endif %}">เครื่องจักร</a>
+  <a href="{% url 'maintenance:board' %}">จอห้องช่าง (ทีวี)</a>
+</nav>

@@ -1,0 +1,26 @@
+{% load workhub %}<ul class="rows">
+  {% for t in tickets %}
+  <li>
+    <a class="trow" href="{{ t.get_absolute_url }}">
+      <div class="t-main">
+        <div class="t-title"><span class="t-num">{{ t.number }}</span>{{ t.title }}</div>
+        <div class="t-meta">
+          <span>{{ t.place }}</span>
+          {% if t.assignee %}<span>ช่าง: {{ t.assignee|display_name }}</span>{% elif t.status == "new" %}<span>ยังไม่มีคนรับ</span>{% endif %}
+          {% if t.due_date %}<span>กำหนด {{ t.due_date|thdate }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="t-side">
+        <span class="t-badges">
+          {% if t.priority >= 3 %}<span class="badge p-{{ t.priority }}">{{ t.get_priority_display }}</span>{% endif %}
+          {% if t.is_overdue %}<span class="badge overdue">เกินกำหนด</span>{% endif %}
+          <span class="badge s-{{ t.status }}">{{ t.get_status_display }}</span>
+        </span>
+        <span class="t-age{% if t.is_active and t.age_days >= 3 %} old{% endif %}" title="แจ้งเมื่อ {{ t.created_at|thdatetime }}">
+          {% if t.is_active %}{% if t.age_days == 0 %}วันนี้{% else %}ค้าง {{ t.age_days }} วัน{% endif %}{% else %}{{ t.created_at|thdate }}{% endif %}
+        </span>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>

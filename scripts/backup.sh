@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Back up the database and all uploaded files into ./backups
+# Keeps the newest 14 of each. Safe to run while people are using the system.
+#
+#   ./scripts/backup.sh
+#
+# Run it every night (Linux cron example, 23:30):
+#   30 23 * * * cd /path/to/workhub && ./scripts/backup.sh >> backups/backup.log 2>&1
+# Then copy the backups folder to another machine/NAS now and then.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p backups
+stamp="$(date +%Y%m%d-%H%M)"
+
+docker compose exec -T db pg_dump -U workhub -d workhub --clean --if-exists | gzip > "backups/db-$stamp.sql.gz"
+docker compose exec -T web tar czf - -C /app/media . > "backups/media-$stamp.tar.gz"
+
+for pattern in "db-*.sql.gz" "media-*.tar.gz"; do
+  # shellcheck disable=SC2012
+  ls -1t backups/$pattern 2>/dev/null | tail -n +15 | while read -r old; do rm -f "$old"; done
+done
+
+echo "สำรองข้อมูลแล้ว: backups/db-$stamp.sql.gz, backups/media-$stamp.tar.gz"

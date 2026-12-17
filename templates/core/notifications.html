@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load workhub %}
+{% block title %}การแจ้งเตือน{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>การแจ้งเตือน</h1>
+    <p class="sub">กดที่รายการเพื่อไปที่งานนั้น ระบบจะทำเครื่องหมายว่าอ่านแล้วให้</p>
+  </div>
+  {% if unread_notifications %}
+  <form method="post" action="{% url 'core:notifications_read_all' %}">{% csrf_token %}
+    <button class="btn secondary" type="submit">อ่านแล้วทั้งหมด</button>
+  </form>
+  {% endif %}
+</div>
+<section class="card flush">
+  {% if page.object_list %}
+  <ul class="rows">
+    {% for n in page %}
+      <li>
+        <a class="trow" href="{% url 'core:notification_go' n.pk %}" style="{% if not n.is_read %}background:#f0fdfa{% endif %}">
+          <div class="t-main">
+            <div class="t-title" style="{% if n.is_read %}font-weight:400{% endif %}">{{ n.message }}</div>
+            <div class="t-meta">{% if n.actor %}<span>โดย {{ n.actor|display_name }}</span>{% endif %}<span>{{ n.created_at|thdatetime }}</span></div>
+          </div>
+          <div class="t-side">{% if not n.is_read %}<span class="badge count">ใหม่</span>{% endif %}<span class="t-age">{{ n.created_at|ago }}</span></div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "includes/pagination.html" %}
+  {% else %}
+    <p class="empty">ยังไม่มีการแจ้งเตือน</p>
+  {% endif %}
+</section>
+{% endblock %}

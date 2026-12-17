@@ -1,0 +1,34 @@
+{% load workhub %}<div class="board">
+  <div class="board-head">
+    <h1>งานซ่อม · {{ workhub_name }}</h1>
+    <div class="board-kpis">
+      <span>แจ้งวันนี้<b>{{ kpi.today }}</b></span>
+      <span>ยังไม่เสร็จ<b>{{ kpi.open }}</b></span>
+      <span class="{% if kpi.overdue %}danger{% endif %}">เกินกำหนด<b>{{ kpi.overdue }}</b></span>
+      <span>อัปเดต {{ now|date:"H:i" }}</span>
+    </div>
+  </div>
+  <div class="board-cols">
+    {% for title, items, key in columns %}
+    <section class="board-col">
+      <h2><span>{{ title }}</span><span>{{ items|length }}</span></h2>
+      {% for t in items|slice:":12" %}
+        <div class="board-card p-{{ t.priority }}">
+          <div class="bc-title">{{ t.title }}</div>
+          <div class="bc-meta">
+            <span>{{ t.place }}</span>
+            <span class="{% if t.age_days >= 3 %}old{% endif %}">{% if t.age_days == 0 %}วันนี้{% else %}{{ t.age_days }} วัน{% endif %}</span>
+          </div>
+          <div class="bc-meta">
+            <span>{{ t.number }}{% if t.priority == 4 %} · ด่วนมาก{% endif %}</span>
+            <span>{% if key == "done" %}รอ {{ t.reporter|display_name }} ตรวจรับ{% elif t.assignee %}{{ t.assignee|display_name }}{% else %}ยังไม่มีคนรับ{% endif %}</span>
+          </div>
+        </div>
+      {% empty %}
+        <p style="color:#64748b">ไม่มี</p>
+      {% endfor %}
+      {% if items|length > 12 %}<p style="color:#94a3b8">และอีก {{ items|length|add:"-12" }} งาน</p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>

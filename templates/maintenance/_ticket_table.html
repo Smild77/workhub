@@ -1,0 +1,14 @@
+<div id="ticket-list">
+  <nav class="tabs" aria-label="กรองตามสถานะ">
+    {% load workhub %}
+    {% for key, label in tabs %}
+      <a href="{% url_replace tab=key %}" hx-get="{% url_replace tab=key %}" hx-target="#ticket-list" hx-swap="outerHTML" hx-push-url="true" hx-on:click="var i=document.getElementById('tab-input'); if(i) i.value='{{ key }}'" class="{% if key == tab %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if page.object_list %}
+    {% include "maintenance/_ticket_rows.html" with tickets=page.object_list %}
+    {% include "includes/pagination.html" with hx=True %}
+  {% else %}
+    <p class="empty">ไม่มีรายการในกลุ่มนี้</p>
+  {% endif %}
+</div>

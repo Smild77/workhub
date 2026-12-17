@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}ไม่พบหน้า{% endblock %}
+{% block shell %}{% if user.is_authenticated %}{{ block.super }}{% else %}<main class="page">{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>ไม่พบหน้านี้</h1>
+  <p>ลิงก์อาจผิด หรือรายการนี้ถูกลบไปแล้ว</p>
+  <a class="btn secondary" href="/">กลับหน้าแรก</a>
+</div>
+{% endblock %}</main>{% endif %}{% endblock %}

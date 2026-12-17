@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load workhub %}
+{% block title %}{{ ticket.number }} {{ ticket.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{% url 'maintenance:dashboard' %}">แจ้งซ่อม</a> › {{ ticket.number }}</div>
+<div class="page-head">
+  <div style="min-width:0">
+    <h1>{{ ticket.title }}</h1>
+    <p class="sub row" style="gap:.35rem">
+      <span>{{ ticket.number }}</span>
+      <span class="badge s-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+      {% if ticket.priority >= 3 %}<span class="badge p-{{ ticket.priority }}">{{ ticket.get_priority_display }}</span>{% endif %}
+      {% if ticket.is_overdue %}<span class="badge overdue">เกินกำหนด</span>{% endif %}
+      {% if ticket.reopen_count %}<span class="badge" title="ผู้แจ้งส่งกลับเพราะยังไม่หาย">ถูกส่งกลับ {{ ticket.reopen_count }} ครั้ง</span>{% endif %}
+      <a href="{% url 'core:help' %}#status" class="muted" style="font-size:.85rem">สถานะนี้หมายถึงอะไร?</a>
+    </p>
+  </div>
+  {% if can_edit %}<a class="btn secondary small" href="{% url 'maintenance:ticket_edit' ticket.number %}">แก้ไขใบแจ้ง</a>{% endif %}
+</div>
+
+{% if status_steps %}
+<ol class="steps" aria-label="ความคืบหน้า">
+  {% for s in status_steps %}<li class="{{ s.state }}">{{ s.label }}</li>{% endfor %}
+</ol>
+{% endif %}
+
+<div class="grid grid-main">
+<div class="stack">
+
+  <section class="card {% if simple_actions or note_actions or can_complete %}attention{% endif %}">
+    <h2>ขั้นตอนถัดไป</h2>
+    <p style="margin-bottom:.75rem">
+      {% if ticket.status == "new" %}{% if ticket.assignee %}มอบหมายให้ <b>{{ ticket.assignee|display_name }}</b> แล้ว รอกดรับงาน{% else %}รอช่างกด <b>รับงาน</b>{% endif %}
+      {% elif ticket.status == "accepted" %}<b>{{ ticket.assignee|display_name }}</b> รับงานแล้ว รอเริ่มซ่อม
+      {% elif ticket.status == "in_progress" %}<b>{{ ticket.assignee|display_name }}</b> กำลังซ่อม
+      {% elif ticket.status == "waiting_parts" %}รออะไหล่ — ดูรายละเอียดในประวัติด้านล่าง
+      {% elif ticket.status == "done" %}ช่างซ่อมเสร็จแล้ว รอ <b>{{ ticket.reporter|display_name }}</b> ตรวจรับ
+      {% elif ticket.status == "closed" %}ปิดงานแล้วเมื่อ {{ ticket.closed_at|thdatetime }}
+      {% elif ticket.status == "cancelled" %}ใบแจ้งนี้ถูกยกเลิกแล้ว
+      {% endif %}
+    </p>
+    {% if simple_actions or note_actions or can_complete %}
+    <div class="actions">
+      {% if can_complete %}
+        <a class="btn success block" href="{% url 'maintenance:ticket_complete' ticket.number %}">ซ่อมเสร็จ · กรอกรายงาน</a>
+      {% endif %}
+      {% for a in simple_actions %}
+        <form method="post" action="{% url 'maintenance:ticket_action' ticket.number a.key %}">{% csrf_token %}
+          <button class="btn {{ a.style }} block" type="submit">{{ a.label }}</button>
+          {% if a.hint %}<p class="help muted" style="margin:.25rem 0 0; font-size:.85rem">{{ a.hint }}</p>{% endif %}
+        </form>
+      {% endfor %}
+      {% for a in note_actions %}
+        <details class="action-note">
+          <summary class="btn {{ a.style }} block">{{ a.label }}</summary>
+          <form class="note-box" method="post" action="{% url 'maintenance:ticket_action' ticket.number a.key %}">{% csrf_token %}
+            <div class="field"><label for="note-{{ a.key }}">{{ a.note_label }} <span class="req">*</span></label>
+              <textarea id="note-{{ a.key }}" name="note" rows="2" required></textarea></div>
+            <button class="btn {% if a.style == 'ghost' %}secondary{% else %}{{ a.style }}{% endif %}" type="submit">ยืนยัน: {{ a.label }}</button>
+          </form>
+        </details>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>รายละเอียดที่แจ้ง</h2>
+    {% if ticket.description %}<p class="prewrap">{{ ticket.description }}</p>{% else %}<p class="muted">ไม่มีรายละเอียดเพิ่มเติม</p>{% endif %}
+    {% if files_before %}<h3>รูป / ไฟล์ตอนแจ้ง</h3>{% include "maintenance/_files.html" with files=files_before %}{% endif %}
+  </section>
+
+  {% if ticket.action_taken or ticket.status == "done" or ticket.status == "closed" %}
+  <section class="card">
+    <h2>รายงานการซ่อม</h2>
+    <dl class="kv">
+      <dt>สาเหตุ</dt><dd class="prewrap">{{ ticket.cause|default:"-" }}</dd>
+      <dt>สิ่งที่แก้ไข</dt><dd class="prewrap">{{ ticket.action_taken|default:"-" }}</dd>
+      <dt>อะไหล่ที่ใช้</dt><dd class="prewrap">{{ ticket.parts_used|default:"-" }}</dd>
+      <dt>เวลาที่ใช้</dt><dd>{% if ticket.work_minutes %}{{ ticket.work_minutes }} นาที{% else %}-{% endif %}</dd>
+      <dt>ซ่อมเสร็จเมื่อ</dt><dd>{{ ticket.done_at|thdatetime|default:"-" }}</dd>
+    </dl>
+    {% if files_after %}<h3 style="margin-top:.75rem">รูปหลังซ่อม</h3>{% include "maintenance/_files.html" with files=files_after %}{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="card" id="timeline">
+    <h2>ประวัติและความคิดเห็น</h2>
+    <ul class="timeline">
+      {% for e in events %}
+      <li class="k-{{ e.kind }}">
+        <div class="ev-head">
+          <b>{{ e.actor|display_name }}</b>
+          {% if e.kind == "status" %}{{ e.text }}{% if e.from_status %} <span class="muted">({{ e.get_from_status_display }} → {{ e.get_to_status_display }})</span>{% endif %}
+          {% elif e.kind == "comment" %}แสดงความคิดเห็น{% if e.text %} · {{ e.text }}{% endif %}
+          {% else %}{{ e.text }}{% endif %}
+        </div>
+        <div class="ev-time">{{ e.created_at|thdatetime }} · {{ e.created_at|ago }}</div>
+        {% if e.note %}<div class="ev-note">{{ e.note }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if files_other %}<h3>ไฟล์ที่แนบในความคิดเห็น</h3>{% include "maintenance/_files.html" with files=files_other %}{% endif %}
+
+    {% if can_comment %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'maintenance:ticket_comment' ticket.number %}" style="margin-top:1rem">
+      {% csrf_token %}
+      {% include "includes/field.html" with field=comment_form.text %}
+      {% if can_upload %}{% include "includes/field.html" with field=comment_form.files %}{% endif %}
+      <button class="btn secondary" type="submit">ส่งความคิดเห็น</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<aside class="stack">
+  <section class="card">
+    <h3>ข้อมูลงาน</h3>
+    <dl class="kv">
+      <dt>เครื่อง</dt><dd>{% if ticket.machine %}<a href="{{ ticket.machine.get_absolute_url }}">{{ ticket.machine.code }}</a> {{ ticket.machine.name }}{% else %}-{% endif %}</dd>
+      <dt>พื้นที่</dt><dd>{% if ticket.location %}{{ ticket.location }}{% elif ticket.machine.location %}{{ ticket.machine.location }}{% else %}-{% endif %}</dd>
+      <dt>ความเร่งด่วน</dt><dd>{{ ticket.get_priority_display }}</dd>
+      <dt>ผู้แจ้ง</dt><dd>{{ ticket.reporter|display_name }}</dd>
+      <dt>ช่าง</dt><dd>{% if ticket.assignee %}{{ ticket.assignee|display_name }}{% else %}<span class="muted">ยังไม่มี</span>{% endif %}</dd>
+      <dt>แจ้งเมื่อ</dt><dd>{{ ticket.created_at|thdatetime }}</dd>
+      <dt>กำหนดเสร็จ</dt><dd>{% if ticket.due_date %}{{ ticket.due_date|thdate }}{% else %}<span class="muted">ไม่ได้กำหนด</span>{% endif %}</dd>
+      <dt>{% if ticket.is_active %}ค้างมา{% else %}ใช้เวลา{% endif %}</dt><dd>{{ ticket.age_days }} วัน</dd>
+    </dl>
+  </section>
+
+  {% if can_assign %}
+  <section class="card">
+    <h3>มอบหมายงาน {% help_tip "เลือกช่างที่จะรับผิดชอบ ช่างจะได้รับแจ้งเตือน และต้องกด 'รับงาน' เพื่อยืนยัน" %}</h3>
+    <form method="post" action="{% url 'maintenance:ticket_assign' ticket.number %}">
+      {% csrf_token %}
+      <div class="field">{{ assign_form.assignee }}</div>
+      <button class="btn secondary block" type="submit">บันทึกการมอบหมาย</button>
+    </form>
+  </section>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}
