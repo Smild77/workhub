@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="documents.fill.title_new">Fill a form</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="documentsFillPage()">
+  <div class="crumbs"><a href="/documents/" x-text="$t('documents.title')">Document forms</a> › <a :href="doc ? '/documents/doc.html?no=' + encodeURIComponent(doc.number) : '/documents/new.html'" x-text="doc ? doc.number : $t('documents.new.title')"></a></div>
+
+  <div class="err-box" x-show="loadError" x-cloak role="alert">
+    <span x-text="loadError"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+  <div class="card notfound-box" x-show="notFound" x-cloak>
+    <h2 x-text="$t('documents.notfound.title')">We cannot find this document</h2>
+    <p class="muted" x-text="$t('documents.notfound.text')">The number may be wrong, or the document is not one you can open.</p>
+    <a class="btn" href="/documents/" x-text="$t('documents.notfound.back')">Back to the documents</a>
+  </div>
+  <div class="card notfound-box" x-show="locked" x-cloak>
+    <h2 x-text="$t('documents.fill.locked_title')">This document cannot be edited now</h2>
+    <p class="muted" x-text="$t('documents.fill.locked_text')">Only a draft or a document sent back for changes can be edited.</p>
+    <a class="btn" :href="doc ? '/documents/doc.html?no=' + encodeURIComponent(doc.number) : '/documents/'" x-text="$t('documents.fill.open_document')">Open the document</a>
+  </div>
+  <div class="card flush" x-show="loading" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
+
+  <template x-if="ready">
+  <div>
+    <div class="page-head">
+      <div style="min-width:0">
+        <h1 style="overflow-wrap:anywhere" x-text="doc ? $t('documents.fill.title_edit', {number: doc.number}) : $t('documents.fill.title_new')"></h1>
+        <p class="sub row" style="gap:.4rem">
+          <span class="kind-ico" :class="tpl.kind" x-text="tpl.kind === 'xlsx' ? 'X' : 'W'"></span>
+          <b x-text="tpl.name"></b>
+          <span x-text="tpl.code + ' · ' + $t('documents.rev_n', {n: tpl.revision}) + ' · ' + dc.kindName(tpl.kind)"></span>
+          <span class="badge" :class="'ds-' + (doc ? doc.status : 'draft')" x-text="$t('documents.status.' + (doc ? doc.status : 'draft'))"></span>
+          <a href="/help.html#documents" class="muted" style="font-size:.85rem" x-text="$t('documents.fill.how')">How do I fill this?</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="warn-note" x-show="changesNote" x-cloak><b x-text="$t('documents.fill.changes_asked')"></b> <span class="prewrap" x-text="changesNote"></span></div>
+    <div class="warn-note" x-show="me && !me.has_signature" x-cloak><span x-text="$t('documents.fill.no_signature')"></span> <a href="/profile.html" x-text="$t('documents.fill.add_signature')"></a></div>
+
+    <div class="grid grid-main">
+      <form @submit.prevent novalidate>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+          <div class="field" :class="{'has-error': errs.title}">
+            <label for="v_title"><span x-text="$t('documents.fill.doc_title')">Subject</span> <span class="req">*</span></label>
+            <input type="text" id="v_title" x-model="f.title" maxlength="200" :placeholder="$t('documents.fill.doc_title_ph')">
+            <p class="error" x-show="errs.title" x-text="errs.title"></p>
+          </div>
+          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:0 1rem">
+            <div class="field" :class="{'has-error': errs.doc_date}">
+              <label for="v_doc_date"><span x-text="$t('documents.fill.doc_date')">Document date</span> <span class="req">*</span></label>
+              <input type="date" id="v_doc_date" x-model="f.doc_date" :max="today">
+              <p class="error" x-show="errs.doc_date" x-text="errs.doc_date"></p>
+            </div>
+            <div class="field" :class="{'has-error': errs.department}">
+              <label for="v_department" x-text="$t('documents.fill.department')">Department</label>
+              <input type="text" id="v_department" x-model="f.department" maxlength="100" :placeholder="$t('documents.fill.department_ph')">
+              <p class="help" x-show="me && !me.department" x-cloak><span x-text="$t('documents.fill.department_help')"></span> <a href="/profile.html" x-text="$t('nav.profile')"></a></p>
+              <p class="error" x-show="errs.department" x-text="errs.department"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 x-text="tpl.name"></h2>
+          <template x-for="b in blocks" :key="b.type === 'table' ? b.id : b.f.name">
+            <div>
+              <!-- one field -->
+              <template x-if="b.type === 'field' && b.f.type !== 'sum'">
+                <div class="field" :class="{'has-error': errs[b.f.name]}" x-data="{get f() { return b.f; }}">
+                  <label :for="'v_' + f.name" x-show="f.type !== 'check'"><span x-text="dc.label(f)"></span> <span class="req" x-show="f.required">*</span></label>
+                  <!--# include virtual="/partials/documents-input.html" -->
+                  <p class="baht-text" x-show="f.type === 'money'" x-text="values[f.name] && dc.isNumber(values[f.name]) ? dc.bahtText(values[f.name]) : ''"></p>
+                  <p class="help" x-show="f.help" x-text="f.help"></p>
+                  <p class="error" x-show="errs[f.name]" x-text="errs[f.name]"></p>
+                </div>
+              </template>
+              <!-- a sum: worked out for you -->
+              <template x-if="b.type === 'field' && b.f.type === 'sum'">
+                <div class="field">
+                  <label><span x-text="dc.label(b.f)"></span> <span class="muted" style="font-weight:400" x-text="'· ' + $t('documents.fill.calculated')"></span></label>
+                  <div class="readonly-box num" style="text-align:right;font-weight:700" x-text="dc.money(sums[b.f.name])"></div>
+                  <p class="baht-text" x-text="dc.bahtText(sums[b.f.name])"></p>
+                </div>
+              </template>
+              <!-- rows: a table on a desktop, cards on a phone -->
+              <template x-if="b.type === 'table'">
+                <div class="field">
+                  <table class="rowtable">
+                    <thead><tr><th></th><template x-for="c in b.columns" :key="c.key"><th :class="{num: c.type === 'money' || c.type === 'number'}" x-text="c.label"></th></template></tr></thead>
+                    <tbody>
+                      <template x-for="r in b.rows" :key="r.row">
+                        <tr>
+                          <td class="rowno" x-text="$t('documents.fill.row_n', {n: r.row})"></td>
+                          <template x-for="c in b.columns" :key="c.key">
+                            <td :data-label="c.label" :class="{num: c.type === 'money' || c.type === 'number'}">
+                              <template x-if="r.cells[c.key]">
+                                <div x-data="{get f() { return r.cells[c.key]; }}" :class="{'has-error': errs[f.name]}">
+                                  <!--# include virtual="/partials/documents-input.html" -->
+                                  <p class="error" style="font-size:.8rem;color:var(--danger);margin:.15rem 0 0" x-show="errs[f.name]" x-text="errs[f.name]"></p>
+                                </div>
+                              </template>
+                            </td>
+                          </template>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+            </div>
+          </template>
+          <p class="muted" x-show="!blocks.length" x-text="$t('documents.fill.no_fields')">This form has nothing to fill in.</p>
+        </div>
+
+        <div class="card" style="margin-top:1rem" x-show="needsReview" x-cloak>
+          <div class="field" style="margin:0">
+            <label for="v_note" x-text="$t('documents.fill.note')">Note to the reviewers (optional)</label>
+            <textarea id="v_note" rows="2" x-model="note" maxlength="2000" :placeholder="$t('documents.fill.note_ph')"></textarea>
+          </div>
+        </div>
+
+        <div class="sticky-actions">
+          <p class="muted" style="margin:0 0 .5rem" x-text="sendHint"></p>
+          <div class="btn-row">
+            <button type="button" class="btn secondary" :disabled="!!busy" @click="save(false)" x-text="busy === 'draft' ? $t('common.saving') : $t('documents.fill.save_draft')"></button>
+            <button type="button" class="btn" :disabled="!!busy" @click="save(true)" x-text="busy === 'send' ? $t('common.saving') : $t('documents.fill.save_send')"></button>
+            <a class="btn ghost" :href="doc ? '/documents/doc.html?no=' + encodeURIComponent(doc.number) : '/documents/new.html'" @click="leaving = true" x-text="$t('common.cancel')">Cancel</a>
+          </div>
+        </div>
+      </form>
+
+      <aside class="stack">
+        <section class="card">
+          <h3><span x-text="$t('documents.fill.auto_title')">Filled in for you</span>
+            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.fill.auto_tip')"></span> <a href="/help.html#documents" style="color:#5eead4" x-text="$t('documents.read_guide')"></a></div></details></h3>
+          <dl class="kv">
+            <dt x-text="$t('documents.doc.number')">Number</dt><dd x-text="doc ? doc.number : $t('documents.fill.number_pending')"></dd>
+            <dt x-text="$t('documents.doc.requester')">Requester</dt><dd x-text="doc ? doc.requester.name : (me ? me.display_name : '')"></dd>
+            <dt x-text="$t('documents.doc.category')">Category</dt><dd x-text="category.name"></dd>
+            <dt x-text="$t('documents.fill.signature')">Your signature</dt>
+            <dd><span x-show="me && me.has_signature" x-text="$t('documents.fill.signature_yes')"></span><span x-show="me && !me.has_signature" class="muted" x-text="$t('documents.fill.signature_no')"></span></dd>
+          </dl>
+          <p class="muted" style="margin:.6rem 0 0;font-size:.88rem" x-text="$t('documents.fill.auto_text')"></p>
+        </section>
+      </aside>
+    </div>
+  </div>
+  </template>
+</main>
+<script src="/assets/js/pages/documents/common.js"></script>
+<script src="/assets/js/pages/documents/fill.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<nav class="tabs no-print" x-data="{p: location.pathname}" data-i18n-aria-label="documents.nav.aria" style="margin-bottom:1rem">
+  <a href="/documents/" :class="{active: p === '/documents/' || p === '/documents/index.html' || p === '/documents/doc.html'}" data-i18n="documents.nav.list">Documents</a>
+  <a href="/documents/new.html" x-show="$store.me.level('documents') >= 2" x-cloak :class="{active: p === '/documents/new.html' || p === '/documents/fill.html'}" data-i18n="documents.nav.new">New document</a>
+  <a href="/documents/templates.html" x-show="$store.me.level('documents') >= 3" x-cloak :class="{active: p === '/documents/templates.html' || p === '/documents/template.html'}" data-i18n="documents.nav.templates">Templates</a>
+  <a href="/documents/categories.html" x-show="$store.me.level('documents') >= 3" x-cloak :class="{active: p === '/documents/categories.html'}" data-i18n="documents.nav.categories">Categories</a>
+</nav>

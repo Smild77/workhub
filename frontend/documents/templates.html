@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="documents.templates.title">Form templates</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="documentsTemplatesPage()">
+  <div class="page-head">
+    <div>
+      <h1><span data-i18n="documents.templates.title">Form templates</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.templates.tip')"></span> <a href="/help.html#documents-templates" style="color:#5eead4" x-text="$t('documents.read_guide')"></a></div></details></h1>
+      <p class="sub" data-i18n="documents.templates.sub">Word and Excel forms with {{ name }} placeholders. A change is a new revision; old documents keep theirs.</p>
+    </div>
+  </div>
+  <!--# include virtual="/partials/documents-nav.html" -->
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div class="grid grid-main" x-show="ready" x-cloak>
+    <div class="stack">
+      <section class="card" id="upload">
+        <h2 x-text="form.revOf ? $t('documents.templates.upload_rev', {code: form.revOf}) : $t('documents.templates.upload_new')">Upload a template</h2>
+        <form @submit.prevent="upload()" novalidate>
+          <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+          <div class="form-errors" x-show="importErrors.length" x-cloak role="alert">
+            <b x-text="$t('documents.templates.import_failed', {n: importErrors.length})"></b>
+            <ul class="err-list">
+              <template x-for="(e, i) in importErrors" :key="i"><li><span class="where" x-show="importCode(e)" x-text="importCode(e) + ': '"></span><span x-text="e.message"></span></li></template>
+            </ul>
+            <p style="margin:.5rem 0 0" x-text="$t('documents.templates.import_fix')"></p>
+          </div>
+          <div class="field" :class="{'has-error': errs.category_id}">
+            <label for="u_cat"><span x-text="$t('documents.templates.category')">Category</span> <span class="req">*</span></label>
+            <select id="u_cat" x-model="form.category_id">
+              <option value="" x-text="$t('documents.fill.choose')"></option>
+              <template x-for="c in categories" :key="c.id"><option :value="String(c.id)" :selected="String(c.id) === String(form.category_id)" x-text="c.name + ' (' + c.prefix + ')'"></option></template>
+            </select>
+            <p class="error" x-show="errs.category_id" x-text="errs.category_id"></p>
+          </div>
+          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0 1rem">
+            <div class="field" :class="{'has-error': errs.code}">
+              <label for="u_code"><span x-text="$t('documents.templates.code')">Form code</span> <span class="req">*</span></label>
+              <input type="text" id="u_code" x-model="form.code" maxlength="20" :readonly="!!form.revOf" placeholder="FN-01" style="text-transform:uppercase">
+              <p class="help" x-text="form.revOf ? $t('documents.templates.code_rev_help') : $t('documents.templates.code_help')"></p>
+              <p class="error" x-show="errs.code" x-text="errs.code"></p>
+            </div>
+            <div class="field" :class="{'has-error': errs.name}">
+              <label for="u_name"><span x-text="$t('documents.templates.name')">Form name</span> <span class="req">*</span></label>
+              <input type="text" id="u_name" x-model="form.name" maxlength="120" :placeholder="$t('documents.templates.name_ph')">
+              <p class="error" x-show="errs.name" x-text="errs.name"></p>
+            </div>
+          </div>
+          <div class="field" :class="{'has-error': errs.file}">
+            <label for="u_file"><span x-text="$t('documents.templates.file')">File (.docx or .xlsx)</span> <span class="req">*</span></label>
+            <input type="file" id="u_file" x-ref="file" accept=".docx,.xlsx">
+            <p class="help" x-text="$t('documents.templates.file_help')"></p>
+            <p class="error" x-show="errs.file" x-text="errs.file"></p>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn" :disabled="busy" x-text="busy ? $t('documents.templates.uploading') : $t('documents.templates.upload')">Upload</button>
+            <button type="button" class="btn ghost" x-show="form.revOf" @click="newCode()" x-text="$t('documents.templates.upload_other')">Upload a different form instead</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card flush" x-show="!groups.length" x-cloak><p class="empty" x-text="$t('documents.templates.none')">No templates yet.</p></section>
+      <template x-for="g in groups" :key="g.category.id">
+        <section class="card">
+          <h2><span x-text="g.category.name"></span> <small class="muted" x-text="g.category.prefix"></small></h2>
+          <template x-for="c in g.codes" :key="c.code">
+            <div style="margin-bottom:1rem">
+              <div class="row" style="gap:.5rem;margin-bottom:.1rem">
+                <span class="kind-ico" :class="c.latest.kind" x-text="c.latest.kind === 'xlsx' ? 'X' : 'W'"></span>
+                <b x-text="c.code"></b><span x-text="c.latest.name"></span>
+                <button type="button" class="btn ghost small" @click="newRev(c, g.category)" x-text="$t('documents.templates.new_rev')">New revision</button>
+              </div>
+              <template x-for="t in c.revs" :key="t.id">
+                <div class="rev-line">
+                  <span class="badge count" x-text="$t('documents.rev_n', {n: t.revision})"></span>
+                  <span class="badge" :class="'ts-' + t.status" x-text="$t('documents.templates.status.' + t.status)"></span>
+                  <span class="grow muted" x-text="detail(t)"></span>
+                  <span class="badge turn" x-show="t.warnings.length" x-text="$t('documents.templates.warnings_n', {n: t.warnings.length})"></span>
+                  <a class="btn small secondary" :href="'/documents/template.html?id=' + t.id" x-text="$t('documents.templates.open')">Open</a>
+                </div>
+              </template>
+            </div>
+          </template>
+        </section>
+      </template>
+    </div>
+
+    <aside class="stack">
+      <section class="card">
+        <h3 x-text="$t('documents.templates.examples')">Example files</h3>
+        <p class="muted" x-text="$t('documents.templates.examples_help')"></p>
+        <div class="btn-row">
+          <a class="btn secondary small" :href="'/assets/examples/' + encodeURIComponent('ใบขอเบิกเงิน-ตัวอย่าง.docx')" download><span class="kind-ico docx">W</span> <span x-text="$t('documents.templates.example_docx')"></span></a>
+          <a class="btn secondary small" :href="'/assets/examples/' + encodeURIComponent('ใบขออนุมัติซื้อ-ตัวอย่าง.xlsx')" download><span class="kind-ico xlsx">X</span> <span x-text="$t('documents.templates.example_xlsx')"></span></a>
+        </div>
+      </section>
+      <section class="card">
+        <h3 x-text="$t('documents.templates.syntax_title')">How to write a field</h3>
+        <p x-text="$t('documents.templates.syntax_text')"></p>
+        <div class="code-box">{{ pay_to }}
+{{ purpose:longtext }}
+{{ amount_1:money }}   {{ total:sum(amount) }}
+{{ pay_method:select(เงินสด|โอน) }}</div>
+        <p style="margin:.6rem 0 0"><a href="/help.html#documents-templates" x-text="$t('documents.templates.syntax_more')">All types and rules in the guide</a></p>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="/assets/js/pages/documents/common.js"></script>
+<script src="/assets/js/pages/documents/templates.js"></script>
+</body>
+</html>
