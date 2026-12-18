@@ -45,6 +45,27 @@ class ServeFrontendTests(TestCase):
             self.assertIn(r.status_code, (200, 404))
             self.assertNotIn("<!--# include", r.content.decode(), page.name)
 
+    def test_maintenance_pages_are_served_with_partials_inlined(self):
+        pages = [
+            "maintenance/index.html", "maintenance/new.html", "maintenance/ticket.html", "maintenance/complete.html",
+            "maintenance/machines.html", "maintenance/machine.html", "maintenance/machine-edit.html",
+            "maintenance/qr-sheet.html", "maintenance/board.html", "audit.html",
+        ]
+        for page in pages:
+            self.assertTrue((FRONTEND / page).is_file(), page)
+            r = self.client.get("/" + page)
+            self.assertEqual(r.status_code, 200, page)
+            html = r.content.decode()
+            self.assertNotIn("<!--# include", html, page)
+            self.assertIn("/assets/vendor/alpine.min.js", html, page)  # head.html
+            if page != "maintenance/board.html":
+                self.assertIn('<header class="topbar"', html, page)  # header.html
+        # the module path serves the overview, the old QR url redirects
+        self.assertIn("maintIndexPage", self.client.get("/maintenance/").content.decode())
+        r = self.client.get("/maintenance/new/?machine=CNV-03")
+        self.assertEqual(r.status_code, 301)
+        self.assertEqual(r["Location"], "/maintenance/new.html?machine=CNV-03")
+
     def test_missing_file_uses_404_page(self):
         r = self.client.get("/nope.html")
         self.assertEqual(r.status_code, 404)
@@ -133,6 +154,16 @@ class LocaleTests(TestCase):
             *(f"maintenance.work.{k}" for k in "assigned_to_me to_verify unassigned overdue reported_by_me".split()),
             *(f"maintenance.work_empty.{k}" for k in "assigned_to_me to_verify unassigned overdue reported_by_me".split()),
             *(f"modules.{m}" for m in ("maintenance", "review", "documents")),
+            *(f"maintenance.tab.{k}" for k in "active new working done overdue closed all open".split()),
+            *(f"maintenance.step.{k}" for k in "new accepted in_progress done closed".split()),
+            *(f"maintenance.action.{k}" for k in "accept start wait_parts complete verify reject cancel".split()),
+            *(f"maintenance.toast.{k}" for k in "accept start wait_parts verify reject cancel".split()),
+            *(f"maintenance.note_label.{k}" for k in "wait_parts reject cancel".split()),
+            *(f"maintenance.event.{k}" for k in "created accept start wait_parts complete verify reject cancel assigned unassigned edited comment comment_files".split()),
+            *(f"maintenance.field.{k}" for k in "title description machine location priority due_date assignee".split()),
+            *(f"maintenance.board.col.{k}" for k in "new working done".split()),
+            *(f"notifications.maintenance.{k}" for k in "new new_urgent assigned moved_away accepted started waiting_parts done verified rejected cancelled comment".split()),
+            *(f"audit.modules.{k}" for k in "core maintenance review documents".split()),
         ]:
             self.assertIn(lang_key, th)
 

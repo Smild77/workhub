@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.title">Repair requests</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintNewPage()">
+  <div class="crumbs"><a href="/maintenance/" data-i18n="maintenance.title">Repair requests</a><template x-if="editNo"> › <a :href="'/maintenance/ticket.html?no=' + encodeURIComponent(editNo)" x-text="editNo"></a></template></div>
+  <div class="page-head">
+    <div>
+      <h1 x-text="editNo ? $t('maintenance.form.edit_title', {number: editNo}) : $t('maintenance.report')"></h1>
+      <p class="sub" x-show="!editNo" data-i18n="maintenance.form.sub">Fill in what you know. We tell the technicians for you.</p>
+    </div>
+  </div>
+
+  <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
+  <div class="card" x-show="notice" x-cloak style="margin-bottom:1rem;max-width:720px"><span x-text="notice"></span></div>
+
+  <!-- Machine from the QR sticker -->
+  <div class="card" x-show="machineInfo" x-cloak style="margin-bottom:1rem;max-width:720px">
+    <div class="row between">
+      <div>
+        <small class="muted" data-i18n="maintenance.form.reporting_machine">Reporting a repair for</small>
+        <div style="font-weight:700;font-size:1.1rem" x-text="machineInfo ? machineInfo.code + ' · ' + machineInfo.name : ''"></div>
+        <small class="muted" x-show="machineInfo && machineInfo.location" x-text="machineInfo ? machineInfo.location : ''"></small>
+      </div>
+      <a class="btn ghost small" :href="machineInfo ? '/maintenance/machine.html?code=' + encodeURIComponent(machineInfo.code) : '#'" data-i18n="maintenance.form.machine_history">Machine history</a>
+    </div>
+    <template x-if="recent.length">
+      <div>
+        <hr>
+        <p style="margin:0 0 .3rem"><b x-text="$t('maintenance.form.recent_open')">This machine already has open requests.</b> <span x-text="$t('maintenance.form.recent_hint')">If it is the same problem, add a comment to the existing one instead.</span></p>
+        <!--# include virtual="/partials/ticket-rows.html" -->
+      </div>
+    </template>
+  </div>
+
+  <form class="card" style="max-width:720px" @submit.prevent="submit()" novalidate x-show="ready" x-cloak>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+
+    <div class="field" :class="{'has-error': errs.machine}">
+      <label for="n_machine"><span data-i18n="maintenance.form.machine">Machine</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.form.machine_tip')"></div></details></label>
+      <select id="n_machine" @change="pickMachine($event.target.value)">
+        <option value="" :selected="f.machine === ''" data-i18n="maintenance.form.no_machine">- Not a machine / not in the list -</option>
+        <template x-for="m in machines" :key="m.code"><option :value="m.code" :selected="m.code === f.machine" x-text="m.code + ' · ' + m.name + (m.location ? ' (' + m.location + ')' : '')"></option></template>
+      </select>
+      <p class="error" x-show="errs.machine" x-text="errs.machine"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.location}">
+      <label for="n_location" data-i18n="maintenance.form.location">Area</label>
+      <input type="text" id="n_location" x-model="f.location" maxlength="120" :placeholder="$t('maintenance.form.location_ph')">
+      <p class="help" data-i18n="maintenance.form.location_help">Fill in when you did not pick a machine.</p>
+      <p class="error" x-show="errs.location" x-text="errs.location"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.title}">
+      <label for="n_title"><span data-i18n="maintenance.form.title">What is wrong</span> <span class="req">*</span></label>
+      <input type="text" id="n_title" x-model="f.title" maxlength="150" :placeholder="$t('maintenance.form.title_ph')">
+      <p class="error" x-show="errs.title" x-text="errs.title"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.description}">
+      <label for="n_desc" data-i18n="maintenance.form.description">Details</label>
+      <textarea id="n_desc" rows="4" x-model="f.description" :placeholder="$t('maintenance.form.description_ph')"></textarea>
+      <p class="error" x-show="errs.description" x-text="errs.description"></p>
+    </div>
+    <div class="grid grid-2" style="gap:0 1rem">
+      <div class="field" :class="{'has-error': errs.priority}">
+        <label for="n_priority"><span data-i18n="maintenance.form.priority">Priority</span>
+          <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.form.priority_tip')"></div></details></label>
+        <select id="n_priority" x-model.number="f.priority">
+          <template x-for="n in [1,2,3,4]" :key="n"><option :value="n" x-text="$t('maintenance.priority.' + n)"></option></template>
+        </select>
+        <p class="error" x-show="errs.priority" x-text="errs.priority"></p>
+      </div>
+      <div class="field" :class="{'has-error': errs.due_date}">
+        <label for="n_due"><span data-i18n="maintenance.form.due_date">Needed by</span>
+          <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.form.due_tip')"></div></details></label>
+        <input type="date" id="n_due" x-model="f.due_date">
+        <p class="help" data-i18n="maintenance.form.optional">Optional</p>
+        <p class="error" x-show="errs.due_date" x-text="errs.due_date"></p>
+      </div>
+    </div>
+    <div class="field" x-show="!editNo" :class="{'has-error': errs.files}">
+      <label for="n_files" data-i18n="maintenance.form.files">Photos / files</label>
+      <input type="file" id="n_files" x-ref="files" multiple :accept="mx.ACCEPT" @change="picked = mx.pickedFiles($event.target).map(function (x) { return x.name; })">
+      <p class="help" x-text="$t('maintenance.form.files_help')"></p>
+      <p class="help" x-show="picked.length" x-text="picked.join(', ')"></p>
+      <p class="error" x-show="errs.files" x-text="errs.files"></p>
+    </div>
+    <div class="btn-row">
+      <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : (editNo ? $t('common.save') : $t('maintenance.form.submit'))"></button>
+      <a class="btn ghost" :href="editNo ? '/maintenance/ticket.html?no=' + encodeURIComponent(editNo) : '/maintenance/'" data-i18n="common.cancel">Cancel</a>
+    </div>
+  </form>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/new.js"></script>
+</body>
+</html>

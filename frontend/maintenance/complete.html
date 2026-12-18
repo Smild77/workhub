@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.complete.title">Finish the repair</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintCompletePage()">
+  <div class="crumbs"><a href="/maintenance/" data-i18n="maintenance.title">Repair requests</a> › <a :href="'/maintenance/ticket.html?no=' + encodeURIComponent(no)" x-text="no"></a> › <span data-i18n="maintenance.complete.crumb">Repair finished</span></div>
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="maintenance.complete.title">Finish the repair</h1>
+      <p class="sub" x-show="t" x-text="t ? t.number + ' ' + t.title + ' · ' + t.place : ''"></p>
+    </div>
+  </div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <a class="btn small secondary" style="margin-left:.5rem" :href="'/maintenance/ticket.html?no=' + encodeURIComponent(no)" data-i18n="maintenance.complete.back">Back to the request</a>
+  </div>
+
+  <form class="card" style="max-width:720px" x-show="t && !error" x-cloak @submit.prevent="submit()" novalidate>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+    <div class="field" :class="{'has-error': errs.cause}">
+      <label for="c_cause" data-i18n="maintenance.complete.cause">Cause</label>
+      <textarea id="c_cause" rows="3" x-model="f.cause" :placeholder="$t('maintenance.complete.cause_ph')"></textarea>
+      <p class="error" x-show="errs.cause" x-text="errs.cause"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.action_taken}">
+      <label for="c_action"><span data-i18n="maintenance.complete.action_taken">What was done</span> <span class="req">*</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.complete.action_tip')"></div></details></label>
+      <textarea id="c_action" rows="3" x-model="f.action_taken"></textarea>
+      <p class="error" x-show="errs.action_taken" x-text="errs.action_taken"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.parts_used}">
+      <label for="c_parts" data-i18n="maintenance.complete.parts_used">Parts used</label>
+      <textarea id="c_parts" rows="2" x-model="f.parts_used" :placeholder="$t('maintenance.complete.parts_ph')"></textarea>
+      <p class="error" x-show="errs.parts_used" x-text="errs.parts_used"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.work_minutes}">
+      <label for="c_minutes" data-i18n="maintenance.complete.work_minutes">Time spent (minutes)</label>
+      <input type="number" id="c_minutes" min="0" max="100000" inputmode="numeric" x-model="f.work_minutes">
+      <p class="error" x-show="errs.work_minutes" x-text="errs.work_minutes"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.files}">
+      <label for="c_files" data-i18n="maintenance.complete.files">Photos after repair / documents</label>
+      <input type="file" id="c_files" x-ref="files" multiple :accept="mx.ACCEPT" @change="picked = mx.pickedFiles($event.target).map(function (x) { return x.name; })">
+      <p class="help" x-text="$t('maintenance.form.files_help')"></p>
+      <p class="help" x-show="picked.length" x-text="picked.join(', ')"></p>
+      <p class="error" x-show="errs.files" x-text="errs.files"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.note}">
+      <label for="c_note" data-i18n="maintenance.complete.note">Message to the reporter</label>
+      <input type="text" id="c_note" x-model="f.note">
+      <p class="error" x-show="errs.note" x-text="errs.note"></p>
+    </div>
+    <p class="muted" x-text="$t('maintenance.complete.after_save', {name: t ? t.reporter.name : ''})"></p>
+    <div class="btn-row">
+      <button class="btn success" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('maintenance.complete.submit')"></button>
+      <a class="btn ghost" :href="'/maintenance/ticket.html?no=' + encodeURIComponent(no)" data-i18n="common.cancel">Cancel</a>
+    </div>
+  </form>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/complete.js"></script>
+</body>
+</html>

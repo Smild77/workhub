@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.board.title">Technician board</title>
+</head>
+<body class="board-body">
+<main class="board" x-data="maintBoardPage()">
+  <div class="board-head">
+    <h1 data-i18n="maintenance.board.heading">Repairs</h1>
+    <div class="board-kpis" x-show="data" x-cloak>
+      <span><span data-i18n="maintenance.kpi.today">Reported today</span><b x-text="data ? data.kpi.today : ''"></b></span>
+      <span><span data-i18n="maintenance.board.unfinished">Unfinished</span><b x-text="data ? data.kpi.open : ''"></b></span>
+      <span :class="{danger: data && data.kpi.overdue}"><span data-i18n="maintenance.kpi.overdue">Overdue</span><b x-text="data ? data.kpi.overdue : ''"></b></span>
+      <span x-text="$t('maintenance.board.updated', {time: clock})"></span>
+    </div>
+  </div>
+  <p style="color:#fca5a5" x-show="error" x-cloak role="alert" x-text="error"></p>
+  <div class="board-cols" x-show="data" x-cloak>
+    <template x-for="col in columns" :key="col.key">
+      <section class="board-col">
+        <h2><span x-text="$t('maintenance.board.col.' + col.key)"></span><span x-text="col.items.length"></span></h2>
+        <template x-for="it in col.items.slice(0, MAX)" :key="it.number">
+          <div class="board-card" :class="'p-' + it.priority">
+            <div class="bc-title" x-text="it.title"></div>
+            <div class="bc-meta">
+              <span x-text="it.place"></span>
+              <span :class="{old: it.age_days >= 3}" x-text="it.age_days === 0 ? $t('common.today') : $t('maintenance.days_n', {n: it.age_days})"></span>
+            </div>
+            <div class="bc-meta">
+              <span x-text="it.number + (it.priority === 4 ? ' · ' + $t('maintenance.board.urgent') : '')"></span>
+              <span x-text="col.key === 'done' ? $t('maintenance.board.waiting_for', {name: it.reporter.name}) : (it.assignee ? it.assignee.name : $t('maintenance.unassigned'))"></span>
+            </div>
+          </div>
+        </template>
+        <p style="color:#64748b" x-show="!col.items.length" x-text="$t('maintenance.board.none')">None</p>
+        <p style="color:#94a3b8" x-show="col.items.length > MAX" x-text="$t('maintenance.board.more', {n: col.items.length - MAX})"></p>
+      </section>
+    </template>
+  </div>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/board.js"></script>
+</body>
+</html>

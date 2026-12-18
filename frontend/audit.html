@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="audit.title">Audit log</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="auditPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="audit.title">Audit log</h1>
+      <p class="sub" data-i18n="audit.sub">Every action in the system. It cannot be edited or deleted.</p>
+    </div>
+  </div>
+
+  <div class="err-box" x-show="denied" x-cloak role="alert" data-i18n="audit.staff_only">Only administrators can see the audit log.</div>
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div x-show="allowed" x-cloak>
+    <form class="card filters" style="margin-bottom:1rem" @submit.prevent="apply()">
+      <div class="field"><label for="a_q" data-i18n="maintenance.filter.search">Search</label>
+        <input type="search" id="a_q" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('audit.search_ph')"></div>
+      <div class="field"><label for="a_module" data-i18n="audit.module">Module</label>
+        <select id="a_module" x-model="module" @change="apply()">
+          <option value="" data-i18n="audit.all_modules">All modules</option>
+          <template x-for="k in modules" :key="k"><option :value="k" x-text="$t('audit.modules.' + k)"></option></template>
+        </select></div>
+    </form>
+    <section class="card flush">
+      <div class="skeleton" x-show="loading && !items.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="table-wrap" x-show="items.length" x-cloak>
+        <table class="table">
+          <thead><tr><th data-i18n="audit.time">Time</th><th data-i18n="audit.user">User</th><th data-i18n="audit.details">Details</th><th>IP</th></tr></thead>
+          <tbody>
+            <template x-for="e in items" :key="e.id">
+              <tr>
+                <td style="white-space:nowrap" x-text="$fmt.datetime(e.created_at)"></td>
+                <td x-text="e.actor || '-'"></td>
+                <td><span x-text="e.message"></span><br><small class="muted" x-text="e.module + ' · ' + e.action"></small></td>
+                <td><small x-text="e.ip_address || ''"></small></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <p class="empty" x-show="!loading && !error && !items.length" x-cloak data-i18n="audit.empty">No entries found.</p>
+      <div class="pager" x-show="pages > 1" x-cloak>
+        <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
+        <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+        <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="/assets/js/pages/audit.js"></script>
+</body>
+</html>

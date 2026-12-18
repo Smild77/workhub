@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.machines.title">Machines</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintMachinesPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="maintenance.machines.title">Machines</h1>
+      <p class="sub" data-i18n="maintenance.machines.sub">Machine register and repair history. Stick a QR code on the machine so people can scan it to report a repair.</p>
+    </div>
+    <div class="btn-row" x-show="canManage" x-cloak>
+      <a class="btn secondary" href="/maintenance/qr-sheet.html"><svg class="icon"><use href="#i-qr"/></svg><span data-i18n="maintenance.machines.print_all">Print all QR codes</span></a>
+      <a class="btn" href="/maintenance/machine-edit.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="maintenance.machines.add">Add machine</span></a>
+    </div>
+  </div>
+  <!--# include virtual="/partials/maintenance-nav.html" -->
+
+  <form class="row" style="margin-bottom:1rem" @submit.prevent="apply()">
+    <input type="search" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('maintenance.machines.search_ph')" :aria-label="$t('maintenance.filter.search')" style="max-width:360px">
+    <label class="row" style="gap:.3rem;font-size:.9rem"><input type="checkbox" x-model="inactive" @change="apply()"> <span data-i18n="maintenance.machines.show_inactive">Show retired machines</span></label>
+  </form>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <section class="card flush">
+    <div class="skeleton" x-show="loading && !items.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="table-wrap" x-show="items.length" x-cloak>
+      <table class="table">
+        <thead><tr>
+          <th data-i18n="maintenance.machines.code">Code</th><th data-i18n="maintenance.machines.name">Name</th>
+          <th data-i18n="maintenance.machines.location">Area</th><th class="num" data-i18n="maintenance.machines.open">Open jobs</th>
+        </tr></thead>
+        <tbody>
+          <template x-for="m in items" :key="m.code">
+            <tr>
+              <td><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(m.code)"><b x-text="m.code"></b></a> <span class="badge" x-show="!m.is_active" x-text="$t('maintenance.machines.retired')"></span></td>
+              <td x-text="m.name"></td>
+              <td x-text="m.location || '-'"></td>
+              <td class="num"><span class="badge s-new" x-show="m.open_count" x-text="m.open_count"></span><span class="muted" x-show="!m.open_count">0</span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <p class="empty" x-show="!loading && !error && !items.length" x-cloak>
+      <span data-i18n="maintenance.machines.empty">No machines yet.</span>
+      <template x-if="canManage"><span> — <a href="/maintenance/machine-edit.html" x-text="$t('maintenance.machines.add_first')">Add the first machine</a></span></template>
+    </p>
+    <div class="pager" x-show="pages > 1" x-cloak>
+      <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
+      <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+      <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+    </div>
+  </section>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/machines.js"></script>
+</body>
+</html>

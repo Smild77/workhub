@@ -26,7 +26,8 @@
     "profile": "Profile",
     "admin": "Admin (users / groups / access)",
     "health": "System health",
-    "logout": "Log out"
+    "logout": "Log out",
+    "audit": "Audit log"
   },
   "auth": {
     "login_title": "Log in · WorkHub",
@@ -58,7 +59,21 @@
     "all_read": "All marked as read",
     "by": "by {name}",
     "new": "New",
-    "empty": "No notifications yet."
+    "empty": "No notifications yet.",
+    "maintenance": {
+      "new": "New repair request {number} {title} · {place}",
+      "new_urgent": "🚨 URGENT new repair request {number} {title} · {place}",
+      "assigned": "You were assigned repair job {number} {title}",
+      "moved_away": "Job {number} {title} was moved to someone else",
+      "accepted": "{actor} accepted {number} {title}",
+      "started": "{actor} started repairing {number} {title}",
+      "waiting_parts": "{number} {title} is waiting for parts: {note}",
+      "done": "{number} {title} is repaired, waiting for your sign-off",
+      "verified": "{number} {title} was signed off by the reporter and is closed",
+      "rejected": "{number} {title} was sent back: {note}",
+      "cancelled": "{number} {title} was cancelled: {note}",
+      "comment": "{actor} commented on {number} {title}"
+    }
   },
   "profile": {
     "title": "Profile",
@@ -158,10 +173,22 @@
     "password_entirely_numeric": "The password cannot be only numbers",
     "password_too_similar": "The password is too similar to your personal information",
     "invalid_choice": "Invalid choice",
-    "invalid_file_type": "File type not supported. Use PNG, JPG or WebP",
-    "file_too_large": "The file is too large (max 1 MB)",
+    "invalid_file_type": "This file type is not supported",
+    "file_too_large": "The file is too large",
     "invalid_input": "The data sent is not valid",
-    "validation": "Some data is not valid. Please check and try again"
+    "validation": "Some data is not valid. Please check and try again",
+    "too_long": "This text is too long",
+    "note_required": "Please give a reason",
+    "action_taken_required": "Please describe what was done",
+    "place_required": "Pick a machine or give an area, one of the two",
+    "machine_not_found": "This machine is not in the system",
+    "assignee_not_allowed": "This person is not allowed to take repair jobs",
+    "assignee_not_found": "This user was not found",
+    "comment_empty": "Write a message or attach at least one file",
+    "invalid_code": "Only A-Z, 0-9, dash and underscore are allowed",
+    "code_taken": "Another machine already uses this code",
+    "use_complete_endpoint": "Use 'Repair finished' and fill in the repair report",
+    "status_changed": "The status of this job has changed"
   },
   "levels": {
     "0": "Module hidden",
@@ -215,6 +242,319 @@
     "due": "Due {date}",
     "overdue": "Overdue",
     "age_days": "{n}d open",
-    "reported_at": "Reported {when}"
+    "reported_at": "Reported {when}",
+    "title": "Repair requests",
+    "report": "Report a repair",
+    "file": "File",
+    "system": "System",
+    "days_n": "{n} days",
+    "minutes": "{n} min",
+    "reopened": "Sent back {n} times",
+    "reopened_hint": "The reporter sent it back because it was not fixed",
+    "what_status": "What does this status mean?",
+    "edit_ticket": "Edit request",
+    "progress": "Progress",
+    "status_changed": "The status of this job has changed. Reloading.",
+    "confirm_action": "Confirm: {label}",
+    "nav": {
+      "aria": "Repair menu",
+      "overview": "Overview / list",
+      "machines": "Machines",
+      "board": "Technician board (TV)"
+    },
+    "index": {
+      "sub": "All repair work at a glance, updated live."
+    },
+    "kpi": {
+      "today": "Reported today",
+      "open": "Not repaired yet",
+      "open_tip": "Jobs on the technicians' side: new + accepted + in repair + waiting for parts",
+      "unassigned_n": "{n} unassigned",
+      "waiting_verify": "Waiting for sign-off",
+      "overdue": "Overdue",
+      "oldest": "Oldest open",
+      "days": "days",
+      "avg": "Average repair time",
+      "avg_tip": "From the report until the technician marks it repaired, jobs of the last 30 days only",
+      "minutes": "{n} min",
+      "hours": "{n} h",
+      "days_n": "{n} days",
+      "hours_unit": "h"
+    },
+    "tab": {
+      "active": "Not closed",
+      "new": "New",
+      "working": "In repair",
+      "done": "Waiting for sign-off",
+      "overdue": "Overdue",
+      "closed": "Closed",
+      "all": "All",
+      "open": "Not finished"
+    },
+    "filter": {
+      "search": "Search",
+      "search_ph": "Number, problem, machine, area",
+      "machine": "Machine",
+      "all_machines": "All machines",
+      "assignee": "Technician",
+      "all_people": "Everyone",
+      "priority": "Priority",
+      "all_priorities": "All levels",
+      "mine": "Only requests I reported",
+      "status": "Filter by status"
+    },
+    "list_empty": "Nothing in this group.",
+    "workload": {
+      "title": "Open jobs per technician",
+      "tip": "Only jobs that are not repaired yet. See who is overloaded so work can be shared.",
+      "none": "No open jobs.",
+      "unassigned_link": "{n} jobs still unassigned →"
+    },
+    "top_machines": {
+      "title": "Machines reported most (30 days)",
+      "none": "No data yet.",
+      "times": "{n} times"
+    },
+    "form": {
+      "edit_title": "Edit request {number}",
+      "sub": "Fill in what you know. We tell the technicians for you.",
+      "reporting_machine": "Reporting a repair for",
+      "machine_history": "Machine history",
+      "recent_open": "This machine already has open requests.",
+      "recent_hint": "If it is the same problem, add a comment to the existing one instead.",
+      "machine": "Machine",
+      "no_machine": "- Not a machine / not in the list -",
+      "machine_tip": "Scan the QR code on the machine and this is filled in for you. If it is not a machine (e.g. power cut, broken door), leave it empty and give the area instead.",
+      "machine_unknown": "Machine code {code} was not found. Pick one yourself or give the area instead.",
+      "location": "Area",
+      "location_ph": "e.g. 2nd floor toilet, in front of the warehouse",
+      "location_help": "Fill in when you did not pick a machine.",
+      "title": "Problem",
+      "title_ph": "e.g. belt does not turn, store room light is out",
+      "description": "Details",
+      "description_ph": "When did it happen, how often, any noise / smell / warning light?",
+      "priority": "Priority",
+      "priority_tip": "Very urgent = machine is down and cannot produce. The head technician is notified too.",
+      "due_date": "Needed by",
+      "due_tip": "The day you need it fixed. If that day passes and it is not done, it gets an 'Overdue' badge.",
+      "optional": "Optional",
+      "files": "Photos / files",
+      "files_help": "You can pick several files, up to 20 MB each · you can take a photo with your phone camera",
+      "submit": "Send request"
+    },
+    "next": {
+      "title": "Next step",
+      "new_assigned": "Assigned to {name}, waiting for them to accept",
+      "new": "Waiting for a technician to press 'Accept'",
+      "accepted": "{name} accepted the job, waiting to start",
+      "in_progress": "{name} is repairing it",
+      "waiting_parts": "Waiting for parts. See the history below.",
+      "done": "The technician finished. Waiting for {name} to sign off.",
+      "closed": "Closed on {when}",
+      "cancelled": "This request was cancelled."
+    },
+    "step": {
+      "new": "Reported",
+      "accepted": "Accepted",
+      "in_progress": "Repair",
+      "done": "Sign-off",
+      "closed": "Closed"
+    },
+    "action": {
+      "accept": "Accept job",
+      "start": "Start repair",
+      "wait_parts": "Waiting for parts",
+      "complete": "Repair finished · fill in report",
+      "verify": "Signed off · close job",
+      "reject": "Not fixed · send back",
+      "cancel": "Cancel request"
+    },
+    "action_hint": {
+      "accept": "Confirm you have seen this job and will look after it",
+      "complete": "Fill in the cause, what you did and add photos after the repair. It then goes to the reporter for sign-off."
+    },
+    "note_label": {
+      "wait_parts": "Which parts, and when do you expect them?",
+      "reject": "What is still wrong?",
+      "cancel": "Reason for cancelling"
+    },
+    "toast": {
+      "created": "Request sent. The technicians were notified.",
+      "saved": "Changes saved",
+      "completed": "Report saved and sent to the reporter for sign-off",
+      "accept": "Job accepted",
+      "start": "Repair started",
+      "wait_parts": "Marked as waiting for parts",
+      "verify": "Signed off, job closed",
+      "reject": "Sent back to the technician",
+      "cancel": "Request cancelled",
+      "assigned": "Assignment saved",
+      "comment": "Comment sent"
+    },
+    "detail": {
+      "reported": "What was reported",
+      "no_description": "No extra details."
+    },
+    "files": {
+      "before": "Photos / files when reported",
+      "after": "Photos after repair",
+      "comment": "Files attached to comments"
+    },
+    "report_card": {
+      "title": "Repair report",
+      "cause": "Cause",
+      "action_taken": "What was done",
+      "parts_used": "Parts used",
+      "work_minutes": "Time spent",
+      "done_at": "Repaired on"
+    },
+    "timeline": {
+      "title": "History and comments"
+    },
+    "comment": {
+      "label": "Comment",
+      "placeholder": "Write a message to the reporter / technician",
+      "files": "Attach files",
+      "send": "Send comment"
+    },
+    "info": {
+      "title": "Job details",
+      "machine": "Machine",
+      "area": "Area",
+      "priority": "Priority",
+      "reporter": "Reported by",
+      "technician": "Technician",
+      "none_yet": "None yet",
+      "reported_at": "Reported",
+      "due": "Due",
+      "no_due": "Not set",
+      "open_for": "Open for",
+      "took": "Took"
+    },
+    "assign": {
+      "title": "Assign the job",
+      "tip": "Pick the technician who is responsible. They get a notification and must press 'Accept' to confirm.",
+      "label": "Assign to",
+      "nobody": "- Nobody yet -",
+      "save": "Save assignment"
+    },
+    "complete": {
+      "title": "Repair finished · report",
+      "crumb": "Repair finished",
+      "back": "Back to the request",
+      "not_allowed": "The report for this request cannot be filled in right now.",
+      "cause": "Cause",
+      "cause_ph": "If known",
+      "action_taken": "What was done",
+      "action_tip": "Write it so others understand. If the machine does this again, people can look it up.",
+      "parts_used": "Parts used",
+      "parts_ph": "Name / quantity (if any)",
+      "work_minutes": "Time spent (minutes)",
+      "files": "Photos after repair / documents",
+      "note": "Message to the reporter",
+      "after_save": "After you save, {name} is asked to sign off. If it is not fixed, they send it back with a reason.",
+      "submit": "Save · send to the reporter for sign-off"
+    },
+    "machines": {
+      "title": "Machines",
+      "sub": "Machine register and repair history. Stick a QR code on the machine so people can scan it to report a repair.",
+      "print_all": "Print all QR codes",
+      "add": "Add machine",
+      "add_first": "Add the first machine",
+      "search_ph": "Search code, name or area",
+      "show_inactive": "Show retired machines",
+      "code": "Code",
+      "name": "Machine name",
+      "location": "Area",
+      "open": "Open jobs",
+      "retired": "Retired",
+      "empty": "No machines yet."
+    },
+    "machine": {
+      "no_location": "No area given",
+      "edit": "Edit",
+      "report_this": "Report a repair for this machine",
+      "total": "All repair requests",
+      "last_90": "Last 90 days",
+      "active": "Not closed",
+      "hours_year": "Repair time, 1 year",
+      "hours_tip": "Added up from what technicians entered in repair reports",
+      "history": "Repair history",
+      "no_history": "This machine has never had a repair request.",
+      "qr_title": "Repair QR code",
+      "qr_tip": "Print it and stick it on the machine. People scan it with the phone camera and the repair form for this machine opens (login required).",
+      "print_qr": "Print QR",
+      "note": "Note"
+    },
+    "machine_form": {
+      "edit_title": "Edit machine {code}",
+      "code_help": "Used in links and the QR code. Use English letters, numbers and dashes, e.g. CNC-01.",
+      "is_active": "In use",
+      "code_warning": "If you change the machine code, the QR stickers already on the machine stop working and must be printed again."
+    },
+    "qr": {
+      "title": "Print machine QR codes",
+      "sub": "{n} machines · cut along the dashed lines and stick on the machine. Laminate them to protect from oil.",
+      "print": "Print",
+      "scan": "Scan to report a repair",
+      "none": "There are no machines in use."
+    },
+    "board": {
+      "title": "Technician board",
+      "heading": "Repairs",
+      "unfinished": "Unfinished",
+      "updated": "Updated {time}",
+      "urgent": "Very urgent",
+      "waiting_for": "Waiting for {name} to sign off",
+      "none": "None",
+      "more": "and {n} more",
+      "col": {
+        "new": "New",
+        "working": "In repair",
+        "done": "Waiting for sign-off"
+      }
+    },
+    "event": {
+      "created": "reported the problem",
+      "accept": "accepted the job",
+      "start": "started the repair",
+      "wait_parts": "is waiting for parts",
+      "complete": "finished the repair",
+      "verify": "signed off and closed the job",
+      "reject": "sent it back to the technician (not fixed)",
+      "cancel": "cancelled the request",
+      "assigned": "assigned the job to {assignee}",
+      "unassigned": "removed the assignment",
+      "edited": "edited {fields}",
+      "comment": "commented",
+      "comment_files": "commented and attached {files} file(s)"
+    },
+    "field": {
+      "title": "problem",
+      "description": "details",
+      "machine": "machine",
+      "location": "area",
+      "priority": "priority",
+      "due_date": "due date",
+      "assignee": "technician"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "sub": "Every action in the system. It cannot be edited or deleted.",
+    "staff_only": "This page is for administrators only.",
+    "search_ph": "User name, document number, text",
+    "module": "Module",
+    "all_modules": "All modules",
+    "time": "Time",
+    "user": "User",
+    "details": "Details",
+    "empty": "No entries found.",
+    "modules": {
+      "core": "Core",
+      "maintenance": "Repairs",
+      "review": "Review / approval",
+      "documents": "Documents"
+    }
   }
 }

@@ -23,7 +23,7 @@ function homePage() {
     get canReport() { return Alpine.store("me").level("maintenance") >= 2; },
     get reportUrl() {
       var m = this.modules.filter(function (x) { return x.key === "maintenance"; })[0];
-      return m && m.path ? m.path + "new/" : "#";
+      return m && m.path ? m.path + "new.html" : "#";
     },
 
     loadWork: function () {

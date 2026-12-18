@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.title">Repair requests</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintIndexPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="maintenance.title">Repair requests</h1>
+      <p class="sub" data-i18n="maintenance.index.sub">All repair work at a glance, updated live.</p>
+    </div>
+    <a class="btn hide-sm" x-show="canReport" x-cloak href="/maintenance/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="maintenance.report">Report a repair</span></a>
+  </div>
+  <!--# include virtual="/partials/maintenance-nav.html" -->
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="reload()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div class="kpis">
+    <a class="kpi" href="?tab=all" @click.prevent="setTab('all')"><div class="label" data-i18n="maintenance.kpi.today">Reported today</div><div class="value" x-text="dash ? dash.kpi.today : '-'"></div></a>
+    <a class="kpi" href="?tab=active" @click.prevent="setTab('active')">
+      <div class="label"><span data-i18n="maintenance.kpi.open">Not repaired yet</span>
+        <details class="tip" @click.stop><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.kpi.open_tip')"></div></details></div>
+      <div class="value"><span x-text="dash ? dash.kpi.open : '-'"></span> <small class="muted" x-show="dash && dash.kpi.unassigned" x-text="$t('maintenance.kpi.unassigned_n', {n: dash ? dash.kpi.unassigned : 0})"></small></div>
+    </a>
+    <a class="kpi violet" href="?tab=done" @click.prevent="setTab('done')"><div class="label" data-i18n="maintenance.kpi.waiting_verify">Waiting for sign-off</div><div class="value" x-text="dash ? dash.kpi.waiting_verify : '-'"></div></a>
+    <a class="kpi" :class="{danger: dash && dash.kpi.overdue}" href="?tab=overdue" @click.prevent="setTab('overdue')"><div class="label" data-i18n="maintenance.kpi.overdue">Overdue</div><div class="value" x-text="dash ? dash.kpi.overdue : '-'"></div></a>
+    <div class="kpi" :class="{warn: dash && dash.kpi.oldest_days >= 3}">
+      <div class="label" data-i18n="maintenance.kpi.oldest">Oldest open</div>
+      <div class="value"><template x-if="dash && dash.kpi.oldest_days !== null"><span><span x-text="dash.kpi.oldest_days"></span> <small x-text="$t('maintenance.kpi.days')"></small></span></template><template x-if="!dash || dash.kpi.oldest_days === null"><span>-</span></template></div>
+    </div>
+    <div class="kpi">
+      <div class="label"><span data-i18n="maintenance.kpi.avg">Average repair time</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.kpi.avg_tip')"></div></details></div>
+      <div class="value"><span x-text="avgText"></span></div>
+    </div>
+  </div>
+
+  <div class="grid grid-main">
+    <section class="card">
+      <form class="filters" @submit.prevent="apply()" style="margin-bottom:.75rem">
+        <div class="field"><label for="f_q" data-i18n="maintenance.filter.search">Search</label>
+          <input type="search" id="f_q" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('maintenance.filter.search_ph')"></div>
+        <div class="field"><label for="f_machine" data-i18n="maintenance.filter.machine">Machine</label>
+          <select id="f_machine" @change="machine = $event.target.value; apply()">
+            <option value="" :selected="machine === ''" data-i18n="maintenance.filter.all_machines">All machines</option>
+            <template x-for="m in machines" :key="m.code"><option :value="m.code" :selected="m.code === machine" x-text="m.code + ' · ' + m.name"></option></template>
+          </select></div>
+        <div class="field"><label for="f_assignee" data-i18n="maintenance.filter.assignee">Technician</label>
+          <select id="f_assignee" @change="assignee = $event.target.value; apply()">
+            <option value="" :selected="assignee === ''" data-i18n="maintenance.filter.all_people">Everyone</option>
+            <template x-for="p in people" :key="p.id"><option :value="p.id" :selected="String(p.id) === String(assignee)" x-text="p.name"></option></template>
+          </select></div>
+        <div class="field"><label for="f_priority" data-i18n="maintenance.filter.priority">Priority</label>
+          <select id="f_priority" @change="priority = $event.target.value; apply()">
+            <option value="" :selected="priority === ''" data-i18n="maintenance.filter.all_priorities">All levels</option>
+            <template x-for="n in [1,2,3,4]" :key="n"><option :value="n" :selected="String(n) === String(priority)" x-text="$t('maintenance.priority.' + n)"></option></template>
+          </select></div>
+      </form>
+      <p x-show="mine" x-cloak style="margin:0 0 .6rem"><span class="badge count"><span x-text="$t('maintenance.filter.mine')"></span> <button type="button" class="btn ghost small" style="min-height:0;padding:0 .3rem" @click="mine = false; apply()" :aria-label="$t('common.close')">×</button></span></p>
+
+      <nav class="tabs" :aria-label="$t('maintenance.filter.status')">
+        <template x-for="t in tabs" :key="t">
+          <a :href="'?tab=' + t" :class="{active: t === tab}" @click.prevent="setTab(t)" x-text="$t('maintenance.tab.' + t)"></a>
+        </template>
+      </nav>
+
+      <div class="skeleton" x-show="loading && !rows.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+      <div x-show="rows.length" x-cloak :style="loading ? 'opacity:.55' : ''">
+        <!--# include virtual="/partials/ticket-rows.html" -->
+      </div>
+      <p class="empty" x-show="!loading && !error && !rows.length" x-cloak data-i18n="maintenance.list_empty">Nothing in this group.</p>
+      <div class="pager" x-show="pages > 1" x-cloak>
+        <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
+        <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+        <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <section class="card">
+        <h3><span data-i18n="maintenance.workload.title">Open jobs per technician</span>
+          <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.workload.tip')"></div></details></h3>
+        <template x-if="dash && dash.workload.length">
+          <table class="table">
+            <template x-for="w in dash.workload" :key="w.user_id">
+              <tr>
+                <td><a :href="'?tab=open&assignee=' + w.user_id" @click.prevent="filterAssignee(w.user_id)" x-text="w.name"></a>
+                  <div class="bar"><span :style="'width:' + Math.round(w.open * 100 / maxOpen) + '%'"></span></div></td>
+                <td class="num" x-text="w.open"></td>
+              </tr>
+            </template>
+          </table>
+        </template>
+        <p class="muted" x-show="dash && !dash.workload.length" x-cloak data-i18n="maintenance.workload.none">No open jobs.</p>
+        <p style="margin:.5rem 0 0" x-show="dash && dash.kpi.unassigned" x-cloak><a href="?tab=new" @click.prevent="setTab('new')" x-text="$t('maintenance.workload.unassigned_link', {n: dash ? dash.kpi.unassigned : 0})"></a></p>
+      </section>
+      <section class="card">
+        <h3 data-i18n="maintenance.top_machines.title">Machines reported most (30 days)</h3>
+        <template x-if="dash && dash.top_machines.length">
+          <table class="table">
+            <template x-for="m in dash.top_machines" :key="m.code">
+              <tr><td><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(m.code)" x-text="m.code"></a> <small class="muted" x-text="m.name"></small></td><td class="num" x-text="$t('maintenance.top_machines.times', {n: m.count})"></td></tr>
+            </template>
+          </table>
+        </template>
+        <p class="muted" x-show="dash && !dash.top_machines.length" x-cloak data-i18n="maintenance.top_machines.none">No data yet.</p>
+      </section>
+    </aside>
+  </div>
+  <a class="btn fab" x-show="canReport" x-cloak href="/maintenance/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="maintenance.report">Report a repair</span></a>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/index.js"></script>
+</body>
+</html>

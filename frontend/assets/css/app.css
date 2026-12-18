@@ -313,7 +313,7 @@ a.trow:hover { background: var(--surface-2); text-decoration: none; }
   width: 12px; height: 12px; border-radius: 50%; background: var(--border-strong); z-index: 1;
 }
 .steps li::after { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: var(--border-strong); }
-.steps li:first-child::after { display: none; }
+.steps li:first-child::after, .steps li:first-of-type::after { display: none; }
 .steps li.done { color: var(--success); }
 .steps li.done::before, .steps li.done::after { background: var(--success); }
 .steps li.current { color: var(--text); font-weight: 700; }
@@ -489,3 +489,8 @@ button.trow { width: 100%; text-align: left; background: none; border: 0; font: 
   .welcome ol { margin-left: 1rem; }
 }
 .auth > main { width: 100%; max-width: 380px; }
+
+/* Maintenance */
+.board-kpis { align-items: center; }
+.qr img { width: 100%; height: 100%; display: block; }
+@media print { .qr-sheet { grid-template-columns: repeat(3, 1fr); } }
