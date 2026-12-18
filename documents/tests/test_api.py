@@ -482,6 +482,24 @@ class CategoryApiTests(ApiBase):
         self.login(self.maker)
         self.assertEqual(len(self.get("/categories", all=1).json()), 1)  # all=1 only for managers
 
+    def test_category_options_for_a_documents_manager_without_review_access(self):
+        from core.models import Level
+        from .base import access
+
+        docs_admin = self.user("docs_admin", access("ธุรการเอกสาร", docs=Level.MANAGE))
+        self.login(docs_admin)
+        self.assertEqual(self.get("/categories", all=1).status_code, 200)
+        self.assertEqual(self.client.get("/api/reviews/routes").status_code, 403)  # no review access at all
+        r = self.get("/category-options")
+        self.assertEqual(r.status_code, 200, r.content)
+        body = r.json()
+        self.assertIn("ฝ่ายบัญชี", [g["name"] for g in body["groups"]])
+        self.assertEqual([(x["id"], x["name"], x["is_active"]) for x in body["routes"]], [(self.route.pk, "ซื้อ", True)])
+        self.login(self.maker)  # USE is not enough
+        self.assert_error(self.get("/category-options"), 403, "forbidden")
+        self.client.logout()
+        self.assertEqual(self.get("/category-options").status_code, 401)
+
     def test_create_and_patch_errors(self):
         self.login(self.manager)
         r = self.post("/categories", {"name": "จัดซื้อ", "prefix": "PO", "group_ids": [self.accounting.pk], "review_route_id": self.route.pk, "order": 3})

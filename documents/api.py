@@ -18,6 +18,7 @@ from core.permissions import require_level
 from . import selectors, services
 from .models import MODULE, FormTemplate
 from .schemas import (
+    CategoryOptionsOut,
     CancelIn,
     CategoryIn,
     CategoryOut,
@@ -237,6 +238,12 @@ def template_source(request, template_id: int):
 
 
 # --- Categories ---------------------------------------------------------------------------------------------------------------
+
+
+@router.get("/category-options", response=CategoryOptionsOut)
+@require_level(MODULE, MANAGE)
+def category_options(request):
+    return selectors.category_options()
 
 
 @router.get("/categories", response=list[CategoryOut])

@@ -41,11 +41,10 @@
     <div class="field" :class="{'has-error': errs.review_route_id}">
       <label for="c_route"><span x-text="$t('documents.cat.route')">Review route</span>
         <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('documents.cat.route_tip')"></div></details></label>
-      <select id="c_route" @change="f.review_route_id = $event.target.value" :disabled="routesDenied">
+      <select id="c_route" @change="f.review_route_id = $event.target.value">
         <option value="" :selected="f.review_route_id === ''" x-text="$t('documents.cat.route_none')">No review needed</option>
         <template x-for="r in routes" :key="r.id"><option :value="String(r.id)" :selected="String(r.id) === String(f.review_route_id)" x-text="r.name + (r.is_active ? '' : ' (' + $t('documents.cat.inactive') + ')')"></option></template>
       </select>
-      <p class="help" x-show="routesDenied" x-cloak x-text="$t('documents.cat.need_review_access')"></p>
       <p class="error" x-show="errs.review_route_id" x-text="errs.review_route_id"></p>
     </div>
     <div class="field" :class="{'has-error': errs.group_ids}">
@@ -53,7 +52,6 @@
       <div class="multi-check" x-show="groups.length" x-cloak>
         <template x-for="g in groups" :key="g.id"><label><input type="checkbox" :value="g.id" :checked="f.group_ids.indexOf(g.id) >= 0" @change="toggleGroup(g.id, $event.target.checked)"> <span x-text="g.name"></span></label></template>
       </div>
-      <p class="help" x-show="groupsDenied" x-cloak x-text="$t('documents.cat.need_review_access')"></p>
       <p class="help" x-text="$t('documents.cat.groups_help')"></p>
       <p class="error" x-show="errs.group_ids" x-text="errs.group_ids"></p>
     </div>

@@ -71,6 +71,22 @@ class TemplateTestIn(Schema):
     values: dict[str, Any] = {}
 
 
+class OptionOut(Schema):
+    id: int
+    name: str
+
+
+class RouteOptionOut(Schema):
+    id: int
+    name: str
+    is_active: bool
+
+
+class CategoryOptionsOut(Schema):
+    groups: list[OptionOut]
+    routes: list[RouteOptionOut]
+
+
 class CategoryIn(Schema):
     name: str = ""
     prefix: str = ""

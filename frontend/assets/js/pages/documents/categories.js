@@ -5,8 +5,6 @@ function documentsCategoriesPage() {
     list: [],
     groups: [],
     routes: [],
-    groupsDenied: false,
-    routesDenied: false,
     editing: false,
     f: { id: 0, name: "", prefix: "", review_route_id: "", group_ids: [], order: 0, is_active: true, has_documents: false, original_prefix: "" },
     errs: {},
@@ -29,13 +27,12 @@ function documentsCategoriesPage() {
       self.error = "";
       return Promise.all([
         api.get("/documents/categories", { all: 1 }),
-        api.get("/reviews/groups").then(function (g) { self.groupsDenied = false; return g; }, function () { self.groupsDenied = true; return []; }),
-        api.get("/reviews/routes", { all: 1 }).then(function (r) { self.routesDenied = false; return r; }, function () { self.routesDenied = true; return []; }),
+        api.get("/documents/category-options"),
       ]).then(
         function (res) {
           self.list = res[0];
-          self.groups = res[1];
-          self.routes = res[2];
+          self.groups = res[1].groups;
+          self.routes = res[1].routes;
           self.ready = true;
         },
         function (err) { self.error = errorText(err); }
@@ -83,8 +80,7 @@ function documentsCategoriesPage() {
       };
       var prefix = f.prefix.trim().toUpperCase();
       if (!f.id || prefix !== f.original_prefix) body.prefix = prefix;
-      if (!self.groupsDenied) body.group_ids = f.group_ids;
-      if (self.routesDenied) delete body.review_route_id; // we could not list the routes: leave the route as it is
+      body.group_ids = f.group_ids;
       self.busy = true;
       var req = f.id ? api.patch("/documents/categories/" + f.id, body) : api.post("/documents/categories", body);
       req.then(

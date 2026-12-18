@@ -279,6 +279,17 @@ def get_category_or_none(category_id: int) -> Category:
     return category
 
 
+def category_options() -> dict:
+    """Groups and review routes to pick from on the category form (documents MANAGE only,
+    so a documents manager does not also need review access to set a category up)."""
+    from reviews.models import ReviewRoute
+
+    return {
+        "groups": [{"id": g.pk, "name": g.name} for g in Group.objects.order_by("name")],
+        "routes": [{"id": r.pk, "name": r.name, "is_active": r.is_active} for r in ReviewRoute.objects.order_by("name")],
+    }
+
+
 def category_list(user, show_all: bool = False):
     qs = Category.objects.select_related("review_route").prefetch_related("groups")
     if not (show_all and get_level(user, MODULE) >= Level.MANAGE):

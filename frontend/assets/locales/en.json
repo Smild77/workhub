@@ -1246,7 +1246,6 @@
       "route_tip": "Documents of this category go through this route when sent. None = no review needed.",
       "route_none": "No review needed",
       "inactive": "Off",
-      "need_review_access": "You need access to Document review to pick this.",
       "groups": "Groups that see every document in the category",
       "groups_help": "None = people only see their own documents and the ones they review.",
       "groups_short": "Groups",
