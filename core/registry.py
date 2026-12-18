@@ -51,6 +51,10 @@ class ModuleSpec:
     # Where the module lives in the frontend, e.g. "/maintenance/".
     # None = not built yet ("เร็วๆ นี้").
     frontend_path: str | None = None
+    # Per-object check for files: may `user` see this object (the thing an
+    # attachment hangs on)? GET /api/files/{id} calls it after the module level
+    # check. None = module level is enough.
+    can_view_object: Callable | None = field(default=None, repr=False)
 
     @property
     def is_ready(self) -> bool:

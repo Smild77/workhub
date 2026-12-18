@@ -254,6 +254,82 @@ class FileApiTests(ApiTestCase):
         Profile.for_user(self.owner)  # exists, no image yet
 
 
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class FileObjectHookTests(ApiTestCase):
+    """A module can add a per-object check to /api/files/{id} (ModuleSpec.can_view_object)."""
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        super().setUp()
+        from core import registry
+
+        self.allowed_names = set()
+        spec = registry.ModuleSpec(
+            key="fakemod",
+            name="Fake",
+            description="",
+            icon="x",
+            frontend_path="/fake/",
+            can_view_object=lambda user, obj: obj.name in self.allowed_names and user.username == "alice",
+        )
+        registry.register(spec)
+        self.addCleanup(registry._REGISTRY.pop, "fakemod", None)  # leave the registry as we found it
+        self.alice = make_user()
+        self.bob = make_user("bob")
+        for u in (self.alice, self.bob):
+            grant(u, "fakemod", Level.VIEW)
+        self.parent = Group.objects.create(name="the-object")
+        f = SimpleUploadedFile("a.pdf", b"%PDF-1.4 x", content_type="application/pdf")
+        self.att = services.save_attachments(self.parent, [f], "fakemod", self.alice)[0]
+
+    def test_hook_allows_and_denies_per_object(self):
+        self.allowed_names = {"the-object"}
+        self.login("alice")
+        self.assertEqual(self.client.get(f"/api/files/{self.att.pk}").status_code, 200)
+        self.login("bob")  # same module level, but the hook says no
+        r = self.client.get(f"/api/files/{self.att.pk}")
+        self.assertEqual((r.status_code, r.json()["code"]), (403, "forbidden"))
+
+    def test_hook_false_for_this_object(self):
+        self.allowed_names = set()
+        self.login("alice")
+        self.assertEqual(self.client.get(f"/api/files/{self.att.pk}").status_code, 403)
+
+    def test_module_level_is_still_checked_first(self):
+        from core.models import ModuleAccess
+
+        self.allowed_names = {"the-object"}
+        ModuleAccess.objects.filter(module="fakemod").delete()
+        self.login("alice")
+        self.assertEqual(self.client.get(f"/api/files/{self.att.pk}").status_code, 403)
+
+    def test_orphaned_attachment_is_denied(self):
+        self.allowed_names = {"the-object"}
+        self.parent.delete()
+        self.login("alice")
+        self.assertEqual(self.client.get(f"/api/files/{self.att.pk}").status_code, 403)
+
+    def test_modules_without_a_hook_are_unchanged(self):
+        att = services.save_attachments(
+            self.parent, [SimpleUploadedFile("b.pdf", b"%PDF-1.4 y")], "maintenance", self.alice
+        )[0]
+        grant(self.bob, "maintenance", Level.VIEW)
+        self.login("bob")
+        self.assertEqual(self.client.get(f"/api/files/{att.pk}").status_code, 200)
+
+
+class FileObjectHookCleanupTests(TestCase):
+    def test_the_fake_module_does_not_leak(self):
+        from core import registry
+
+        self.assertIsNone(registry.get("fakemod"))
+        self.assertIsNone(registry.get("maintenance").can_view_object)
+
+
 class NumberingTests(TestCase):
     @override_settings(WORKHUB_DOC_YEAR="be")
     def test_buddhist_year(self):

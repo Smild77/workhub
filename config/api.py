@@ -18,6 +18,7 @@ from core.auth import API_AUTH
 from core.errors import AppError, TooManyAttempts
 from core.health import router as health_router
 from maintenance.api import router as maintenance_router
+from reviews.api import router as reviews_router
 
 log = logging.getLogger(__name__)
 
@@ -111,3 +112,4 @@ def on_unexpected(request, exc):
 api.add_router("/", core_router)
 api.add_router("/health", health_router)
 api.add_router("/maintenance", maintenance_router)
+api.add_router("/reviews", reviews_router)

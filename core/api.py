@@ -295,6 +295,11 @@ def file_download(request, attachment_id: int):
     att = get_object_or_404(Attachment, pk=attachment_id)
     if not has_level(request.user, att.module, Level.VIEW):
         raise PermissionDenied("forbidden")
+    spec = registry.get(att.module)
+    if spec is not None and spec.can_view_object is not None:
+        obj = att.content_object
+        if obj is None or not spec.can_view_object(request.user, obj):
+            raise PermissionDenied("forbidden")
     inline = att.is_image or att.extension == "pdf"
     return _send_file(att.file, att.original_name, inline)
 
