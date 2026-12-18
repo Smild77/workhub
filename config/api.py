@@ -64,7 +64,7 @@ def on_too_many(request, exc):
 
 @api.exception_handler(AppError)
 def on_app_error(request, exc):
-    errors = [{"field": exc.field, "code": exc.code, "message": exc.message}] if exc.field else None
+    errors = exc.errors or ([{"field": exc.field, "code": exc.code, "message": exc.message}] if exc.field else None)
     return _error(request, exc.status, exc.code, exc.message, errors)
 
 

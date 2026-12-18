@@ -192,6 +192,8 @@ class Profile(models.Model):
     # Only the owner and staff can fetch this file (see core.api). It appears on
     # printed documents that the person approved.
     signature = models.ImageField("ลายเซ็น", upload_to=signature_upload_to, blank=True)
+    # Printed on forms ("แผนก" of the requester); the person edits it on the profile page.
+    department = models.CharField("แผนก", max_length=100, blank=True)
 
     class Meta:
         verbose_name = "โปรไฟล์"

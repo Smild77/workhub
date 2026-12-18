@@ -12,11 +12,21 @@ Usual choices:
 class AppError(Exception):
     status = 400
 
-    def __init__(self, code: str, message: str = "", field: str | None = None, status: int | None = None):
+    def __init__(
+        self,
+        code: str,
+        message: str = "",
+        field: str | None = None,
+        status: int | None = None,
+        errors: list[dict] | None = None,
+    ):
         super().__init__(message or code)
         self.code = code
         self.message = message or code
         self.field = field
+        # Optional full list for the "errors" key ([{"field", "code", "message"}]),
+        # e.g. every problem found in an uploaded template.
+        self.errors = errors
         if status is not None:
             self.status = status
 

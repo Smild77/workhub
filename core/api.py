@@ -30,6 +30,7 @@ from .permissions import get_level, has_level
 from .schemas import (
     AuditPage,
     CountOut,
+    DepartmentIn,
     GoOut,
     LanguageIn,
     LoginIn,
@@ -134,6 +135,7 @@ def _me(user) -> dict:
         "language": profile.language,
         "groups": list(user.groups.values_list("name", flat=True)),
         "has_signature": bool(profile.signature),
+        "department": profile.department,
         "modules": modules,
         "unread": unread_count(user),
     }
@@ -151,6 +153,19 @@ def set_language(request, payload: LanguageIn):
     profile = Profile.for_user(request.user)
     profile.language = payload.language
     profile.save(update_fields=["language"])
+    return {"ok": True}
+
+
+@router.put("/me/department", response=OkOut)
+def set_department(request, payload: DepartmentIn):
+    """The requester's department, printed on forms (documents module)."""
+    department = payload.department.strip()
+    max_length = Profile._meta.get_field("department").max_length
+    if len(department) > max_length:
+        raise ValidationError("Department is too long", code="too_long", params={"field": "department"})
+    profile = Profile.for_user(request.user)
+    profile.department = department
+    profile.save(update_fields=["department"])
     return {"ok": True}
 
 

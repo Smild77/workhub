@@ -18,6 +18,10 @@ class LanguageIn(Schema):
     language: str
 
 
+class DepartmentIn(Schema):
+    department: str = ""
+
+
 class ModuleOut(Schema):
     key: str
     ready: bool
@@ -37,6 +41,7 @@ class MeOut(Schema):
     language: str
     groups: list[str]
     has_signature: bool
+    department: str
     modules: list[ModuleOut]
     unread: int
 
