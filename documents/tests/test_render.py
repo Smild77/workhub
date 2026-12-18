@@ -265,7 +265,7 @@ class RenderExcelTests(SimpleTestCase):
         ws = openpyxl.load_workbook(io.BytesIO(out)).active
         self.assertEqual((ws["B4"].value, ws["E4"].value, ws["B5"].value), ("FN-6912-0007", "18 ธ.ค. 2569", "สมชาย ใจดี"))
         self.assertEqual((ws["B6"].value, ws["E6"].value, ws["B9"].value), ("ร้านเอ บี", "25 ธ.ค. 2569", "สว่าน"))
-        self.assertEqual((ws["C9"].value, ws["D9"].value, ws["E9"].value), (2, Decimal("1500"), "=C9*D9"))
+        self.assertEqual((ws["C9"].value, ws["D9"].value, ws["E9"].value), (2, Decimal("1500"), '=IF(OR(C9="",D9=""),"",C9*D9)'))
         self.assertEqual((ws["D10"].value, ws["E17"].value), (Decimal("35.25"), "=SUM(E9:E16)"))
         self.assertEqual(ws["C21"].value, "( คน 1 )")
         self.assertEqual(len(ws._images), 4)

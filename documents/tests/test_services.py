@@ -465,7 +465,7 @@ class DownloadTests(Base):
         data, name, content_type = services.render_file(self.maker, doc)
         self.assertEqual(name, f"{doc.number}.xlsx")
         ws = openpyxl.load_workbook(io.BytesIO(data)).active
-        self.assertEqual((ws["B4"].value, ws["B6"].value, ws["C9"].value, ws["D9"].value, ws["E9"].value), (doc.number, "ร้านเอ", 2, Decimal("1500.5"), "=C9*D9"))
+        self.assertEqual((ws["B4"].value, ws["B6"].value, ws["C9"].value, ws["D9"].value, ws["E9"].value), (doc.number, "ร้านเอ", 2, Decimal("1500.5"), '=IF(OR(C9="",D9=""),"",C9*D9)'))
         self.assertEqual(len(ws._images), 1)  # the requester's signature
 
 

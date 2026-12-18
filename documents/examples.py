@@ -197,7 +197,7 @@ def build_purchase_xlsx() -> bytes:
         put(f"B{r}", "{{ item_%d }}" % n, base, None, box)
         put(f"C{r}", "{{ qty_%d:number }}" % n, base, Alignment(horizontal="right"), box)
         put(f"D{r}", "{{ price_%d:money }}" % n, base, Alignment(horizontal="right"), box, "#,##0.00")
-        put(f"E{r}", f"=C{r}*D{r}", base, Alignment(horizontal="right"), box, "#,##0.00")
+        put(f"E{r}", f'=IF(OR(C{r}="",D{r}=""),"",C{r}*D{r})', base, Alignment(horizontal="right"), box, "#,##0.00")
     ws.merge_cells("A17:D17")
     put("A17", "รวมทั้งสิ้น (บาท)", bold, Alignment(horizontal="right"), box)
     put("E17", "=SUM(E9:E16)", bold, Alignment(horizontal="right"), box, "#,##0.00")
