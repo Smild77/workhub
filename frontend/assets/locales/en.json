@@ -73,6 +73,20 @@
       "rejected": "{number} {title} was sent back: {note}",
       "cancelled": "{number} {title} was cancelled: {note}",
       "comment": "{actor} commented on {number} {title}"
+    },
+    "review": {
+      "your_turn": "It is your turn to review {number} {title} (step {step})",
+      "your_turn_delegate": "{number} {title} (step {step}) is waiting. You can decide on behalf of {on_behalf_of}",
+      "step_passed": "{number} {title} passed step {step}. Next: {next_step}",
+      "approved": "{number} {title} was approved at every step",
+      "changes": "{number} {title} was sent back for changes: {note}",
+      "rejected": "{number} {title} was not approved: {note}",
+      "resubmitted": "{actor} sent a new version of {number} {title}. It is your turn again",
+      "cancelled": "{number} {title} was cancelled. No review needed",
+      "comment": "{actor} commented on {number} {title}",
+      "reminder": "{number} {title} has been waiting for your review for {days} day(s)",
+      "delegated": "{user} asked you to review for them from {start} to {end}",
+      "delegation_cancelled": "{user} cancelled asking you to review for them"
     }
   },
   "profile": {
@@ -188,7 +202,29 @@
     "invalid_code": "Only A-Z, 0-9, dash and underscore are allowed",
     "code_taken": "Another machine already uses this code",
     "use_complete_endpoint": "Use 'Repair finished' and fill in the repair report",
-    "status_changed": "The status of this job has changed"
+    "status_changed": "The status of this job has changed",
+    "route_or_steps_required": "Pick a route or define the steps",
+    "route_inactive": "This route is turned off",
+    "route_not_found": "This route was not found",
+    "invalid_steps": "The steps are not valid",
+    "too_many_steps": "At most 10 steps",
+    "step_no_reviewers": "Every step needs at least one reviewer or a group",
+    "reviewer_not_allowed": "This person cannot review (or is the sender)",
+    "group_not_found": "This group was not found",
+    "cannot_review_own": "You cannot review your own request. Remove yourself from the steps.",
+    "no_reviewers": "Nobody is left to review. Check the people in each step.",
+    "name_taken": "A route with this name already exists",
+    "comment_required": "Please give a reason or say what to change",
+    "choose_on_behalf": "Choose whom you are deciding for",
+    "already_decided": "You already decided in this step. One person, one vote per step.",
+    "resubmit_empty": "Say what you changed, or attach at least one new file",
+    "reviewer_in_step": "This person is already a reviewer in this step",
+    "delegate_self": "You cannot delegate to yourself",
+    "invalid_range": "The end date cannot be before the start date",
+    "range_too_long": "A delegation can be at most 90 days",
+    "in_past": "This date is in the past",
+    "delegation_overlap": "These dates overlap an existing delegation",
+    "user_not_found": "This user was not found"
   },
   "levels": {
     "0": "Module hidden",
@@ -555,6 +591,338 @@
       "maintenance": "Repairs",
       "review": "Review / approval",
       "documents": "Documents"
+    }
+  },
+  "review": {
+    "title": "Document review",
+    "read_guide": "Read the guide",
+    "what_status": "What does this status mean?",
+    "new_request": "New request",
+    "nav": {
+      "aria": "Document review menu",
+      "overview": "Overview",
+      "new": "New request",
+      "routes": "Routes",
+      "delegations": "Delegations"
+    },
+    "by": "Sent by {name}",
+    "version_n": "Version {n}",
+    "due": "Needed by {date}",
+    "waiting_on": "Waiting on: {names}",
+    "waiting_submitter": "Sent back, waiting for {name} to fix it",
+    "your_turn": "Your turn",
+    "your_turn_delegate": "Your turn (as delegate)",
+    "overdue": "Overdue",
+    "sent_at": "Sent {when}",
+    "status": {
+      "in_review": "In review",
+      "changes": "Changes needed",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "since_today": "under 1 day",
+    "day_one": "1 day",
+    "days_n": "{n} days",
+    "on_behalf_of": "On behalf of {name}",
+    "step_name": "Step: {name}",
+    "work_changes_hint": "A reviewer asked for changes. Open it and send a new version.",
+    "on_behalf": "{by} (on behalf of {name})",
+    "saw_version": "saw version {n}",
+    "older_version": "older version",
+    "file": "File",
+    "status_changed": "This request has changed (somebody else acted first). Reloading.",
+    "rule": {
+      "all": "Everyone",
+      "any": "Any one",
+      "all_long": "Everyone in this step must approve",
+      "any_long": "Any one of them is enough"
+    },
+    "index": {
+      "sub": "Send a document through reviewers step by step, and see who it is waiting on.",
+      "tip": "What is waiting for you is under 'Waiting for me'. The line 'Waiting on: name · days' shows who it is stuck with and for how long."
+    },
+    "kpi": {
+      "to_me": "Waiting for me",
+      "mine_active": "My requests in review",
+      "mine_changes": "Sent back to me",
+      "overdue": "Overdue",
+      "approved_month": "Approved this month"
+    },
+    "box": {
+      "to_me": "Waiting for me",
+      "mine": "Mine",
+      "involved": "Involved",
+      "all": "All"
+    },
+    "filter": {
+      "box": "Group of requests",
+      "search": "Search",
+      "search_ph": "Number, title or sender",
+      "status": "Status",
+      "all_status": "All statuses",
+      "route": "Route",
+      "all_routes": "All routes",
+      "overdue": "Overdue only"
+    },
+    "empty": {
+      "to_me": "Nothing is waiting for your decision.",
+      "mine": "You have not sent any request yet.",
+      "involved": "No requests involve you.",
+      "all": "No requests match."
+    },
+    "stuck": {
+      "title": "Stuck the longest",
+      "tip": "The 10 requests in review that have waited longest at their current step. Open one to nudge the reviewer or replace them.",
+      "none": "Nothing is stuck."
+    },
+    "new": {
+      "sub": "Attach the document, choose who reviews it and in what order."
+    },
+    "form": {
+      "title": "Title",
+      "title_ph": "e.g. Purchase approval for bearings 6205",
+      "description": "Details",
+      "description_ph": "Reason, amount, or anything the reviewers should know",
+      "due_date": "Needed by",
+      "due_tip": "If set and the request is not finished after this day, it gets an 'Overdue' badge.",
+      "optional": "Optional",
+      "route": "Who reviews it",
+      "route_tip": "Pick a ready-made route, or define the steps yourself. Each step is either 'everyone must approve' or 'any one is enough'.",
+      "custom_steps": "Choose the steps myself",
+      "route_note": "If you are one of the reviewers, your own step is skipped.",
+      "files": "Document files",
+      "files_help": "Several files allowed (images, PDF or Office files up to 20 MB). Pick again to add more.",
+      "remove_file": "Remove {name}",
+      "submit": "Send for review"
+    },
+    "builder": {
+      "step_name": "Step name",
+      "step_name_ph": "Step name, e.g. Supervisor",
+      "up": "Move up",
+      "down": "Move down",
+      "remove_step": "Remove this step",
+      "rule": "Who must approve",
+      "rule_tip": "'Everyone' = every person in the step must approve before it passes. 'Any one' = the first approval passes the step.",
+      "people": "Reviewers",
+      "people_ph": "Type a name to search",
+      "no_people": "Nobody found.",
+      "remove_person": "Remove {name}",
+      "group_chip": "Group: {name}",
+      "remove_group": "Remove the group",
+      "group": "Or a whole group",
+      "no_group": "- No group -",
+      "group_n": "{n} can review",
+      "group_help": "Everyone in the group who can review is added.",
+      "empty": "No steps yet. Add the first one.",
+      "add_step": "Add a step",
+      "max": "At most {n} steps."
+    },
+    "next": {
+      "title": "Where it stands",
+      "in_review": "Step \"{step}\": waiting on {names} · {days}",
+      "changes": "Sent back for changes at step \"{step}\". Waiting for {name} to fix it and send a new version.",
+      "approved": "Approved at every step on {when}.",
+      "rejected": "Rejected at step \"{step}\" on {when}. This request is finished.",
+      "cancelled": "Cancelled while at step \"{step}\" on {when}."
+    },
+    "decide": {
+      "title": "Your decision",
+      "version": "You are reviewing version {n}",
+      "as": "Decide as",
+      "as_me": "Myself",
+      "as_other": "On behalf of {name}",
+      "for_other": "You are deciding on behalf of {name} while they are away.",
+      "comment": "Comment",
+      "comment_tip": "A reason is required for 'Send back for changes' and 'Reject'. The sender will read it.",
+      "comment_ph": "Reason, or what needs to change"
+    },
+    "decision": {
+      "approve": "Approve",
+      "changes": "Send back for changes",
+      "reject": "Reject",
+      "reject_confirm": "Rejecting ends the request for good. The sender must start a new one. Are you sure?",
+      "reject_yes": "Yes, reject"
+    },
+    "decision_state": {
+      "approved": "Approved",
+      "changes": "Asked for changes",
+      "rejected": "Rejected",
+      "pending": "Not decided yet",
+      "not_needed": "No longer needed"
+    },
+    "resubmit": {
+      "title": "Send a new version",
+      "help": "This becomes version {n} and goes back to step \"{step}\". Steps already passed are not repeated.",
+      "note": "What did you change?",
+      "note_ph": "Tell the reviewers what is different",
+      "files": "New files",
+      "send": "Send new version"
+    },
+    "cancel": {
+      "button": "Cancel this request",
+      "confirm": "Cancel this request? The reviewers are told and it cannot be reopened.",
+      "note": "Reason (optional)",
+      "yes": "Yes, cancel it",
+      "no": "Keep it"
+    },
+    "detail": {
+      "title": "Details",
+      "no_description": "No extra details.",
+      "source": "From:"
+    },
+    "progress": {
+      "title": "Progress",
+      "tip": "Each step has one or more reviewers. The highlighted step is the one being waited on. A ✓ means approved."
+    },
+    "step": {
+      "waiting": "Waiting {days}",
+      "sent_back": "Sent back for changes here",
+      "rejected_here": "Rejected here",
+      "cancelled_here": "Cancelled while here",
+      "skipped": "Skipped (no reviewers)",
+      "passed": "Passed {date}"
+    },
+    "replace": {
+      "button": "Change person",
+      "label": "Replace {name} with"
+    },
+    "versions": {
+      "title": "Versions and files",
+      "latest": "Latest",
+      "no_files": "No files attached."
+    },
+    "timeline": {
+      "title": "History and comments"
+    },
+    "event": {
+      "submitted": "sent the request through the route \"{route}\" ({steps} steps)",
+      "submitted_custom": "sent the request (custom steps, {steps} steps)",
+      "step_started": "Step \"{step}\" started",
+      "step_skipped": "Step \"{step}\" skipped (no reviewers)",
+      "step_passed": "Step \"{step}\" passed",
+      "finished_approved": "Approved at every step. The request is complete.",
+      "resubmitted": "sent a new version",
+      "cancelled": "cancelled the request",
+      "approved": "approved at step \"{step}\"",
+      "approved_for": "approved at step \"{step}\" on behalf of {on_behalf_of}",
+      "changes": "asked for changes at step \"{step}\"",
+      "changes_for": "asked for changes at step \"{step}\" on behalf of {on_behalf_of}",
+      "rejected": "rejected at step \"{step}\"",
+      "rejected_for": "rejected at step \"{step}\" on behalf of {on_behalf_of}",
+      "comment": "commented",
+      "comment_files": "commented and attached {files} file(s)",
+      "reassigned": "changed the reviewer of step \"{step}\" from {from} to {to}"
+    },
+    "comment": {
+      "label": "Comment",
+      "placeholder": "Write a message to the sender or the reviewers",
+      "files": "Attach files",
+      "send": "Send comment"
+    },
+    "info": {
+      "title": "Request details",
+      "submitter": "Sent by",
+      "route": "Route",
+      "custom_route": "Custom steps",
+      "sent_at": "Sent",
+      "due": "Needed by",
+      "no_due": "Not set",
+      "version": "Latest version",
+      "finished_at": "Finished"
+    },
+    "notfound": {
+      "title": "We cannot find this request",
+      "text": "The number may be wrong, or the request is not one you are involved in.",
+      "back": "Back to document review"
+    },
+    "toast": {
+      "created": "Request sent. The first reviewers were told.",
+      "approve": "Approved",
+      "changes": "Sent back to the sender for changes",
+      "reject": "Rejected",
+      "resubmit": "New version sent",
+      "cancel": "Request cancelled",
+      "replace": "Reviewer changed",
+      "comment": "Comment sent",
+      "route_saved": "Route saved",
+      "delegation_created": "Delegation saved",
+      "delegation_cancelled": "Delegation cancelled"
+    },
+    "routes": {
+      "title": "Review routes",
+      "tip": "A route is a template of steps, e.g. supervisor → accounting → manager. People just pick it when sending. Changing a route later does not affect requests already sent.",
+      "sub": "Ready-made chains of steps that people pick when they send a request.",
+      "new": "New route",
+      "edit": "Edit route",
+      "empty": "No routes yet.",
+      "active": "In use",
+      "inactive": "Turned off",
+      "steps_n": "{n} steps",
+      "name": "Route name",
+      "name_ph": "e.g. Purchase / cash request",
+      "description": "Description",
+      "description_ph": "When to use it, who picks it",
+      "is_active": "In use (people can pick this route)",
+      "inactive_help": "A route is never deleted. Turn it off to hide it. Requests already sent are not affected.",
+      "steps": "Steps, in order"
+    },
+    "delegations": {
+      "title": "Delegations",
+      "tip": "When you are on leave, let somebody else approve for you between two dates. What waits for you shows up for them, and the history shows who really decided.",
+      "sub": "Going away? Let somebody else decide for you while you are gone.",
+      "create": "I am away",
+      "for_user": "Set up for",
+      "for_me": "Set up for myself",
+      "for_me_help": "Yourself. Search to set it up for somebody else.",
+      "delegate": "Who decides for you",
+      "start": "From",
+      "end": "Until (including this day)",
+      "note": "Note",
+      "note_ph": "e.g. Annual leave",
+      "help": "Up to 90 days. Periods cannot overlap.",
+      "save": "Set delegate",
+      "scope": "Scope",
+      "scope_mine": "Mine",
+      "scope_all": "Everyone's",
+      "show_past": "Show finished and cancelled",
+      "gave": "Given by me",
+      "got": "Given to me",
+      "everyone": "All delegations",
+      "row_gave": "{name} decides for me",
+      "row_got": "I decide for {name}",
+      "row_all": "{delegate} decides for {user}",
+      "created_by": "Set by {name}",
+      "status": {
+        "active": "In effect",
+        "upcoming": "Upcoming",
+        "ended": "Ended",
+        "cancelled": "Cancelled"
+      },
+      "cancel": "Cancel",
+      "empty": {
+        "gave": "You have not asked anybody to decide for you.",
+        "got": "Nobody has asked you to decide for them.",
+        "everyone": "No delegations."
+      }
+    },
+    "work": {
+      "to_review": "Waiting for my review",
+      "changes_needed": "Sent back for changes",
+      "my_waiting": "My requests in review",
+      "stuck": "Stuck with reviewers too long"
+    },
+    "work_empty": {
+      "to_review": "Nothing is waiting for your review.",
+      "changes_needed": "Nothing needs changes.",
+      "my_waiting": "None of your requests are waiting.",
+      "stuck": "Nothing is stuck."
+    },
+    "work_help": {
+      "to_review": "Open it, look at the files, then approve, send back for changes, or reject (including what you decide on behalf of somebody else).",
+      "changes_needed": "A reviewer asked for changes. Fix it and press 'Send new version'.",
+      "my_waiting": "Requests you sent that are still in review, with who they wait on and for how many days.",
+      "stuck": "Requests where the reviewer has not decided for longer than the set number of days. Nudge them, or replace the reviewer."
     }
   }
 }

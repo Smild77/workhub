@@ -39,7 +39,14 @@ function notificationsPage() {
     // Translated text from code + params; the server's message is the fallback.
     text: function (n) {
       var key = "notifications." + n.code;
-      return n.code && i18n.has(key) ? i18n.t(key, n.params) : n.message;
+      if (!(n.code && i18n.has(key))) return n.message;
+      // Plain dates in params (e.g. review.delegated start/end) are shown in the user's calendar.
+      var params = {};
+      Object.keys(n.params || {}).forEach(function (k) {
+        var v = n.params[k];
+        params[k] = typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmt.date(v) : v;
+      });
+      return i18n.t(key, params);
     },
 
     // Mark as read, then go to the page the notification points to.

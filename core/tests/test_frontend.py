@@ -66,6 +66,21 @@ class ServeFrontendTests(TestCase):
         self.assertEqual(r.status_code, 301)
         self.assertEqual(r["Location"], "/maintenance/new.html?machine=CNV-03")
 
+    def test_review_pages_are_served_with_partials_inlined(self):
+        pages = {
+            "reviews/index.html": "reviewIndexPage", "reviews/new.html": "reviewNewPage",
+            "reviews/request.html": "reviewRequestPage", "reviews/routes.html": "reviewRoutesPage",
+            "reviews/route-edit.html": "reviewRouteEditPage", "reviews/delegations.html": "reviewDelegationsPage",
+        }
+        for page, component in pages.items():
+            r = self.client.get("/" + page)
+            self.assertEqual(r.status_code, 200, page)
+            html = r.content.decode()
+            self.assertNotIn("<!--# include", html, page)
+            self.assertIn(component, html, page)
+            self.assertIn('<header class="topbar"', html, page)
+        self.assertIn("reviewIndexPage", self.client.get("/reviews/").content.decode())
+
     def test_missing_file_uses_404_page(self):
         r = self.client.get("/nope.html")
         self.assertEqual(r.status_code, 404)
@@ -164,6 +179,18 @@ class LocaleTests(TestCase):
             *(f"maintenance.board.col.{k}" for k in "new working done".split()),
             *(f"notifications.maintenance.{k}" for k in "new new_urgent assigned moved_away accepted started waiting_parts done verified rejected cancelled comment".split()),
             *(f"audit.modules.{k}" for k in "core maintenance review documents".split()),
+            *(f"review.status.{s}" for s in "in_review changes approved rejected cancelled".split()),
+            *(f"review.work.{k}" for k in "to_review changes_needed my_waiting stuck".split()),
+            *(f"review.work_empty.{k}" for k in "to_review changes_needed my_waiting stuck".split()),
+            *(f"review.box.{k}" for k in "to_me mine involved all".split()),
+            *(f"review.empty.{k}" for k in "to_me mine involved all".split()),
+            *(f"review.decision.{k}" for k in "approve changes reject".split()),
+            *(f"review.decision_state.{k}" for k in "approved changes rejected pending not_needed".split()),
+            *(f"review.toast.{k}" for k in "approve changes reject resubmit cancel replace comment".split()),
+            *(f"review.delegations.status.{k}" for k in "active upcoming ended cancelled".split()),
+            *(f"review.event.{k}" for k in "submitted submitted_custom step_started step_skipped step_passed finished_approved resubmitted cancelled approved approved_for changes changes_for rejected rejected_for comment comment_files reassigned".split()),
+            *(f"notifications.review.{k}" for k in "your_turn your_turn_delegate step_passed approved changes rejected resubmitted cancelled comment reminder delegated delegation_cancelled".split()),
+            *(f"errors.{k}" for k in "in_past comment_required resubmit_empty step_no_reviewers name_taken delegation_overlap already_decided choose_on_behalf".split()),
         ]:
             self.assertIn(lang_key, th)
 

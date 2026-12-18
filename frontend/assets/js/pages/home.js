@@ -47,6 +47,12 @@ function homePage() {
       return i18n.has(key) ? i18n.t(key) : "";
     },
 
+    // Review boxes: "less than a day" / "1 day" / "3 days" since the step started.
+    reviewDays: function (n) {
+      if (!n) return i18n.t("review.since_today");
+      return n === 1 ? i18n.t("review.day_one") : i18n.t("review.days_n", { n: n });
+    },
+
     // "today" / "3 days" for open tickets, the report date for finished ones.
     age: function (it) {
       if (!it.is_active) return fmt.date(it.created_at);

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="review.new_request">New request</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="reviewNewPage()">
+  <div class="crumbs"><a href="/reviews/" data-i18n="review.title">Document review</a> › <span data-i18n="review.new_request">New request</span></div>
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="review.new_request">New request</h1>
+      <p class="sub" data-i18n="review.new.sub">Attach the document, choose who reviews it and in what order.</p>
+    </div>
+  </div>
+  <!--# include virtual="/partials/reviews-nav.html" -->
+
+  <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
+
+  <form class="card" style="max-width:760px" @submit.prevent="submit()" novalidate x-show="ready" x-cloak>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+
+    <div class="field" :class="{'has-error': errs.title}">
+      <label for="n_title"><span data-i18n="review.form.title">Title</span> <span class="req">*</span></label>
+      <input type="text" id="n_title" x-model="f.title" maxlength="200" :placeholder="$t('review.form.title_ph')">
+      <p class="error" x-show="errs.title" x-text="errs.title"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.description}">
+      <label for="n_desc" data-i18n="review.form.description">Details</label>
+      <textarea id="n_desc" rows="4" x-model="f.description" :placeholder="$t('review.form.description_ph')"></textarea>
+      <p class="error" x-show="errs.description" x-text="errs.description"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.due_date}" style="max-width:260px">
+      <label for="n_due"><span data-i18n="review.form.due_date">Needed by</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('review.form.due_tip')"></div></details></label>
+      <input type="date" id="n_due" x-model="f.due_date" :min="today">
+      <p class="help" data-i18n="review.form.optional">Optional</p>
+      <p class="error" x-show="errs.due_date" x-text="errs.due_date"></p>
+    </div>
+
+    <div class="field" :class="{'has-error': errs.route || errs.route_id}">
+      <label for="n_route"><span data-i18n="review.form.route">Who reviews it</span> <span class="req">*</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.form.route_tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></label>
+      <select id="n_route" @change="pickRoute($event.target.value)">
+        <template x-for="r in routes" :key="r.id"><option :value="r.id" :selected="String(r.id) === routeId" x-text="r.name"></option></template>
+        <option value="custom" :selected="routeId === 'custom'" data-i18n="review.form.custom_steps">Choose the steps myself</option>
+      </select>
+      <p class="error" x-show="errs.route || errs.route_id" x-text="errs.route || errs.route_id"></p>
+    </div>
+
+    <div class="route-preview" x-show="chosenRoute" x-cloak>
+      <p class="muted" style="margin:0 0 .3rem" x-text="chosenRoute && chosenRoute.description"></p>
+      <ol>
+        <template x-for="s in (chosenRoute ? chosenRoute.steps : [])" :key="s.order">
+          <li><b x-text="s.name"></b> <span class="badge" x-text="$t('review.rule.' + s.rule)"></span>
+            <div class="muted" x-text="stepPeople(s)"></div></li>
+        </template>
+      </ol>
+      <p class="help muted" style="font-size:.85rem;margin:.4rem 0 0" data-i18n="review.form.route_note">If you are one of the reviewers, your own step is skipped.</p>
+    </div>
+
+    <div x-show="routeId === 'custom'" x-cloak :class="{'has-error': errs.steps}">
+      <!--# include virtual="/partials/reviews-steps-editor.html" -->
+      <div style="height:.75rem"></div>
+    </div>
+
+    <div class="field" :class="{'has-error': errs.files}">
+      <label for="n_files" data-i18n="review.form.files">Files</label>
+      <input type="file" id="n_files" x-ref="files" multiple :accept="rv.ACCEPT" @change="addFiles($event.target)">
+      <p class="help" x-text="$t('review.form.files_help')"></p>
+      <ul class="picked-files" x-show="files.length" x-cloak>
+        <template x-for="(file, i) in files" :key="i">
+          <li><span x-text="file.name + ' · ' + rv.size(file.size)"></span><button type="button" class="btn ghost small" @click="removeFile(i)" :aria-label="$t('review.form.remove_file', {name: file.name})">×</button></li>
+        </template>
+      </ul>
+      <p class="error" x-show="errs.files" x-text="errs.files"></p>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('review.form.submit')"></button>
+      <a class="btn ghost" href="/reviews/" data-i18n="common.cancel">Cancel</a>
+    </div>
+  </form>
+</main>
+<script src="/assets/js/pages/reviews/common.js"></script>
+<script src="/assets/js/pages/reviews/new.js"></script>
+</body>
+</html>

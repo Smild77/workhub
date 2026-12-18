@@ -57,7 +57,7 @@
               <template x-for="it in s.items" :key="it.number || it.id || it.url">
                 <li>
                   <a class="trow" :href="safeUrl(it.url)">
-                    <div class="t-main">
+                    <template x-if="s.module !== 'review'"><div class="t-main">
                       <div class="t-title"><span class="t-num" x-text="it.number || ''"></span><span x-text="it.title || it.label || ''"></span></div>
                       <div class="t-meta">
                         <span x-show="it.place" x-text="it.place"></span>
@@ -65,15 +65,32 @@
                         <span x-show="!it.assignee && it.status === 'new'" x-text="$t('maintenance.unassigned')"></span>
                         <span x-show="it.due_date" x-text="$t('maintenance.due', {date: $fmt.date(it.due_date)})"></span>
                       </div>
-                    </div>
-                    <div class="t-side" x-show="it.status">
+                    </div></template>
+                    <template x-if="s.module !== 'review'"><div class="t-side" x-show="it.status">
                       <span class="t-badges">
                         <span class="badge" :class="'p-' + it.priority" x-show="it.priority >= 3" x-text="$t('maintenance.priority.' + it.priority)"></span>
                         <span class="badge overdue" x-show="it.is_overdue" x-text="$t('maintenance.overdue')"></span>
                         <span class="badge" :class="'s-' + it.status" x-text="$t('maintenance.status.' + it.status)"></span>
                       </span>
                       <span class="t-age" :class="{old: it.is_active && it.age_days >= 3}" :title="$t('maintenance.reported_at', {when: $fmt.datetime(it.created_at)})" x-text="age(it)"></span>
-                    </div>
+                    </div></template>
+                    <!-- Review request: who it waits on and for how long -->
+                    <template x-if="s.module === 'review'"><div class="t-main">
+                      <div class="t-title"><span class="t-num" x-text="it.number"></span><span x-text="it.title"></span></div>
+                      <div class="t-meta">
+                        <span x-show="it.on_behalf_of" x-text="it.on_behalf_of ? $t('review.on_behalf_of', {name: it.on_behalf_of}) : ''"></span>
+                        <span x-show="it.current_step" x-text="$t('review.step_name', {name: it.current_step})"></span>
+                        <span x-show="it.due_date" x-text="$t('review.due', {date: $fmt.date(it.due_date)})"></span>
+                      </div>
+                      <div class="t-wait" :class="{old: it.waiting_days >= 2}" x-show="it.status === 'in_review'"><span x-text="$t('review.waiting_on', {names: it.waiting_on.join(', ')})"></span> · <b x-text="reviewDays(it.waiting_days)"></b></div>
+                      <div class="t-wait" x-show="it.status === 'changes'" x-text="$t('review.work_changes_hint')"></div>
+                    </div></template>
+                    <template x-if="s.module === 'review'"><div class="t-side">
+                      <span class="t-badges">
+                        <span class="badge overdue" x-show="it.is_overdue" x-text="$t('review.overdue')"></span>
+                        <span class="badge" :class="'rs-' + it.status" x-text="$t('review.status.' + it.status)"></span>
+                      </span>
+                    </div></template>
                   </a>
                 </li>
               </template>
