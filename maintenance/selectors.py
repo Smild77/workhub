@@ -154,24 +154,26 @@ def dashboard() -> dict:
     return cached(DASHBOARD_KEY, CACHE_SECONDS, _dashboard)
 
 
-def _board_tickets() -> dict:
-    tickets = list(ticket_queryset().filter(status__in=Ticket.ACTIVE).order_by("-priority", "created_at"))
-    return {"kpi": _kpi(), "tickets": tickets}
+def _board_kpi() -> dict:
+    return _kpi()
 
 
 def board(user) -> dict:
-    """Ticket rows and KPI are cached for 30 s (shared); `actions` are worked
-    out per user on every call."""
-    data = cached(BOARD_KEY, CACHE_SECONDS, _board_tickets)
+    """KPI numbers are cached for 30 s (shared). The ticket rows are always read
+    fresh (a few dozen rows at most) so a ticket moves column immediately, and
+    only plain numbers ever go into the cache — never model objects, which could
+    fail to load after an update changes the model."""
+    kpi = cached(BOARD_KEY, CACHE_SECONDS, _board_kpi)
     columns = {"new": [], "working": [], "done": []}
-    for t in data["tickets"]:
+    tickets = ticket_queryset().filter(status__in=Ticket.ACTIVE).order_by("-priority", "created_at")
+    for t in tickets:
         if t.status == S.NEW:
             columns["new"].append(ticket_item(t, user))
         elif t.status == S.DONE:
             columns["done"].append(ticket_item(t, user))
         else:
             columns["working"].append(ticket_item(t, user))
-    return {"kpi": data["kpi"], "columns": columns, "generated_at": timezone.now()}
+    return {"kpi": kpi, "columns": columns, "generated_at": timezone.now()}
 
 
 # --- Serializers ----------------------------------------------------------------------
