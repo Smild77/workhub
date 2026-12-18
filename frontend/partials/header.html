@@ -1,0 +1,51 @@
+<!-- Icon sprite: use with <svg class="icon"><use href="#i-name"/></svg> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></symbol>
+    <symbol id="i-forms" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar" x-data="appShell()">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark">W</span>WorkHub</a>
+    <span class="spacer"></span>
+    <div class="top-actions">
+      <a class="top-btn" href="/help.html" data-i18n-title="nav.help"><svg class="icon"><use href="#i-help"/></svg><span class="hide-sm" data-i18n="nav.help">Help</span></a>
+      <a class="top-btn bell" href="/notifications.html" x-show="me" x-cloak data-i18n-title="nav.notifications" data-i18n-aria-label="nav.notifications">
+        <svg class="icon"><use href="#i-bell"/></svg>
+        <span class="count" x-show="$store.bell.count > 0" x-text="$store.bell.count > 99 ? '99+' : $store.bell.count"></span>
+      </a>
+      <div class="lang-switch" role="group" data-i18n-aria-label="nav.language">
+        <button type="button" :class="{active: lang === 'th'}" @click="switchLang('th')">TH</button>
+        <button type="button" :class="{active: lang === 'en'}" @click="switchLang('en')">EN</button>
+      </div>
+      <details class="user-menu" x-show="me" x-cloak>
+        <summary class="top-btn"><svg class="icon"><use href="#i-user"/></svg><span class="user-name" x-text="me && me.display_name"></span></summary>
+        <div class="menu">
+          <div class="menu-head"><span x-text="me && me.username"></span><template x-if="me && me.groups.length"><span><br><span x-text="me.groups.join(', ')"></span></span></template></div>
+          <a href="/profile.html" data-i18n="nav.profile">Profile</a>
+          <a href="/notifications.html" data-i18n="nav.all_notifications">Notifications</a>
+          <a href="/admin/" x-show="me && me.is_staff" data-i18n="nav.admin">Admin</a>
+          <button type="button" @click="logout()" data-i18n="nav.logout">Log out</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <nav class="modnav" data-i18n-aria-label="nav.modules">
+    <div class="modnav-inner">
+      <a href="/" :class="{active: isHome()}"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="nav.my_work">My work</span></a>
+      <template x-for="m in modules" :key="m.key">
+        <a :href="m.ready ? safeUrl(m.path) : null" :class="{active: isActive(m), soon: !m.ready}" :title="m.ready ? null : $t('common.coming_soon')"><svg class="icon"><use :href="icon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span><em x-show="!m.ready" x-text="$t('common.coming_soon')"></em></a>
+      </template>
+    </div>
+  </nav>
+</header>
+
+<div class="toast" :class="$store.toast.kind" x-data x-show="$store.toast.message" x-cloak role="status" aria-live="polite" x-text="$store.toast.message"></div>

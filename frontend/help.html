@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="help.title">User guide</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="helpPage()">
+<div class="page-head">
+  <div>
+    <h1 data-i18n="help.title">User guide</h1>
+    <p class="sub" data-i18n="help.sub">Read only what you need. If you cannot find the answer, ask the administrator.</p>
+  </div>
+</div>
+
+<div class="grid grid-main">
+<div class="stack">
+
+<!-- ======================= ภาษาไทย ======================= -->
+<div data-lang="th" class="stack">
+
+<section class="card help-section" id="start">
+  <h2>1. เริ่มต้นใช้งาน</h2>
+  <ul class="steps-list">
+    <li><b>งานของฉัน</b> คือหน้าแรก รวมทุกอย่างที่รอคุณอยู่ เช่น งานซ่อมที่มอบให้คุณ งานที่รอคุณตรวจรับ</li>
+    <li><b>กระดิ่ง</b> มุมขวาบน มีอะไรใหม่ที่เกี่ยวกับคุณจะขึ้นตัวเลขสีแดง กดดูแล้วกดรายการเพื่อไปที่งานนั้น</li>
+    <li><b>ปุ่ม ?</b> อยู่ข้างหัวข้อต่างๆ กดเพื่ออ่านคำอธิบายสั้นๆ ตรงนั้นเลย</li>
+    <li>ใช้บนมือถือได้ ถ้าใช้บ่อยแนะนำให้กด "เพิ่มไปยังหน้าจอโฮม" ในเบราว์เซอร์ จะเปิดได้เหมือนแอป</li>
+    <li>ไฟล์ทุกอย่าง (รูป เอกสาร) แนบในเว็บเลย <b>ไม่ต้องส่งทางไลน์</b> จะได้ไม่หายและค้นย้อนหลังได้</li>
+  </ul>
+</section>
+
+<section class="card help-section" id="permissions">
+  <h2>2. สิทธิ์การใช้งาน</h2>
+  <p>แต่ละหมวดมีสิทธิ์ 4 ระดับ ผู้ดูแลระบบจะกำหนดให้ตามกลุ่ม/แผนก ถ้าอยู่หลายกลุ่มจะได้สิทธิ์ที่สูงที่สุด</p>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>ระดับ</th><th>ทำอะไรได้</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge level-0">ไม่เห็นหมวดนี้</span></td><td>เมนูหมวดนี้จะไม่แสดง เข้าลิงก์ตรงก็เข้าไม่ได้</td></tr>
+      <tr><td><span class="badge level-1">ดูอย่างเดียว</span></td><td>เปิดดูรายการและรายละเอียดได้ แต่สร้างหรือแก้ไขอะไรไม่ได้</td></tr>
+      <tr><td><span class="badge level-2">ใช้งาน</span></td><td>สร้างรายการและทำงานในส่วนของตัวเองได้ (เช่น แจ้งซ่อม รับงานซ่อม)</td></tr>
+      <tr><td><span class="badge level-3">ผู้ดูแลหมวด</span></td><td>ทำได้ทุกอย่างในหมวด รวมถึงมอบหมายงานและตั้งค่าของหมวด</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:.75rem"><b>สิทธิ์ของคุณตอนนี้:</b>
+    <template x-for="m in modules" :key="m.key"><span><span class="badge" :class="'level-' + m.level" x-text="$t('modules.' + m.key) + ': ' + $t('levels.' + m.level)"></span> </span></template>
+  </p>
+  <p class="muted">ไม่เห็นหมวดที่ต้องใช้? แจ้งหัวหน้าหรือผู้ดูแลระบบให้เพิ่มสิทธิ์</p>
+</section>
+
+<section class="card help-section" id="report">
+  <h2>3. แจ้งซ่อม</h2>
+  <ol class="steps-list">
+    <li><b>สแกน QR</b> ที่ติดอยู่บนเครื่องด้วยกล้องมือถือ ฟอร์มแจ้งซ่อมจะเปิดขึ้นพร้อมชื่อเครื่อง — หรือกดปุ่ม <b>แจ้งซ่อม</b> ในเว็บ</li>
+    <li>พิมพ์อาการสั้นๆ เช่น "สายพานไม่หมุน" แล้วใส่รายละเอียดเพิ่มถ้ามี</li>
+    <li>เลือก <b>ความเร่งด่วน</b> — "ด่วนมาก" ใช้เมื่อเครื่องหยุด/ผลิตต่อไม่ได้ ระบบจะแจ้งหัวหน้าช่างด้วย</li>
+    <li>ถ่ายรูปอาการแนบไว้ (ช่วยช่างได้มาก)</li>
+    <li>กด <b>ส่งแจ้งซ่อม</b> ระบบจะแจ้งช่างทุกคนให้เอง ไม่ต้องโทรหรือส่งไลน์ซ้ำ</li>
+  </ol>
+  <p>ถ้าไม่ใช่เครื่องจักร (เช่น ไฟดับ ประตูพัง) ไม่ต้องเลือกเครื่อง แค่ใส่ <b>พื้นที่</b> แทน</p>
+  <p>แจ้งผิด? ยกเลิกได้ตอนที่ยังไม่เริ่มซ่อม (ปุ่ม "ยกเลิกใบแจ้ง" ในหน้างาน)</p>
+</section>
+
+<section class="card help-section" id="status">
+  <h2>4. สถานะงานซ่อมหมายถึงอะไร</h2>
+  <div class="table-wrap">
+  <table class="table status-table">
+    <thead><tr><th>สถานะ</th><th>ความหมาย</th><th>ใครทำอะไรต่อ</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge s-new">รอรับงาน</span></td><td>แจ้งแล้ว ยังไม่มีช่างกดรับ</td><td>ช่างกด "รับงาน" หรือหัวหน้าช่างมอบหมาย</td></tr>
+      <tr><td><span class="badge s-accepted">รับงานแล้ว</span></td><td>มีช่างรับผิดชอบแล้ว ยังไม่เริ่มลงมือ</td><td>ช่างกด "เริ่มซ่อม" ตอนไปถึงหน้างาน</td></tr>
+      <tr><td><span class="badge s-in_progress">กำลังซ่อม</span></td><td>ช่างกำลังซ่อม</td><td>ช่างกด "ซ่อมเสร็จ" แล้วกรอกรายงาน</td></tr>
+      <tr><td><span class="badge s-waiting_parts">รออะไหล่</span></td><td>หยุดรอของ ช่างจะเขียนไว้ว่ารออะไร</td><td>ของมาแล้วช่างกด "เริ่มซ่อม" ต่อ</td></tr>
+      <tr><td><span class="badge s-done">ซ่อมเสร็จ รอตรวจรับ</span></td><td>ช่างบอกว่าเสร็จแล้ว</td><td><b>ผู้แจ้ง</b> ไปดูหน้างาน แล้วกด "ตรวจรับ" หรือ "ส่งกลับ" ถ้ายังไม่หาย</td></tr>
+      <tr><td><span class="badge s-closed">ปิดงานแล้ว</span></td><td>ผู้แจ้งยืนยันว่าใช้ได้แล้ว จบงาน</td><td>—</td></tr>
+      <tr><td><span class="badge s-cancelled">ยกเลิก</span></td><td>ใบแจ้งถูกยกเลิก (มีเหตุผลบันทึกไว้)</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:.75rem" class="muted">ทำไมต้องให้ผู้แจ้งตรวจรับ? เพื่อให้ "เสร็จ" หมายถึงใช้งานได้จริง ไม่ใช่แค่ช่างคิดว่าเสร็จ ถ้ายังไม่หาย กด "ส่งกลับ" พร้อมบอกว่ายังเป็นอะไร งานจะกลับไปที่ช่างคนเดิม</p>
+</section>
+
+<section class="card help-section" id="technician">
+  <h2>5. สำหรับช่าง</h2>
+  <ol class="steps-list">
+    <li>งานใหม่จะขึ้นที่ <b>งานของฉัน → งานใหม่ ยังไม่มีคนรับ</b> และกระดิ่งจะแจ้ง</li>
+    <li>เปิดงาน กด <b>รับงาน</b> (คนอื่นจะเห็นว่าคุณรับแล้ว)</li>
+    <li>ถึงหน้างาน กด <b>เริ่มซ่อม</b></li>
+    <li>ต้องรอของ กด <b>รออะไหล่</b> แล้วเขียนว่ารออะไร ผู้แจ้งจะได้รู้</li>
+    <li>เสร็จแล้ว กด <b>ซ่อมเสร็จ · กรอกรายงาน</b> ใส่สาเหตุ สิ่งที่แก้ อะไหล่ที่ใช้ และถ่ายรูปหลังซ่อม</li>
+    <li>ระบบส่งให้ผู้แจ้งตรวจรับเอง ถ้าถูกส่งกลับจะมีแจ้งเตือนพร้อมเหตุผล</li>
+  </ol>
+  <p>มีจอทีวีในห้องช่าง? เปิดหน้า <a href="/classic/maintenance/board/">จอห้องช่าง</a> ทิ้งไว้ จะอัปเดตตัวเองทุก 1 นาที</p>
+</section>
+
+<section class="card help-section" id="faq">
+  <h2>6. คำถามที่พบบ่อย</h2>
+  <p><b>ลืมรหัสผ่าน</b> — ติดต่อผู้ดูแลระบบให้ตั้งรหัสใหม่ แล้วเปลี่ยนเองได้ที่เมนูชื่อคุณ → โปรไฟล์</p>
+  <p><b>ไม่เห็นหมวด หรือกดปุ่มไม่ได้</b> — สิทธิ์ของคุณอาจเป็น "ดูอย่างเดียว" ดูได้ที่หัวข้อ 2</p>
+  <p><b>แนบไฟล์ไม่ได้</b> — ไฟล์ต้องไม่เกิน 20 MB และเป็นรูป PDF หรือไฟล์ Office</p>
+  <p><b>ทำไมไม่มีแจ้งเตือนเด้งในมือถือ</b> — ตอนนี้แจ้งเตือนอยู่ที่กระดิ่งในเว็บ เปิดหน้า "งานของฉัน" ไว้ ตัวเลขจะอัปเดตเอง</p>
+  <p><b>กดผิด</b> — ก่อนเริ่มซ่อม ผู้แจ้งยกเลิกใบแจ้งได้ ถ้ากดตรวจรับไปแล้วแต่ยังไม่หาย ให้แจ้งซ่อมใบใหม่แล้วใส่เลขที่ใบเดิมในรายละเอียด ทุกการกระทำมีบันทึกไว้ในประวัติของงาน</p>
+</section>
+
+<section class="card help-section" id="admin" x-show="isStaff" x-cloak>
+  <h2>7. สำหรับผู้ดูแลระบบ</h2>
+  <ol class="steps-list">
+    <li><b>เพิ่มคน</b>: เมนูชื่อคุณ → ตั้งค่าระบบ → <b>Users</b> → Add แล้วเลือกกลุ่มให้ (หน้าตั้งค่าระบบส่วนใหญ่เป็นภาษาอังกฤษ)</li>
+    <li><b>กำหนดสิทธิ์</b>: ตั้งค่าระบบ → <b>Groups</b> → เปิดกลุ่ม → ตาราง "สิทธิ์ในแต่ละหมวด" ด้านล่าง</li>
+    <li><b>ช่าง</b>: ใส่คนเข้ากลุ่ม <code>ช่างซ่อมบำรุง</code> (เปลี่ยนชื่อกลุ่มได้ในไฟล์ .env ค่า WORKHUB_TECHNICIAN_GROUP) และกลุ่มนี้ต้องมีสิทธิ์แจ้งซ่อมระดับ "ใช้งาน" ขึ้นไป</li>
+    <li><b>เพิ่มเครื่อง + พิมพ์ QR</b>: แจ้งซ่อม → เครื่องจักร → เพิ่มเครื่อง / พิมพ์ QR</li>
+    <li><b>ดูว่าใครทำอะไร</b>: เมนูชื่อคุณ → ตั้งค่าระบบ → ประวัติการใช้งาน (<a href="/classic/audit/">เปิดหน้าประวัติการใช้งาน</a>)</li>
+  </ol>
+</section>
+
+</div>
+
+<!-- ======================= English ======================= -->
+<div data-lang="en" class="stack">
+
+<section class="card help-section" id="start-en">
+  <h2>1. Getting started</h2>
+  <ul class="steps-list">
+    <li><b>My work</b> is the home page. It collects everything that is waiting for you, such as repair jobs assigned to you and jobs waiting for your check.</li>
+    <li>The <b>bell</b> at the top right shows a red number when something new concerns you. Open it and tap an item to go to that job.</li>
+    <li>The <b>? button</b> next to headings opens a short explanation right there.</li>
+    <li>It works on a phone. If you use it often, choose "Add to Home Screen" in your browser and it will open like an app.</li>
+    <li>Attach all files (photos, documents) in the website itself. <b>No need to send them by LINE</b>, so nothing gets lost and you can search them later.</li>
+  </ul>
+</section>
+
+<section class="card help-section" id="permissions-en">
+  <h2>2. Access levels</h2>
+  <p>Each module has 4 access levels. The administrator sets them by group or department. If you are in several groups you get the highest level.</p>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Level</th><th>What you can do</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge level-0">Module hidden</span></td><td>The module is not shown in the menu and opening its link directly does not work.</td></tr>
+      <tr><td><span class="badge level-1">View only</span></td><td>You can open lists and details, but cannot create or change anything.</td></tr>
+      <tr><td><span class="badge level-2">Use</span></td><td>You can create items and work on your own part (for example report a repair, accept a repair job).</td></tr>
+      <tr><td><span class="badge level-3">Module manager</span></td><td>You can do everything in the module, including assigning jobs and changing the module's settings.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:.75rem"><b>Your access right now:</b>
+    <template x-for="m in modules" :key="m.key"><span><span class="badge" :class="'level-' + m.level" x-text="$t('modules.' + m.key) + ': ' + $t('levels.' + m.level)"></span> </span></template>
+  </p>
+  <p class="muted">Cannot see a module you need? Ask your supervisor or the administrator to add access.</p>
+</section>
+
+<section class="card help-section" id="report-en">
+  <h2>3. Reporting a repair</h2>
+  <ol class="steps-list">
+    <li><b>Scan the QR code</b> on the machine with your phone camera. The repair form opens with the machine name filled in. Or press the <b>Report a repair</b> button on the website.</li>
+    <li>Type the problem in a few words, for example "conveyor belt does not move", and add details if you have them.</li>
+    <li>Choose the <b>urgency</b>. "Urgent" is for when the machine has stopped or production cannot continue; the lead technician is notified as well.</li>
+    <li>Attach a photo of the problem (it helps the technician a lot).</li>
+    <li>Press <b>Send repair request</b>. The system notifies all technicians for you. No need to call or send a LINE message again.</li>
+  </ol>
+  <p>If it is not a machine (for example a power cut or a broken door), do not choose a machine, just fill in the <b>area</b> instead.</p>
+  <p>Reported by mistake? You can cancel it before the repair starts (the "Cancel request" button on the job page).</p>
+</section>
+
+<section class="card help-section" id="status-en">
+  <h2>4. What the repair statuses mean</h2>
+  <div class="table-wrap">
+  <table class="table status-table">
+    <thead><tr><th>Status</th><th>Meaning</th><th>Who does what next</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge s-new">Waiting to be accepted</span></td><td>Reported, but no technician has accepted it yet.</td><td>A technician presses "Accept" or the lead technician assigns it.</td></tr>
+      <tr><td><span class="badge s-accepted">Accepted</span></td><td>A technician is responsible, but has not started yet.</td><td>The technician presses "Start repair" on arriving at the machine.</td></tr>
+      <tr><td><span class="badge s-in_progress">In repair</span></td><td>The technician is repairing it.</td><td>The technician presses "Repair done" and fills in the report.</td></tr>
+      <tr><td><span class="badge s-waiting_parts">Waiting for parts</span></td><td>Stopped while waiting for something. The technician writes what is needed.</td><td>When it arrives the technician presses "Start repair" again.</td></tr>
+      <tr><td><span class="badge s-done">Repaired, waiting for check</span></td><td>The technician says it is finished.</td><td><b>The reporter</b> goes to check on site, then presses "Accept result" or "Send back" if it is not fixed.</td></tr>
+      <tr><td><span class="badge s-closed">Closed</span></td><td>The reporter confirmed it works. Finished.</td><td>—</td></tr>
+      <tr><td><span class="badge s-cancelled">Cancelled</span></td><td>The request was cancelled (the reason is recorded).</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:.75rem" class="muted">Why does the reporter have to check? So that "done" means it really works, not just that the technician thinks so. If it is still not fixed, press "Send back" and say what is still wrong. The job goes back to the same technician.</p>
+</section>
+
+<section class="card help-section" id="technician-en">
+  <h2>5. For technicians</h2>
+  <ol class="steps-list">
+    <li>New jobs appear under <b>My work → New, nobody has taken it yet</b> and the bell notifies you.</li>
+    <li>Open the job and press <b>Accept</b> (others will see that you took it).</li>
+    <li>When you arrive at the machine, press <b>Start repair</b>.</li>
+    <li>If you must wait for something, press <b>Waiting for parts</b> and write what you are waiting for, so the reporter knows.</li>
+    <li>When finished, press <b>Repair done · fill in report</b> and enter the cause, what you fixed, the parts used, and take a photo after the repair.</li>
+    <li>The system sends it to the reporter to check. If it is sent back you get a notification with the reason.</li>
+  </ol>
+  <p>Is there a TV in the technicians' room? Open the <a href="/classic/maintenance/board/">technician board</a> and leave it on. It refreshes itself every minute.</p>
+</section>
+
+<section class="card help-section" id="faq-en">
+  <h2>6. Frequently asked questions</h2>
+  <p><b>Forgot your password</b> — Ask the administrator to set a new one, then change it yourself from your name menu → Profile.</p>
+  <p><b>Cannot see a module, or cannot press a button</b> — Your access may be "View only". See section 2.</p>
+  <p><b>Cannot attach a file</b> — Files must not be larger than 20 MB and must be an image, a PDF or an Office file.</p>
+  <p><b>Why are there no pop-up alerts on my phone</b> — For now notifications are on the bell in the website. Keep the "My work" page open and the number updates by itself.</p>
+  <p><b>Pressed the wrong button</b> — Before the repair starts, the reporter can cancel the request. If you already accepted the result but it is not fixed, report a new repair and write the old request number in the details. Every action is recorded in the job history.</p>
+</section>
+
+<section class="card help-section" id="admin-en" x-show="isStaff" x-cloak>
+  <h2>7. For administrators</h2>
+  <ol class="steps-list">
+    <li><b>Add people</b>: your name menu → Admin → <b>Users</b> → Add, then choose their groups (most admin pages are in English).</li>
+    <li><b>Set access</b>: Admin → <b>Groups</b> → open a group → the "Access per module" table at the bottom.</li>
+    <li><b>Technicians</b>: put people into the group <code>ช่างซ่อมบำรุง</code> (the group name can be changed in the .env file, setting WORKHUB_TECHNICIAN_GROUP). This group needs access to repairs at level "Use" or higher.</li>
+    <li><b>Add machines and print QR codes</b>: Repairs → Machines → Add machine / Print QR.</li>
+    <li><b>See who did what</b>: your name menu → Admin → Activity log (<a href="/classic/audit/">open the activity log</a>).</li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<aside>
+  <div class="card" style="position:sticky; top:110px">
+    <h3 data-i18n="help.toc">Contents</h3>
+    <ol style="padding-left:1.1rem; margin:0" data-lang="th">
+      <li><a href="#start">เริ่มต้นใช้งาน</a></li>
+      <li><a href="#permissions">สิทธิ์การใช้งาน</a></li>
+      <li><a href="#report">แจ้งซ่อม</a></li>
+      <li><a href="#status">สถานะงานซ่อม</a></li>
+      <li><a href="#technician">สำหรับช่าง</a></li>
+      <li><a href="#faq">คำถามที่พบบ่อย</a></li>
+      <li x-show="isStaff" x-cloak><a href="#admin">สำหรับผู้ดูแลระบบ</a></li>
+    </ol>
+    <ol style="padding-left:1.1rem; margin:0" data-lang="en">
+      <li><a href="#start-en">Getting started</a></li>
+      <li><a href="#permissions-en">Access levels</a></li>
+      <li><a href="#report-en">Reporting a repair</a></li>
+      <li><a href="#status-en">Repair statuses</a></li>
+      <li><a href="#technician-en">For technicians</a></li>
+      <li><a href="#faq-en">FAQ</a></li>
+      <li x-show="isStaff" x-cloak><a href="#admin-en">For administrators</a></li>
+    </ol>
+  </div>
+</aside>
+</div>
+</main>
+<script src="/assets/js/pages/help.js"></script>
+</body>
+</html>

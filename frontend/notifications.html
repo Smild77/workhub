@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="notifications.title">Notifications</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="notificationsPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="notifications.title">Notifications</h1>
+      <p class="sub" data-i18n="notifications.sub">Tap an item to open it. It is marked as read for you.</p>
+    </div>
+    <button type="button" class="btn secondary" x-show="$store.bell.count > 0" x-cloak :disabled="busy" @click="readAll()" data-i18n="notifications.read_all">Mark all read</button>
+  </div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <section class="card flush">
+    <div class="skeleton" x-show="loading" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+    <ul class="rows" x-show="!loading && items.length" x-cloak>
+      <template x-for="n in items" :key="n.id">
+        <li>
+          <button type="button" class="trow" :class="{unread: !n.is_read}" @click="open(n)">
+            <div class="t-main">
+              <div class="t-title" x-text="text(n)"></div>
+              <div class="t-meta">
+                <span x-show="n.actor" x-text="$t('notifications.by', {name: n.actor})"></span>
+                <span x-text="$fmt.datetime(n.created_at)"></span>
+              </div>
+            </div>
+            <div class="t-side">
+              <span class="badge count" x-show="!n.is_read" x-text="$t('notifications.new')"></span>
+              <span class="t-age" x-text="$fmt.ago(n.created_at)"></span>
+            </div>
+          </button>
+        </li>
+      </template>
+    </ul>
+    <p class="empty" x-show="!loading && !error && !items.length" x-cloak data-i18n="notifications.empty">No notifications yet.</p>
+    <div class="pager" x-show="pages > 1" x-cloak>
+      <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
+      <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+      <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+    </div>
+  </section>
+</main>
+<script src="/assets/js/pages/notifications.js"></script>
+</body>
+</html>

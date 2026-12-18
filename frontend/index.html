@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="nav.my_work">My work</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="homePage()">
+  <div class="hello">
+    <div>
+      <h1 x-text="me ? $t('home.hello', {name: me.display_name}) : '\u00a0'"></h1>
+      <p class="muted" style="margin:0" x-show="!loading && !error" x-cloak>
+        <template x-if="total > 0"><span x-text="$t('home.waiting', {n: $fmt.number(total)})"></span></template>
+        <template x-if="total === 0"><span x-text="$t('home.nothing_waiting')"></span></template>
+      </p>
+    </div>
+    <a class="btn" x-show="canReport" x-cloak :href="safeUrl(reportUrl)"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="home.report_repair">Report a repair</span></a>
+  </div>
+
+  <section class="card welcome" x-show="welcome" x-cloak style="margin-bottom:1rem">
+    <h2 x-text="$t('home.welcome_title')"></h2>
+    <p style="margin:0" x-text="$t('home.welcome_lead')"></p>
+    <ol>
+      <li><b x-text="$t('nav.my_work')"></b> <span x-text="$t('home.welcome_1')"></span></li>
+      <li><b x-text="$t('home.welcome_bell')"></b> <span x-text="$t('home.welcome_2')"></span></li>
+      <li><span x-text="$t('home.welcome_3')"></span> <a href="/help.html" x-text="$t('nav.help')"></a></li>
+    </ol>
+    <button type="button" class="btn small" @click="dismissWelcome()" x-text="$t('home.welcome_ok')"></button>
+  </section>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="loadWork()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <!-- Loading placeholders -->
+  <div class="grid grid-2" x-show="loading" x-cloak aria-hidden="true">
+    <section class="card flush"><div class="skeleton"><span></span><span></span><span></span></div></section>
+    <section class="card flush"><div class="skeleton"><span></span><span></span><span></span></div></section>
+  </div>
+
+  <div class="grid grid-2" x-show="!loading && sections.length" x-cloak>
+    <template x-for="s in sections" :key="s.module + '/' + s.key">
+      <section class="card flush" :class="s.tone">
+        <div class="card-head">
+          <h2>
+            <span x-text="$t(s.module + '.work.' + s.key)"></span>
+            <span class="badge count" x-text="s.count"></span>
+            <details class="tip" x-show="tip(s)"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="tip(s)"></div></details>
+          </h2>
+          <small class="muted" x-text="$t('modules.' + s.module)"></small>
+        </div>
+        <template x-if="s.items.length">
+          <div>
+            <ul class="rows">
+              <template x-for="it in s.items" :key="it.number || it.id || it.url">
+                <li>
+                  <a class="trow" :href="safeUrl(it.url)">
+                    <div class="t-main">
+                      <div class="t-title"><span class="t-num" x-text="it.number || ''"></span><span x-text="it.title || it.label || ''"></span></div>
+                      <div class="t-meta">
+                        <span x-show="it.place" x-text="it.place"></span>
+                        <span x-show="it.assignee" x-text="$t('maintenance.technician', {name: it.assignee})"></span>
+                        <span x-show="!it.assignee && it.status === 'new'" x-text="$t('maintenance.unassigned')"></span>
+                        <span x-show="it.due_date" x-text="$t('maintenance.due', {date: $fmt.date(it.due_date)})"></span>
+                      </div>
+                    </div>
+                    <div class="t-side" x-show="it.status">
+                      <span class="t-badges">
+                        <span class="badge" :class="'p-' + it.priority" x-show="it.priority >= 3" x-text="$t('maintenance.priority.' + it.priority)"></span>
+                        <span class="badge overdue" x-show="it.is_overdue" x-text="$t('maintenance.overdue')"></span>
+                        <span class="badge" :class="'s-' + it.status" x-text="$t('maintenance.status.' + it.status)"></span>
+                      </span>
+                      <span class="t-age" :class="{old: it.is_active && it.age_days >= 3}" :title="$t('maintenance.reported_at', {when: $fmt.datetime(it.created_at)})" x-text="age(it)"></span>
+                    </div>
+                  </a>
+                </li>
+              </template>
+            </ul>
+            <a class="more" x-show="s.more_url" :href="safeUrl(s.more_url)" x-text="$t('home.see_all', {n: s.count})"></a>
+          </div>
+        </template>
+        <p class="empty" x-show="!s.items.length" x-text="$t(s.module + '.work_empty.' + s.key)"></p>
+      </section>
+    </template>
+  </div>
+
+  <h2 style="margin-top:1.5rem" data-i18n="home.all_modules">All modules</h2>
+  <div class="module-cards">
+    <template x-for="m in modules" :key="m.key">
+      <a class="card module-card" :href="m.ready ? safeUrl(m.path) : null" :class="{soon: !m.ready}">
+        <h3><svg class="icon"><use :href="'#i-' + moduleIcon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span></h3>
+        <p class="muted" style="margin:0 0 .4rem" x-text="$t('modules.' + m.key + '_desc')"></p>
+        <span class="badge" :class="'level-' + m.level" x-show="m.ready" x-text="$t('home.your_access', {level: $t('levels.' + m.level)})"></span>
+        <span class="badge" x-show="!m.ready" x-text="$t('common.coming_soon')"></span>
+      </a>
+    </template>
+  </div>
+</main>
+<script src="/assets/js/pages/home.js"></script>
+</body>
+</html>

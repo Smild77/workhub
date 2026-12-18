@@ -1,0 +1,193 @@
+{
+  "common": {
+    "save": "Save",
+    "saving": "Saving...",
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Try again",
+    "today": "today",
+    "just_now": "just now",
+    "coming_soon": "coming soon",
+    "explain": "Explanation",
+    "prev": "Previous",
+    "next": "Next",
+    "page_of": "Page {page} of {pages}",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "nav": {
+    "my_work": "My work",
+    "help": "Help",
+    "notifications": "Notifications",
+    "all_notifications": "All notifications",
+    "language": "Language",
+    "modules": "Modules",
+    "profile": "Profile",
+    "admin": "Admin (users / groups / access)",
+    "logout": "Log out"
+  },
+  "auth": {
+    "login_title": "Log in · WorkHub",
+    "username": "Username",
+    "password": "Password",
+    "login": "Log in",
+    "forgot": "Forgot your password? Contact the administrator."
+  },
+  "home": {
+    "hello": "Hello {name}",
+    "waiting": "{n} items are waiting for you",
+    "nothing_waiting": "Nothing is waiting for you right now 👍",
+    "report_repair": "Report a repair",
+    "welcome_title": "Welcome to WorkHub",
+    "welcome_lead": "Everything is in one place. No more sending files by LINE.",
+    "welcome_1": "(this page) collects what is waiting for you",
+    "welcome_bell": "The bell",
+    "welcome_2": "at the top right shows a red number when something is new",
+    "welcome_3": "See a ? button anywhere? Tap it for an explanation. Read everything in the",
+    "welcome_ok": "Got it",
+    "see_all": "See all {n} items →",
+    "all_modules": "All modules",
+    "your_access": "Your access: {level}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "sub": "Tap an item to open it. It is marked as read for you.",
+    "read_all": "Mark all read",
+    "all_read": "All marked as read",
+    "by": "by {name}",
+    "new": "New",
+    "empty": "No notifications yet."
+  },
+  "profile": {
+    "title": "Profile",
+    "sub": "Your account, language, password, signature and API tokens.",
+    "account": "Account",
+    "name": "Name",
+    "email": "Email",
+    "groups": "Groups",
+    "language": "Language",
+    "language_help": "Saved to your account and used on every device.",
+    "password": "Change password",
+    "old_password": "Current password",
+    "new_password": "New password",
+    "confirm_password": "Confirm new password",
+    "password_help": "At least 8 characters, not only numbers, not a commonly used password.",
+    "password_save": "Change password",
+    "password_mismatch": "The two new passwords do not match.",
+    "password_changed": "Password changed",
+    "signature": "Signature",
+    "signature_help": "Used on documents you sign. PNG, JPG or WebP, up to 1 MB.",
+    "signature_none": "No signature yet.",
+    "signature_choose": "Choose a signature file first",
+    "signature_upload": "Upload signature",
+    "signature_remove": "Remove signature",
+    "signature_remove_confirm": "Remove your signature?",
+    "signature_saved": "Signature saved",
+    "signature_removed": "Signature removed",
+    "tokens": "API tokens",
+    "tokens_help": "For scripts and other systems. A token acts as you, so keep it secret.",
+    "token_once": "Copy this token now. It will not be shown again.",
+    "token_name": "Name",
+    "token_name_ph": "e.g. report script",
+    "token_days": "Valid for (days)",
+    "token_days_ph": "empty = never expires",
+    "token_create": "Create token",
+    "token_created": "Created",
+    "token_last_used": "Last used",
+    "token_expires": "Expires",
+    "token_never_used": "Never used",
+    "token_no_expiry": "Never",
+    "token_revoked": "Revoked",
+    "token_revoke": "Revoke",
+    "token_revoke_confirm": "Revoke the token \"{name}\"? Systems using it will stop working.",
+    "token_none": "No tokens yet."
+  },
+  "help": {
+    "title": "User guide",
+    "sub": "Read only what you need. If you cannot find the answer, ask the administrator.",
+    "toc": "Contents"
+  },
+  "notfound": {
+    "title": "Page not found",
+    "text": "This page does not exist or has been moved.",
+    "home": "Back to My work"
+  },
+  "errors": {
+    "not_authenticated": "Please log in",
+    "forbidden": "You do not have permission to do this",
+    "csrf_failed": "The page has expired. Please refresh and try again",
+    "not_found": "Not found",
+    "network": "Cannot reach the server. Check your connection and try again",
+    "server_error": "Something went wrong. Please try again",
+    "invalid_credentials": "Wrong username or password",
+    "too_many_attempts": "Too many attempts. Please wait {minutes} minute(s) and try again",
+    "wrong_password": "The current password is wrong",
+    "required": "This field is required",
+    "password_too_short": "The password is too short (at least 8 characters)",
+    "password_too_common": "This password is too common. Choose another one",
+    "password_entirely_numeric": "The password cannot be only numbers",
+    "password_too_similar": "The password is too similar to your personal information",
+    "invalid_choice": "Invalid choice",
+    "invalid_file_type": "File type not supported. Use PNG, JPG or WebP",
+    "file_too_large": "The file is too large (max 1 MB)",
+    "invalid_input": "The data sent is not valid",
+    "validation": "Some data is not valid. Please check and try again"
+  },
+  "levels": {
+    "0": "Module hidden",
+    "1": "View only",
+    "2": "Use",
+    "3": "Module manager"
+  },
+  "modules": {
+    "maintenance": "Repairs",
+    "maintenance_desc": "Report repairs, follow technicians' work, check results and see what has been waiting for how many days",
+    "review": "Document review",
+    "review_desc": "Send a document through several reviewers, step by step, and see who it is waiting on",
+    "documents": "Document forms",
+    "documents_desc": "Fill in forms on the web and print them like paper forms, filed by date",
+    "forms": "Document forms",
+    "forms_desc": "Fill in forms on the web and print them like paper forms, filed by date"
+  },
+  "maintenance": {
+    "status": {
+      "new": "Waiting to be accepted",
+      "accepted": "Accepted",
+      "in_progress": "In repair",
+      "waiting_parts": "Waiting for parts",
+      "done": "Repaired, waiting for check",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "priority": {
+      "1": "Low",
+      "2": "Normal",
+      "3": "High",
+      "4": "Urgent (machine stopped)"
+    },
+    "work": {
+      "assigned_to_me": "Repair jobs assigned to me",
+      "to_verify": "Waiting for my check",
+      "unassigned": "New, nobody has taken it yet",
+      "overdue": "Past the due date",
+      "reported_by_me": "Jobs I reported (not finished)"
+    },
+    "work_empty": {
+      "assigned_to_me": "No repair jobs waiting on you",
+      "to_verify": "Nothing waiting for your check",
+      "unassigned": "No new jobs waiting",
+      "overdue": "No overdue jobs",
+      "reported_by_me": "None of the jobs you reported are still open"
+    },
+    "work_help": {
+      "to_verify": "The technician has finished. Check it on site, then press 'Accept result' or 'Send back' if it is not fixed."
+    },
+    "technician": "Technician: {name}",
+    "unassigned": "Not taken yet",
+    "due": "Due {date}",
+    "overdue": "Overdue",
+    "age_days": "{n}d open",
+    "reported_at": "Reported {when}"
+  }
+}

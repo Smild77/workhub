@@ -18,7 +18,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.middleware.csrf import get_token
-from ninja import Router
+from ninja import File, Router, UploadedFile
 from ninja.utils import check_csrf
 
 from . import registry
@@ -185,6 +185,41 @@ def my_signature(request):
     if not profile.signature:
         raise Http404
     return _send_file(profile.signature, "signature" + os.path.splitext(profile.signature.name)[1], inline=True)
+
+
+SIGNATURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+SIGNATURE_MAX_BYTES = 1024 * 1024  # 1 MB
+
+
+@router.post("/me/signature", response=OkOut)
+def upload_signature(request, file: UploadedFile = File(...)):
+    ext = os.path.splitext(file.name or "")[1].lower()
+    if ext not in SIGNATURE_EXTENSIONS:
+        raise ValidationError("Use a PNG, JPG or WebP image", code="invalid_file_type", params={"field": "file"})
+    if file.size > SIGNATURE_MAX_BYTES:
+        raise ValidationError("File is larger than 1 MB", code="file_too_large", params={"field": "file"})
+    try:  # the extension alone proves nothing: make sure it really is an image
+        from PIL import Image
+
+        Image.open(file).verify()
+        file.seek(0)
+    except Exception:
+        raise ValidationError("Not a valid image", code="invalid_file_type", params={"field": "file"})
+    profile = Profile.for_user(request.user)
+    if profile.signature:
+        profile.signature.delete(save=False)  # remove the old file from disk
+    profile.signature.save(f"signature-{request.user.pk}{ext}", file, save=True)
+    return {"ok": True}
+
+
+@router.delete("/me/signature", response=OkOut)
+def delete_signature(request):
+    profile = Profile.for_user(request.user)
+    if profile.signature:
+        profile.signature.delete(save=False)
+        profile.signature = None
+        profile.save(update_fields=["signature"])
+    return {"ok": True}
 
 
 # --- Notifications ------------------------------------------------------------------
