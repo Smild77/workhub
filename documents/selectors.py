@@ -281,6 +281,8 @@ def category_out(c: Category, user) -> dict:
         **_category_ref(c),
         "is_active": c.is_active,
         "order": c.order,
+        "needs_review": bool(c.review_route_id),  # everybody: the form says whether (and through which route) sending starts a review
+        "review_route_name": c.review_route.name if c.review_route_id else "",
         "review_route": {"id": c.review_route_id, "name": c.review_route.name} if manage and c.review_route_id else None,
         "groups": [{"id": g.pk, "name": g.name} for g in c.groups.all()] if manage else [],
         "has_documents": c.documents.exists() if manage else False,

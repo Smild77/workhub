@@ -241,6 +241,8 @@ class RouteRefOut(Schema):
 class CategoryOut(CategoryRefOut):
     is_active: bool
     order: int
+    needs_review: bool
+    review_route_name: str
     review_route: RouteRefOut | None  # the next three: managers only
     groups: list[GroupRefOut]
     has_documents: bool

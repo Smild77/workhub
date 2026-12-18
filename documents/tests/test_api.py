@@ -456,8 +456,10 @@ class CategoryApiTests(ApiBase):
         self.login(self.maker)
         rows = self.get("/categories").json()
         self.assertEqual([(c["prefix"], c["review_route"], c["groups"], c["has_documents"]) for c in rows], [("FN", None, [], False), ("GN", None, [], False)])
+        self.assertEqual([(c["needs_review"], c["review_route_name"]) for c in rows], [(True, "ซื้อ"), (False, "")])  # only the name; the steps and ids stay hidden
         self.login(self.manager)
         fn = self.get("/categories").json()[0]
+        self.assertTrue(fn["needs_review"])
         self.assertEqual((fn["review_route"], [g["name"] for g in fn["groups"]], fn["has_documents"]), ({"id": self.route.pk, "name": "ซื้อ"}, ["ฝ่ายบัญชี"], False))
         self.draft()
         self.assertTrue(self.get("/categories").json()[0]["has_documents"])
