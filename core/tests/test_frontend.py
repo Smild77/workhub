@@ -81,6 +81,22 @@ class ServeFrontendTests(TestCase):
             self.assertIn('<header class="topbar"', html, page)
         self.assertIn("reviewIndexPage", self.client.get("/reviews/").content.decode())
 
+    def test_documents_pages_are_served_with_partials_inlined(self):
+        pages = {
+            "documents/index.html": "documentsIndexPage", "documents/new.html": "documentsNewPage",
+            "documents/fill.html": "documentsFillPage", "documents/doc.html": "documentsDocPage",
+            "documents/templates.html": "documentsTemplatesPage", "documents/template.html": "documentsTemplatePage",
+            "documents/categories.html": "documentsCategoriesPage",
+        }
+        for page, component in pages.items():
+            r = self.client.get("/" + page)
+            self.assertEqual(r.status_code, 200, page)
+            html = r.content.decode()
+            self.assertNotIn("<!--# include", html, page)
+            self.assertIn(component, html, page)
+            self.assertIn('<header class="topbar"', html, page)
+        self.assertIn("documentsIndexPage", self.client.get("/documents/").content.decode())
+
     def test_missing_file_uses_404_page(self):
         r = self.client.get("/nope.html")
         self.assertEqual(r.status_code, 404)
@@ -200,3 +216,26 @@ class LocaleTests(TestCase):
         th = load_locale("th")
         for value, label in Ticket.Status.choices:
             self.assertEqual(th[f"maintenance.status.{value}"], label)
+
+    def test_documents_key_families_exist(self):
+        from documents.models import Document, FormTemplate
+
+        th = load_locale("th")
+        wanted = [
+            *(f"documents.status.{v}" for v in Document.Status.values),
+            *(f"documents.templates.status.{v}" for v in FormTemplate.Status.values),
+            *(f"documents.type.{k}" for k in "text longtext number money date select check sum".split()),
+            *(f"documents.range.{k}" for k in "all today week month custom".split()),
+            *(f"documents.event.{k}" for k in "created edited submitted submitted_plain resubmitted review_changes review_approved review_rejected review_cancelled done cancelled downloaded".split()),
+            *(f"documents.import_code.{k}" for k in "bad_tag unclosed_tag bad_name unknown_type reserved_name type_conflict statement_not_allowed no_fields too_many_fields bad_sum invalid_file".split()),
+            *(f"documents.work.{k}" for k in "changes_needed my_drafts in_review".split()),
+            *(f"documents.work_empty.{k}" for k in "changes_needed my_drafts in_review".split()),
+            *(f"notifications.documents.{k}" for k in "changes approved rejected cancelled".split()),
+            *(f"errors.{k}" for k in (
+                "required too_long invalid_number invalid_choice invalid_date invalid_value in_future template_invalid template_inactive "
+                "template_locked render_failed template_file_missing code_invalid category_not_found prefix_invalid prefix_taken "
+                "prefix_reserved prefix_locked name_taken status_changed route_inactive route_not_found group_not_found invalid_file_type file_too_large"
+            ).split()),
+        ]
+        for key in wanted:
+            self.assertIn(key, th)
