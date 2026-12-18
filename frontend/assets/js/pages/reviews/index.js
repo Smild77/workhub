@@ -20,12 +20,18 @@ function reviewIndexPage() {
     init: function () {
       var self = this;
       self.readUrl();
+      var boxInUrl = !!rv.params().box;
       window.addEventListener("popstate", function () { self.readUrl(); self.load(); });
       Alpine.store("me").load().then(function (me) {
         if (!me) return;
         // A link to the "all" box is for managers only; fall back instead of showing a 403.
         if (self.box === "all" && !self.isManager) self.box = "to_me";
-        self.reload();
+        self.loadDash().then(function () {
+          // Nothing waits for me but my own requests are moving: open "mine" instead of an empty list.
+          var d = self.dash;
+          if (!boxInUrl && d && d.to_me === 0 && d.mine_active + d.mine_changes > 0) self.box = "mine";
+          self.load();
+        });
         api.get("/reviews/routes", { all: self.isManager ? 1 : 0 }).then(function (list) { self.routes = list; }, function () {});
       }, function (err) { self.loading = false; self.error = errorText(err); });
     },
