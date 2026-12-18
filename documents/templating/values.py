@@ -60,6 +60,8 @@ def clean_value(spec: dict, raw):
     """One field. Returns (stored value, error code or None). Blank = "" (False for a check)."""
     kind = spec["type"]
     if kind == "check":
+        if raw is None:
+            return False, None
         if raw in (True, False):
             return bool(raw), None
         if isinstance(raw, str) and raw.strip().lower() in ("true", "false", "1", "0", "on", "off", ""):
