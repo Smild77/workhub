@@ -147,6 +147,12 @@ class ReviewSummaryOut(ReviewRefOut):
     url: str
 
 
+class WaitingOut(Schema):
+    current_step: StepRefOut | None
+    waiting_on: list[str]
+    waiting_since: datetime | None
+
+
 class DocumentItem(Schema):
     number: str
     title: str
@@ -158,6 +164,7 @@ class DocumentItem(Schema):
     doc_date: date
     amount: str | None
     review: ReviewRefOut | None
+    waiting: WaitingOut | None = None  # lists only: who an in-review document waits on
     created_at: datetime
     updated_at: datetime
     submitted_at: datetime | None

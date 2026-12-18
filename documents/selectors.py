@@ -124,7 +124,17 @@ def _template_ref(t: FormTemplate) -> dict:
     return {"id": t.pk, "code": t.code, "name": t.name, "revision": t.revision, "kind": t.kind}
 
 
-def document_item(doc: Document, user) -> dict:
+def document_item(doc: Document, user, *, with_waiting: bool = False) -> dict:
+    """One row of a list. `with_waiting` (lists only, it costs a few queries per row): who an
+    in-review document is waiting on, taken from its review."""
+    waiting = None
+    if with_waiting and doc.status == S.IN_REVIEW and doc.review_id:
+        summary = review_summary(doc.review)
+        waiting = {
+            "current_step": summary["current_step"],
+            "waiting_on": summary["waiting_on"],
+            "waiting_since": summary["waiting_since"],
+        }
     return {
         "number": doc.number,
         "title": doc.title,
@@ -136,6 +146,7 @@ def document_item(doc: Document, user) -> dict:
         "doc_date": doc.doc_date,
         "amount": _money(doc.amount),
         "review": {"number": doc.review.number, "status": doc.review.status} if doc.review_id else None,
+        "waiting": waiting,
         "created_at": doc.created_at,
         "updated_at": doc.updated_at,
         "submitted_at": doc.submitted_at,

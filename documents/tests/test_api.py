@@ -17,7 +17,7 @@ from .files import docx_bytes, docx_text, xlsx_bytes
 API = "/api/documents"
 ITEM_KEYS = {
     "number", "title", "status", "category", "template", "requester", "department", "doc_date", "amount", "review",
-    "created_at", "updated_at", "submitted_at", "actions",
+    "waiting", "created_at", "updated_at", "submitted_at", "actions",
 }
 DETAIL_EXTRA_KEYS = {"data", "review", "created_by", "events"}
 S = Document.Status
@@ -266,6 +266,19 @@ class DocumentApiTests(ApiBase):
         self.assertEqual(r.json()["actions"], ["download"])
         self.login(self.reviewer_only)  # reviews yes, documents no: the review page is where he works
         self.assert_error(self.get(f"/documents/{d['number']}"), 403, "forbidden")
+
+    def test_list_says_who_an_in_review_document_waits_on(self):
+        doc = self.draft()
+        self.login(self.maker)
+        self.assertIsNone(self.get("/documents").json()["items"][0]["waiting"])  # a draft waits on nobody
+        self.submit(doc)
+        item = self.get("/documents").json()["items"][0]
+        self.assertEqual(item["waiting"]["waiting_on"], ["Sup"])
+        self.assertEqual(item["waiting"]["current_step"]["name"], "หัวหน้างาน")
+        self.assertIsNotNone(item["waiting"]["waiting_since"])
+        self.assertIsNone(self.get(f"/documents/{doc.number}").json()["waiting"])  # the detail has its own review summary
+        self.decide(self.sup, doc, "changes")
+        self.assertIsNone(self.get("/documents").json()["items"][0]["waiting"])  # sent back: waiting on its maker, not a reviewer
 
     def test_list_scopes_and_filters(self):
         self.login(self.maker)
