@@ -148,3 +148,25 @@
 parse (ช่องถูก/ผิดทุกรหัส error, run แตกกลางคำ, header/footer, Excel หลายชีต, reserved/type_conflict, `{% %}` ถูกปฏิเสธ, zip bomb/ไฟล์ปลอมนามสกุล), render (ค่ามี `<>&` แล้วไฟล์ยังเปิดได้, longtext ขึ้นบรรทัด, money/sum/bahttext, วันที่ พ.ศ./ค.ศ., check, ลายเซ็นใส่ได้ทั้ง Word/Excel, สูตร Excel ยังอยู่, แม่แบบที่พยายามเรียก `__class__` ถูก sandbox บล็อก), bahttext, services (ร่าง → ส่ง → รีวิวส่งกลับ → แก้ → ส่งใหม่ (resubmit) → อนุมัติ → ไฟล์มีลายเซ็นของคนที่กด; หมวดไม่มีสาย → done; ยกเลิกระหว่างรีวิว; 409 เมื่อ updated_at ไม่ตรง; Rev ใหม่ไม่กระทบเอกสารเก่า), สิทธิ์ (มองเห็นตามกลุ่มหมวด, ผู้รีวิวเปิดได้, ไม่เกี่ยวข้อง 404, ดาวน์โหลดลง audit), API ทุกตัว (401/403/200)
 
 ## 12. บันทึกระหว่างทำ
+
+ที่ทำต่างหรือเพิ่มจากสเปก (backend รอบแรก):
+
+1. ข้อความหลายบรรทัด (longtext) ใน Word ส่งเป็น `\n` ตรงๆ ให้ docxtpl แปลงเป็นขึ้นบรรทัดใหม่ ไม่ใช้ RichText
+2. `row_group` ของช่องแบบแถวคือ "t1", "t2", ... และมี `row`, `column` เพิ่ม; ตารางคือกลุ่มชื่อที่มีเลขแถวชุดเดียวกัน ตั้งแต่ 2 แถว
+3. ชื่อที่ซ้ำหลังใช้แบบมีชนิดแล้ว เขียนเปล่าๆ ได้ (`{{ x }}` ตามหลัง `{{ x:money }}`); `x_text` เปล่าๆ ใช้ได้เมื่อ x เป็น money/sum
+4. `date(long)` เก็บเป็น type "date" กับ options ["long"]
+5. `core.errors.AppError` มีรายการ `errors` เพิ่ม เพื่อให้ `template_invalid` คืนทุกข้อผิดพลาดในครั้งเดียว (code `template_invalid`, field "file") และ `config/api.py` แสดงต่อ
+6. เพิ่ม `PUT /api/me/department` (ผู้ใช้แก้แผนกตัวเอง ไม่เกิน 100 ตัวอักษร)
+7. `amount` ใน API เป็น string ทศนิยม 2 ตำแหน่ง; `updated_at` เทียบที่ระดับมิลลิวินาที (ninja ตัดเวลาที่ส่งออก)
+8. การส่งรีวิวต้องมีสิทธิ์ `review` ระดับ USE ขึ้นไป (ไม่มี = 403 จาก reviews); คนที่มีสิทธิ์ documents MANAGE จะยกเลิกเอกสารที่รีวิวอยู่ของคนอื่นได้ก็ต่อเมื่อมี review MANAGE ด้วย
+9. `GET /templates` คืนเป็นกลุ่ม `[{category, templates}]`; คนมีสิทธิ์ VIEW อย่างเดียวได้ []; `all=1` ใช้ได้เฉพาะ MANAGE. `GET /templates/{id}`: MANAGE เห็นทุกใบ คนอื่นเห็นเฉพาะที่ใช้งานอยู่หรือที่เอกสารที่ตัวเองเห็นใช้อยู่ ไม่งั้น 404
+10. `GET /categories`: รายละเอียดสายรีวิว/กลุ่ม/has_documents เห็นเฉพาะ MANAGE
+11. `POST /templates/{id}/test` รับ body `{values:{}}` (ไม่ใส่ก็ได้ ใช้ค่าตัวอย่าง); `GET /templates/{id}/source` ดาวน์โหลดไฟล์แม่แบบ (MANAGE)
+12. ลายเซ็นใน Excel สูง 1.2 ซม. เว้นแต่แถวตั้งความสูงไว้ต่ำกว่า
+13. ข้อความ `{{ }}` ใน core properties ของไฟล์ (title/author ฯลฯ) ถูกปฏิเสธตอนนำเข้า
+14. ชนิดเหตุการณ์ของเอกสารคือ flow / review / edit / download
+15. code แม่แบบแปลงเป็นตัวพิมพ์ใหญ่ และต้องตรง `^[A-Z0-9][A-Z0-9._-]{0,19}$`
+16. รหัสผิดพลาดเพิ่ม: template_inactive, template_locked, invalid_value, render_failed, template_file_missing, code_invalid, category_not_found, group_not_found, route_not_found, route_inactive
+17. หัวเรื่องที่ส่งไป reviews ตัดที่ 200 ตัวอักษร
+18. ตัวรับ signal ตรวจด้วยว่า ReviewRequest อยู่ในสถานะที่ signal บอกจริงๆ (กันสัญญาณมาช้าหลังส่งใหม่/จบแล้ว) นอกเหนือจากเช็กสถานะเอกสาร
+19. ตัวอย่างเทมเพลตอยู่ที่ `frontend/assets/examples/` สร้างจาก `documents/examples.py` (ใบบันทึกข้อความสำหรับ demo เท่านั้น)

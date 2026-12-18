@@ -5,8 +5,8 @@
 | หมวด | สถานะ |
 |---|---|
 | **แจ้งซ่อม**: แจ้ง → ช่างรับงาน → ซ่อม → ผู้แจ้งตรวจรับ → ปิดงาน | ✅ ใช้ได้แล้ว |
-| **รีวิวเอกสาร**: ส่งต่อให้คนรีวิวเป็นขั้นๆ รู้ว่าค้างอยู่ที่ใคร | 🔜 รอบถัดไป |
-| **ฟอร์มเอกสาร**: กรอกในเว็บ ปริ้นออกมาเหมือนฟอร์มกระดาษ | 🔜 รอบถัดไป |
+| **รีวิวเอกสาร**: ส่งต่อให้คนรีวิวเป็นขั้นๆ รู้ว่าค้างอยู่ที่ใคร | ✅ backend พร้อม (หน้าเว็บรอบถัดไป) |
+| **ฟอร์มเอกสาร**: กรอกในเว็บ ดาวน์โหลดเป็น Word/Excel ที่กรอกแล้ว ส่งรีวิวต่อได้ | ✅ backend พร้อม (หน้าเว็บรอบถัดไป) |
 
 ## มีอะไรบ้างในรอบนี้
 
@@ -146,6 +146,12 @@ reviews/         หมวดรีวิวเอกสาร (สเปกใ�
   signals.py     review_finished, changes_requested (ให้หมวดอื่น เช่น documents ฟัง)
   jobs.py        reviews.remind: เตือนผู้รีวิวที่ค้าง (WORKHUB_REVIEW_REMIND_DAYS)
   demo.py        ข้อมูลตัวอย่างสำหรับ seed_demo
+documents/       หมวดฟอร์มเอกสาร (สเปกใน docs/DOCUMENTS.md)
+  templating/    อ่านแม่แบบ .docx/.xlsx ({{ ชื่อ:ชนิด }}), ตรวจไฟล์อัปโหลด, สร้างไฟล์, บาทไทย/วันที่ไทย
+  services.py    กฎทั้งหมด: ร่าง ส่งรีวิว แก้ ยกเลิก นำเข้า/เปิดใช้แม่แบบ สร้างไฟล์ตอนดาวน์โหลด
+  api.py         /api/documents/*
+  receivers.py   ฟัง signal จาก reviews (เฉพาะเรื่องที่ source_module = documents)
+  demo.py        หมวด แม่แบบ และเอกสารตัวอย่างสำหรับ seed_demo
 templates/       มีแค่ 500.html (หน้าเว็บจริงอยู่ใน frontend/)
 scripts/         start / update / backup / restore / make-certs / entrypoint
 deploy/          nginx.conf และใบรับรอง HTTPS (deploy/certs ไม่ขึ้น git)
@@ -157,11 +163,11 @@ frontend/        หน้าเว็บใหม่ (HTML + Alpine.js) nginx �
 1. `python manage.py startapp review` แล้วเพิ่มเข้า `INSTALLED_APPS`
 2. ใน `review/apps.py` → `ready()` เรียก `registry.register(ModuleSpec(key="review", ..., frontend_path="/review/", my_work=...))` (key ต้องตรงกับที่ลงทะเบียนไว้แล้วใน `core/apps.py` สิทธิ์ที่ตั้งไว้ก่อนจะใช้ต่อได้เลย; ถ้าไฟล์แนบของหมวดต้องเช็กสิทธิ์รายเรื่อง ใส่ `can_view_object=` ด้วย ดู `reviews/apps.py`)
 3. ใช้ `@require_level("review", Level.USE)` ที่ endpoint ใน `api.py` และใช้ `notify()` / `audit()` / `save_attachments()` / `next_document_number("RV")` จาก `core.services`
-4. ลบ ModuleSpec ของหมวดนั้นออกจาก `core/apps.py`
+4. ลบ ModuleSpec ของหมวดนั้นออกจาก `core/apps.py` (ถ้ามี)
 
 ## ยังไม่ได้ทำ (รอบถัดไป)
 
-- หน้าเว็บของหมวดรีวิวเอกสาร (ฝั่ง backend เสร็จแล้ว) และหมวดฟอร์มเอกสาร
+- หน้าเว็บของหมวดรีวิวเอกสารและหมวดฟอร์มเอกสาร (ฝั่ง backend เสร็จแล้วทั้งคู่)
 - แจ้งเตือนเด้งบนมือถือ (Web Push / PWA)
 - นำเข้ารายชื่อเครื่องจาก Excel และ export รายงานแจ้งซ่อมเป็น Excel
 - แผนบำรุงรักษาเชิงป้องกัน (PM) จากประวัติเครื่อง
