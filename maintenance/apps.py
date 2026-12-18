@@ -17,7 +17,7 @@ class MaintenanceConfig(AppConfig):
                 name="แจ้งซ่อม",
                 description="แจ้งซ่อม ติดตามงานช่าง ตรวจรับ และดูว่าอะไรค้างอยู่กี่วัน",
                 icon="wrench",
-                url_name="maintenance:dashboard",
+                frontend_path="/maintenance/",
                 order=10,
                 my_work=my_work,
                 work_item=work_item,

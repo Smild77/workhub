@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
-from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Attachment
@@ -26,10 +25,11 @@ class Machine(models.Model):
         return f"{self.code} · {self.name}"
 
     def get_absolute_url(self):
-        return reverse("maintenance:machine_detail", args=[self.code])
+        return f"/maintenance/machine.html?code={self.code}"
 
     def report_url(self):
-        return f"{reverse('maintenance:ticket_create')}?machine={self.code}"
+        """Path of the "report a problem" page for this machine (the QR sticker)."""
+        return f"/maintenance/new.html?machine={self.code}"
 
 
 class Ticket(models.Model):
@@ -104,7 +104,7 @@ class Ticket(models.Model):
         return f"{self.number} {self.title}"
 
     def get_absolute_url(self):
-        return reverse("maintenance:ticket_detail", args=[self.number])
+        return f"/maintenance/ticket.html?no={self.number}"
 
     @property
     def place(self) -> str:
@@ -152,6 +152,10 @@ class TicketEvent(models.Model):
     to_status = models.CharField(max_length=20, choices=Ticket.Status.choices, blank=True)
     text = models.CharField(max_length=200, blank=True, help_text="สรุปสั้นๆ ของเหตุการณ์")
     note = models.TextField(blank=True)
+    # Machine-readable description for the frontend (translated there); `text`
+    # stays as a Thai fallback. See maintenance/services.py for the codes.
+    code = models.CharField(max_length=40, blank=True)
+    params = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:

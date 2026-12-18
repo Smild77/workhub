@@ -1,6 +1,5 @@
 """What the maintenance module puts on the "งานของฉัน" page."""
 
-from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Level
@@ -9,7 +8,6 @@ from core.registry import WorkSection
 from .models import Ticket
 from .services import is_technician
 
-ROWS = "maintenance/_ticket_rows.html"
 LIMIT = 5
 
 
@@ -22,9 +20,8 @@ def _section(title, qs, more_query, **kwargs):
     return WorkSection(
         title=title,
         items=list(qs[:LIMIT]),
-        template=ROWS,
         count=count,
-        more_url=f"{reverse('maintenance:dashboard')}?{more_query}" if count > LIMIT else None,
+        more_url=f"/maintenance/?{more_query}" if count > LIMIT else None,
         **kwargs,
     )
 
