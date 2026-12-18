@@ -70,7 +70,7 @@ cd workhub
 | `wichai`, `anan` | ช่าง (ใช้งาน) | รับงาน ซ่อม รออะไหล่ กรอกรายงาน |
 | `prasert` | หัวหน้าช่าง (ผู้ดูแลหมวด) | มอบหมายงาน เพิ่มเครื่อง พิมพ์ QR ตั้งค่าผู้ใช้ |
 | `wipa` | ผู้บริหาร (ดูอย่างเดียว) | ดูแดชบอร์ด กดอะไรไม่ได้ |
-| `tv` | จอห้องช่าง | เปิด `/classic/maintenance/board/` บนทีวี |
+| `tv` | จอห้องช่าง | เปิด `/maintenance/board.html` บนทีวี |
 | `admin` | ผู้ดูแลระบบ | รหัสผ่านอยู่ในไฟล์ `.env` (`DJANGO_SUPERUSER_PASSWORD`) |
 
 ### ใช้งานจริง (ไม่ใส่ข้อมูลตัวอย่าง)
@@ -127,17 +127,18 @@ python manage.py run_jobs --list                      # ดูงานตาม
 config/          settings (ทุกค่าที่ต่างกันระหว่างเครื่องมาจาก environment / .env)
 core/            ส่วนกลาง
   registry.py    ทะเบียนหมวด: เมนู, ตัวเลือกสิทธิ์, กล่องในหน้า "งานของฉัน"
-  permissions.py get_level(), @module_required(...)
+  permissions.py get_level(), @require_level(...)
   services.py    notify(), audit(), save_attachments(), next_document_number()
+  images.py      shrink_image(): ย่อรูปที่อัปโหลด (สูงสุด 1600 px)
   models.py      ModuleAccess, Notification, Attachment, AuditLog, DocumentCounter, JobRun
   jobs.py        งานตามเวลา: @job("ชื่อ", every_minutes=N) (แอปอื่นเพิ่มได้ใน <แอป>/jobs.py)
   health.py      /api/health และ /api/health/live
 maintenance/     หมวดแจ้งซ่อม
   services.py    กฎของ flow ทั้งหมดอยู่ไฟล์นี้ (ใครกดอะไรได้ตอนสถานะไหน + แจ้งเตือนใคร)
+  selectors.py   การอ่านข้อมูล: รายการ, KPI, แดชบอร์ด (cache 30 วินาที)
+  api.py         /api/maintenance/* (บางเพราะ logic อยู่ใน services)
   work.py        กล่องงานที่หมวดนี้ส่งไปแสดงในหน้า "งานของฉัน"
-  views.py       หน้าเว็บ (บางเพราะ logic อยู่ใน services)
-templates/       HTML (Django templates + htmx ไม่มีขั้นตอน build)
-static/          CSS / JS / htmx (เก็บไว้ในโปรเจกต์ ใช้ได้แม้ไม่มีเน็ต)
+templates/       มีแค่ 500.html (หน้าเว็บจริงอยู่ใน frontend/)
 scripts/         start / update / backup / restore / make-certs / entrypoint
 deploy/          nginx.conf และใบรับรอง HTTPS (deploy/certs ไม่ขึ้น git)
 frontend/        หน้าเว็บใหม่ (HTML + Alpine.js) nginx เป็นคนส่ง
@@ -146,8 +147,8 @@ frontend/        หน้าเว็บใหม่ (HTML + Alpine.js) nginx �
 ### เพิ่มหมวดใหม่ (เช่น รีวิวเอกสาร)
 
 1. `python manage.py startapp review` แล้วเพิ่มเข้า `INSTALLED_APPS`
-2. ใน `review/apps.py` → `ready()` เรียก `registry.register(ModuleSpec(key="review", ..., url_name="review:dashboard", my_work=...))` (key ต้องตรงกับที่ลงทะเบียนไว้แล้วใน `core/apps.py` สิทธิ์ที่ตั้งไว้ก่อนจะใช้ต่อได้เลย)
-3. ใช้ `@module_required("review", Level.USE)` ที่ view และใช้ `notify()` / `audit()` / `save_attachments()` / `next_document_number("RV")` จาก `core.services`
+2. ใน `review/apps.py` → `ready()` เรียก `registry.register(ModuleSpec(key="review", ..., frontend_path="/review/", my_work=...))` (key ต้องตรงกับที่ลงทะเบียนไว้แล้วใน `core/apps.py` สิทธิ์ที่ตั้งไว้ก่อนจะใช้ต่อได้เลย)
+3. ใช้ `@require_level("review", Level.USE)` ที่ endpoint ใน `api.py` และใช้ `notify()` / `audit()` / `save_attachments()` / `next_document_number("RV")` จาก `core.services`
 4. ลบ ModuleSpec ของหมวดนั้นออกจาก `core/apps.py`
 
 ## ยังไม่ได้ทำ (รอบถัดไป)

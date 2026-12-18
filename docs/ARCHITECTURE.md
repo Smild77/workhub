@@ -10,7 +10,6 @@
                        ├── /api/*       Django + django-ninja (JSON เท่านั้น)
                        ├── /admin/*     Django admin (ตั้งค่าระบบ)
                        ├── /print/*     Django (หน้า HTML สำหรับปริ้นเอกสาร)
-                       ├── /classic/*   หน้า Django แบบเก่า (ชั่วคราว จนกว่าจะย้ายมา frontend ครบ)
                        └── /protected/* ไฟล์แนบ (internal เท่านั้น, Django สั่งผ่าน X-Accel-Redirect)
 ```
 

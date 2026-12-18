@@ -11,7 +11,7 @@ class CoreConfig(AppConfig):
 
         # Planned modules. They show in the menu as "เร็วๆ นี้" and can already be
         # given permissions, so admins can set groups up before the module ships.
-        # When a module is built, its own app re-registers it with a url_name.
+        # When a module is built, its own app re-registers it with a frontend_path.
         registry.register(
             registry.ModuleSpec(
                 key="review",

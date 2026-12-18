@@ -72,7 +72,6 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "core.context_processors.workhub",
             ],
         },
     },
@@ -102,7 +101,6 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
@@ -115,7 +113,7 @@ STORAGES = {
 }
 
 # Uploaded files are NOT served as public static files. They are only reachable
-# through core.views.attachment_download, which checks module permissions first.
+# through GET /api/files/<id>, which checks module permissions first.
 MEDIA_ROOT = Path(os.environ.get("WORKHUB_MEDIA_ROOT", BASE_DIR / "media"))
 
 # Explicit so nginx (another user in another container) can always read uploaded
@@ -140,6 +138,7 @@ CACHES = {
 }
 if "test" in sys.argv:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests
 
 # --- WorkHub specific --------------------------------------------------------
 

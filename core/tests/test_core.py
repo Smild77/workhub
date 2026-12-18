@@ -4,8 +4,7 @@ import tempfile
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.test import Client, TestCase, override_settings
 
 from core import permissions, services
 from core.models import Attachment, AuditLog, Level, ModuleAccess, Notification
@@ -48,25 +47,6 @@ class PermissionTests(TestCase):
         u = make_user("c", g, is_active=False)
         self.assertEqual(permissions.get_level(u, "maintenance"), Level.NONE)
 
-    def test_module_hidden_from_menu_without_access(self):
-        u = make_user("d")
-        self.client.force_login(u)
-        html = self.client.get(reverse("core:home")).content.decode()
-        self.assertNotIn(reverse("maintenance:dashboard"), html)
-        self.assertEqual(self.client.get(reverse("maintenance:dashboard")).status_code, 403)
-
-    def test_view_level_can_look_but_not_create(self):
-        g = grant("boss", "maintenance", Level.VIEW)
-        u = make_user("e", g)
-        self.client.force_login(u)
-        self.assertEqual(self.client.get(reverse("maintenance:dashboard")).status_code, 200)
-        self.assertEqual(self.client.get(reverse("maintenance:ticket_create")).status_code, 403)
-
-    def test_login_required(self):
-        r = self.client.get(reverse("core:home"))
-        self.assertEqual(r.status_code, 302)
-        self.assertIn("/login.html", r["Location"])
-
 
 class NotificationTests(TestCase):
     def test_actor_is_not_notified_and_duplicates_collapse(self):
@@ -74,30 +54,6 @@ class NotificationTests(TestCase):
         n = services.notify([a, b, b, None], "hello", actor=a)
         self.assertEqual(n, 1)
         self.assertEqual(Notification.objects.get().recipient, b)
-
-    def test_go_marks_read_and_redirects(self):
-        a = make_user("a")
-        services.notify([a], "x", url="/help/")
-        n = Notification.objects.get()
-        self.client.force_login(a)
-        r = self.client.get(reverse("core:notification_go", args=[n.pk]))
-        self.assertRedirects(r, "/help/", fetch_redirect_response=False)
-        n.refresh_from_db()
-        self.assertTrue(n.is_read)
-
-    def test_go_refuses_external_urls(self):
-        a = make_user("a")
-        services.notify([a], "x", url="https://evil.example.com/")
-        self.client.force_login(a)
-        r = self.client.get(reverse("core:notification_go", args=[Notification.objects.get().pk]))
-        self.assertEqual(r["Location"], reverse("core:notifications"))
-
-    def test_cannot_open_someone_elses_notification(self):
-        a, b = make_user("a"), make_user("b")
-        services.notify([b], "secret", url="/")
-        self.client.force_login(a)
-        r = self.client.get(reverse("core:notification_go", args=[Notification.objects.get().pk]))
-        self.assertEqual(r.status_code, 404)
 
 
 class NumberingTests(TestCase):
@@ -126,6 +82,7 @@ class AttachmentTests(TestCase):
 
     def test_user_with_access_can_download(self):
         self.client.force_login(self.owner)
+        self.assertEqual(self.att.get_absolute_url(), f"/api/files/{self.att.pk}")
         r = self.client.get(self.att.get_absolute_url())
         self.assertEqual(r.status_code, 200)
         self.assertEqual(b"".join(r.streaming_content), b"%PDF-1.4 test")
@@ -157,22 +114,19 @@ class AttachmentTests(TestCase):
 class AuditTests(TestCase):
     def test_login_is_logged(self):
         make_user("a")
-        self.client.post(reverse("login"), {"username": "a", "password": "pw-123456"})
+        client = Client(enforce_csrf_checks=True)
+        client.get("/api/auth/csrf")
+        r = client.post(
+            "/api/auth/login",
+            '{"username": "a", "password": "pw-123456"}',
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value,
+        )
+        self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(AuditLog.objects.filter(action="login").exists())
 
-    def test_audit_page_staff_only(self):
-        self.client.force_login(make_user("plain"))
-        self.assertEqual(self.client.get(reverse("core:audit")).status_code, 302)
-        self.client.force_login(make_user("staff", is_staff=True))
-        self.assertEqual(self.client.get(reverse("core:audit")).status_code, 200)
 
-
-class PageTests(TestCase):
-    def test_help_and_notifications_render(self):
-        self.client.force_login(make_user("a"))
-        for name in ["core:home", "core:help", "core:notifications", "core:bell", "password_change"]:
-            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
-
+class ThaiDateTests(TestCase):
     def test_thai_date_filter(self):
         from datetime import date
 

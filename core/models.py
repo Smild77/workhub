@@ -129,7 +129,7 @@ class Attachment(models.Model):
         return self.extension in {"jpg", "jpeg", "png", "gif", "webp"}
 
     def get_absolute_url(self):
-        return reverse("core:attachment", args=[self.pk])
+        return f"/api/files/{self.pk}"
 
 
 class AuditLog(models.Model):
