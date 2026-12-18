@@ -179,3 +179,33 @@ item: `number, title, status, current_step, waiting_on, waiting_days, due_date, 
 - เรื่องตัวอย่างครบทุกสถานะ (ย้อนเวลาให้ดูสมจริง): รอ prasert, ค้างที่ฝ่ายบัญชี 4 วัน, ถูกส่งกลับแก้, ส่งเวอร์ชัน 2 แล้ว, อนุมัติแล้ว, ไม่อนุมัติ, ยกเลิก
 - คนทำแทน: wipa มอบให้ prasert ช่วงสัปดาห์หน้า
 - ไฟล์ตัวอย่างสร้างในโค้ด (PDF/PNG เล็กๆ) ห้ามใส่ไฟล์จริงของใคร
+
+## 10. รายละเอียดที่ตกลงตอนลงมือทำ (เพิ่มจากสเปกข้างบน ไม่ขัดกับมัน)
+
+**Model / flow**
+- `ReviewEvent.kind` มี 4 ค่า: `flow` (submitted, step_started, step_skipped, step_passed, finished, resubmitted, cancelled), `decision` (approved, changes, rejected), `comment`, `admin` (reassigned) — ความหมายจริงอยู่ที่ `code` + `params`
+- `RouteStep.reviewer_group` เป็น `PROTECT` (ลบกลุ่มที่ยังอยู่ในสายไม่ได้ กันขั้นอนุมัติถูกข้ามเงียบๆ)
+- ส่งเวอร์ชันใหม่ (`resubmit`) ตั้ง `step.started_at` ใหม่ → `waiting_since` และนาฬิกาเตือนเริ่มนับใหม่
+- เรื่องที่ `rejected` / `cancelled` จบแล้วขั้นที่ค้างอยู่ยังเป็น `active` (ไม่เปลี่ยนสถานะขั้น) ให้ดูจากสถานะเรื่อง; `current_step` ใน API เป็น `null` เมื่อเรื่องไม่ active และ `waiting_on` ว่างเมื่อสถานะไม่ใช่ `in_review`
+- ลำดับตรวจใน `decide`: ไม่มีสิทธิ์ / เป็นผู้ส่ง / ไม่เกี่ยวข้องเลย → 403 · สถานะหรือ version เปลี่ยน → 409 · ค่าที่ส่งมาไม่ถูก (`invalid_choice`, `comment_required`) → 400 · แล้วค่อยหา assignment (`choose_on_behalf`, `already_decided`)
+- เลือกตัดสินแทนด้วย `on_behalf_of` = id ของตัวเองได้ (หมายถึงของตัวเอง); ผู้ที่กดไปแล้วในขั้นนั้นจะไม่มี `turn_options` และไม่เห็นปุ่ม `decide`
+- ขั้น `any` ที่ผ่านแล้ว คนที่ช้ากว่าได้ 409 (`status_changed`) ไม่ใช่ 403
+- `reminder` ส่งเฉพาะเรื่อง `in_review` (เรื่องที่ถูกส่งกลับ ผู้ส่งต้องเป็นฝ่ายขยับ)
+- สัญญาณ `review_finished` / `changes_requested` ส่งด้วย `send_robust` หลัง commit: receiver พังแล้ว log แต่การกดของผู้ใช้ไม่พัง
+- service รับ HTTP request สำหรับ audit ผ่าน keyword `http_request=` (ชื่อ `request` ใช้กับ ReviewRequest)
+
+**Error code เพิ่ม** (field ในวงเล็บ): `route_or_steps_required` (route), `route_inactive` (route), `route_not_found` (route_id, API), `invalid_steps` (steps), `group_not_found` (steps), `invalid_choice` (decision / box / status / scope / rule ใน steps), `resubmit_empty` (note), `user_not_found` (user_id / delegate_id)
+
+**API**
+- `GET /routes`: ระดับ VIEW ได้รายการว่าง (ไม่ได้ส่งเรื่อง); `all=1` มีผลเฉพาะ MANAGE; `GET /routes/{id}` ของสายที่ปิดอยู่ → 404 สำหรับคนที่ไม่ใช่ MANAGE
+- `GET /groups` เพิ่ม `reviewer_count` (จำนวนสมาชิก active ที่มีสิทธิ์ review ≥ VIEW) ข้าง `member_count`
+- `GET /people` คืน `{id, name, username}`
+- `GET /delegations`: ไม่แบ่งหน้า; ค่าเริ่มต้นเฉพาะที่ยังไม่ยกเลิกและยังไม่หมดอายุ, `past=1` เอาที่จบแล้ว/ยกเลิกด้วย; แต่ละรายการมี `status` (`active|upcoming|ended|cancelled`), `is_effective`, `actions` (`["cancel"]`)
+- `POST /delegations/{id}/cancel` โดยคนที่ไม่ใช่เจ้าของ/ผู้สร้าง/คนทำแทน/MANAGE → 404 (คนทำแทนเองยกเลิกไม่ได้ → 403)
+- event ใน detail: `actor` เป็นชื่อ (string) เหมือน maintenance; event `comment` มี `params.file_ids` ชี้ไปที่ `comment_files`
+- `box=to_me` ไม่รวมเรื่องที่ผู้ใช้โหวตไปแล้วในขั้นนั้น (ตัดสินซ้ำไม่ได้) เรียงเก่าสุดก่อน; ที่เหลือเรียงตาม `updated_at` ล่าสุดก่อน
+- ถ้าเรียก endpoint ที่ body ผิดรูป (เช่นขาด `version`) ก่อนเช็กสิทธิ์ ninja ตอบ 422 ก่อน decorator ระดับหมวด (ผู้ไม่ได้ login ได้ 401 เสมอ)
+
+**แจ้งเตือน**
+- `review.delegated` / `review.delegation_cancelled` ไม่มี `number`/`title` (ไม่ผูกกับเรื่อง) มี `user` (+ `start`, `end`); ที่เหลือมี `number`, `title`, `actor` (ชื่อผู้กด) และ params เฉพาะตาม docstring ใน `reviews/services.py`
+- ผู้ส่งไม่ได้รับ `review.step_passed` ของขั้นสุดท้าย (ได้ `review.approved` แทน)

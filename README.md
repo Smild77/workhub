@@ -69,7 +69,8 @@ cd workhub
 | `somchai`, `malee` | ฝ่ายผลิต (ใช้งาน) | แจ้งซ่อม ตรวจรับ ส่งกลับ |
 | `wichai`, `anan` | ช่าง (ใช้งาน) | รับงาน ซ่อม รออะไหล่ กรอกรายงาน |
 | `prasert` | หัวหน้าช่าง (ผู้ดูแลหมวด) | มอบหมายงาน เพิ่มเครื่อง พิมพ์ QR ตั้งค่าผู้ใช้ |
-| `wipa` | ผู้บริหาร (ดูอย่างเดียว) | ดูแดชบอร์ด กดอะไรไม่ได้ |
+| `wipa` | ผู้บริหาร (แจ้งซ่อม: ดูอย่างเดียว · รีวิว: ผู้ดูแลหมวด) | ดูแดชบอร์ด · อนุมัติเรื่องขั้นสุดท้าย · มอบให้ prasert ทำแทนสัปดาห์หน้า |
+| `nok`, `kanya` | ฝ่ายบัญชี (รีวิว: ใช้งาน) | อนุมัติในขั้นฝ่ายบัญชี (คนใดคนหนึ่งพอ) |
 | `tv` | จอห้องช่าง | เปิด `/maintenance/board.html` บนทีวี |
 | `admin` | ผู้ดูแลระบบ | รหัสผ่านอยู่ในไฟล์ `.env` (`DJANGO_SUPERUSER_PASSWORD`) |
 
@@ -138,6 +139,13 @@ maintenance/     หมวดแจ้งซ่อม
   selectors.py   การอ่านข้อมูล: รายการ, KPI, แดชบอร์ด (cache 30 วินาที)
   api.py         /api/maintenance/* (บางเพราะ logic อยู่ใน services)
   work.py        กล่องงานที่หมวดนี้ส่งไปแสดงในหน้า "งานของฉัน"
+reviews/         หมวดรีวิวเอกสาร (สเปกใน docs/REVIEWS.md)
+  services.py    กฎ flow ทั้งหมด: ส่งเรื่อง ตัดสิน ส่งเวอร์ชันใหม่ ยกเลิก คนทำแทน สายรีวิว
+  selectors.py   การอ่านข้อมูล + ตัวกรองสิทธิ์ "เห็นเฉพาะเรื่องที่เกี่ยวข้อง"
+  api.py         /api/reviews/*
+  signals.py     review_finished, changes_requested (ให้หมวดอื่น เช่น documents ฟัง)
+  jobs.py        reviews.remind: เตือนผู้รีวิวที่ค้าง (WORKHUB_REVIEW_REMIND_DAYS)
+  demo.py        ข้อมูลตัวอย่างสำหรับ seed_demo
 templates/       มีแค่ 500.html (หน้าเว็บจริงอยู่ใน frontend/)
 scripts/         start / update / backup / restore / make-certs / entrypoint
 deploy/          nginx.conf และใบรับรอง HTTPS (deploy/certs ไม่ขึ้น git)
@@ -147,13 +155,13 @@ frontend/        หน้าเว็บใหม่ (HTML + Alpine.js) nginx �
 ### เพิ่มหมวดใหม่ (เช่น รีวิวเอกสาร)
 
 1. `python manage.py startapp review` แล้วเพิ่มเข้า `INSTALLED_APPS`
-2. ใน `review/apps.py` → `ready()` เรียก `registry.register(ModuleSpec(key="review", ..., frontend_path="/review/", my_work=...))` (key ต้องตรงกับที่ลงทะเบียนไว้แล้วใน `core/apps.py` สิทธิ์ที่ตั้งไว้ก่อนจะใช้ต่อได้เลย)
+2. ใน `review/apps.py` → `ready()` เรียก `registry.register(ModuleSpec(key="review", ..., frontend_path="/review/", my_work=...))` (key ต้องตรงกับที่ลงทะเบียนไว้แล้วใน `core/apps.py` สิทธิ์ที่ตั้งไว้ก่อนจะใช้ต่อได้เลย; ถ้าไฟล์แนบของหมวดต้องเช็กสิทธิ์รายเรื่อง ใส่ `can_view_object=` ด้วย ดู `reviews/apps.py`)
 3. ใช้ `@require_level("review", Level.USE)` ที่ endpoint ใน `api.py` และใช้ `notify()` / `audit()` / `save_attachments()` / `next_document_number("RV")` จาก `core.services`
 4. ลบ ModuleSpec ของหมวดนั้นออกจาก `core/apps.py`
 
 ## ยังไม่ได้ทำ (รอบถัดไป)
 
-- หมวดรีวิวเอกสาร และหมวดฟอร์มเอกสาร
+- หน้าเว็บของหมวดรีวิวเอกสาร (ฝั่ง backend เสร็จแล้ว) และหมวดฟอร์มเอกสาร
 - แจ้งเตือนเด้งบนมือถือ (Web Push / PWA)
 - นำเข้ารายชื่อเครื่องจาก Excel และ export รายงานแจ้งซ่อมเป็น Excel
 - แผนบำรุงรักษาเชิงป้องกัน (PM) จากประวัติเครื่อง
