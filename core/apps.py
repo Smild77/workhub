@@ -23,7 +23,7 @@ class CoreConfig(AppConfig):
         )
         registry.register(
             registry.ModuleSpec(
-                key="forms",
+                key="documents",
                 name="ฟอร์มเอกสาร",
                 description="กรอกฟอร์มในเว็บ ปริ้นออกมาเหมือนฟอร์มกระดาษ เก็บตามวัน",
                 icon="forms",

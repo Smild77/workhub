@@ -30,7 +30,7 @@
   };
 
   // Icon names (see the sprite in partials/header.html) for each module key.
-  var MODULE_ICONS = { maintenance: "wrench", review: "review", forms: "forms", documents: "forms" };
+  var MODULE_ICONS = { maintenance: "wrench", review: "review", documents: "forms" };
   window.moduleIcon = function (key) { return MODULE_ICONS[key] || "forms"; };
 
   document.addEventListener("alpine:init", function () {

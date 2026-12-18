@@ -146,9 +146,7 @@
     "review": "Document review",
     "review_desc": "Send a document through several reviewers, step by step, and see who it is waiting on",
     "documents": "Document forms",
-    "documents_desc": "Fill in forms on the web and print them like paper forms, filed by date",
-    "forms": "Document forms",
-    "forms_desc": "Fill in forms on the web and print them like paper forms, filed by date"
+    "documents_desc": "Fill in forms on the web and print them like paper forms, filed by date"
   },
   "maintenance": {
     "status": {
