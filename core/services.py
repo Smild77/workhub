@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from .images import shrink_image
 from .models import Attachment, AuditLog, DocumentCounter, Notification
 
 # --- Notifications -------------------------------------------------------------
@@ -122,30 +123,49 @@ def next_document_number(prefix: str, when=None, digits: int = 4) -> str:
 
 
 def validate_upload(f) -> None:
+    """Raise ValidationError(code "invalid_file_type" / "file_too_large", field "files")."""
     ext = os.path.splitext(f.name)[1].lower().lstrip(".")
     allowed = settings.WORKHUB_ALLOWED_UPLOAD_EXTENSIONS
     if ext not in allowed:
-        raise ValidationError(f"ไม่รองรับไฟล์ .{ext or '?'} (รองรับ: {', '.join(allowed)})")
+        raise ValidationError(
+            f"File type .{ext or '?'} is not allowed (allowed: {', '.join(allowed)})",
+            code="invalid_file_type",
+            params={"field": "files"},
+        )
     max_bytes = settings.WORKHUB_MAX_UPLOAD_MB * 1024 * 1024
     if f.size > max_bytes:
-        raise ValidationError(f"ไฟล์ {f.name} ใหญ่เกิน {settings.WORKHUB_MAX_UPLOAD_MB} MB")
+        raise ValidationError(
+            f"File {f.name} is larger than {settings.WORKHUB_MAX_UPLOAD_MB} MB",
+            code="file_too_large",
+            params={"field": "files"},
+        )
 
 
 def save_attachments(obj, files, module: str, user, kind: str = "") -> list[Attachment]:
+    """Validate and store uploaded files. Photos are downsized first
+    (core.images.shrink_image); `original_name` keeps the user's name, with the
+    extension fixed if the image was re-encoded."""
+    files = list(files or [])
+    for f in files:
+        validate_upload(f)  # check everything before saving anything
     saved = []
     ct = ContentType.objects.get_for_model(obj)
-    for f in files or []:
-        validate_upload(f)
+    for f in files:
+        original_name = os.path.basename(f.name)
+        f = shrink_image(f)
+        new_ext = os.path.splitext(f.name)[1].lower()
+        if new_ext != os.path.splitext(original_name)[1].lower():
+            original_name = os.path.splitext(original_name)[0] + new_ext
         att = Attachment(
             content_type=ct,
             object_id=obj.pk,
             module=module,
             kind=kind,
-            original_name=os.path.basename(f.name)[:255],
+            original_name=original_name[:255],
             size=f.size,
             uploaded_by=user,
         )
-        att.file.save(f.name, f, save=False)
+        att.file.save(os.path.basename(f.name), f, save=False)
         att.save()
         saved.append(att)
     return saved

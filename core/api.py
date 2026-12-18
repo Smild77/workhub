@@ -13,6 +13,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, password_validation, update_session_auth_hash
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -24,9 +25,10 @@ from ninja.utils import check_csrf
 from . import registry
 from .api_utils import paginate
 from .errors import AppError, TooManyAttempts
-from .models import ApiToken, Attachment, Level, Notification, Profile
+from .models import ApiToken, Attachment, AuditLog, Level, Notification, Profile
 from .permissions import get_level, has_level
 from .schemas import (
+    AuditPage,
     CountOut,
     GoOut,
     LanguageIn,
@@ -108,9 +110,7 @@ def change_password(request, payload: PasswordChangeIn):
 
 
 def _module_path(spec) -> str | None:
-    if not spec.is_ready:
-        return None
-    return spec.frontend_path or spec.url
+    return spec.frontend_path
 
 
 def _me(user) -> dict:
@@ -337,3 +337,41 @@ def revoke_token(request, token_id: int):
     token.save(update_fields=["revoked"])
     audit(request.user, "core", "token_revoke", f"revoked API token {token.prefix}…", request=request)
     return {"ok": True}
+
+
+# --- Audit log (staff only) -----------------------------------------------------------
+
+
+@router.get("/audit", response=AuditPage)
+def audit_list(request, q: str = "", module: str = "", action: str = "", page: int = 1, size: int = 50):
+    if not request.user.is_staff:
+        raise PermissionDenied("forbidden")
+    qs = AuditLog.objects.select_related("actor")
+    q = q.strip()
+    if q:
+        qs = qs.filter(
+            Q(message__icontains=q)
+            | Q(object_repr__icontains=q)
+            | Q(actor__username__icontains=q)
+            | Q(actor__first_name__icontains=q)
+            | Q(actor__last_name__icontains=q)
+        )
+    if module:
+        qs = qs.filter(module=module)
+    if action:
+        qs = qs.filter(action=action)
+    return paginate(
+        qs,
+        page,
+        size,
+        lambda e: {
+            "id": e.pk,
+            "created_at": e.created_at,
+            "actor": display_name(e.actor) if e.actor_id else None,
+            "module": e.module,
+            "action": e.action,
+            "message": e.message,
+            "object_repr": e.object_repr,
+            "ip_address": e.ip_address,
+        },
+    )

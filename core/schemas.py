@@ -23,7 +23,7 @@ class ModuleOut(Schema):
     ready: bool
     level: int
     order: int
-    path: str | None  # where to link from the menu (new frontend or /classic/)
+    path: str | None  # where to link from the menu (frontend page of the module)
 
 
 class MeOut(Schema):
@@ -110,3 +110,21 @@ class ErrorOut(Schema):
     code: str
     message: str
     errors: list[ErrorDetail] = []
+
+
+class AuditOut(Schema):
+    id: int
+    created_at: datetime
+    actor: str | None
+    module: str
+    action: str
+    message: str
+    object_repr: str
+    ip_address: str | None
+
+
+class AuditPage(Schema):
+    items: list[AuditOut]
+    count: int
+    page: int
+    pages: int
