@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.models import Group
 
-from .models import Attachment, AuditLog, ModuleAccess, Notification
+from .models import Attachment, AuditLog, JobRun, ModuleAccess, Notification
 
 
 class ModuleAccessInline(admin.TabularInline):
@@ -69,6 +69,23 @@ class AuditLogAdmin(admin.ModelAdmin):
     list_display = ["created_at", "actor", "module", "action", "message", "ip_address"]
     list_filter = ["module", "action"]
     search_fields = ["message", "object_repr", "actor__username"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(JobRun)
+class JobRunAdmin(admin.ModelAdmin):
+    """Read-only: shows when each scheduled job last ran."""
+
+    list_display = ["name", "last_status", "last_started_at", "last_finished_at", "run_count"]
+    readonly_fields = ["name", "last_started_at", "last_finished_at", "last_status", "last_error", "run_count"]
 
     def has_add_permission(self, request):
         return False

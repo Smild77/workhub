@@ -16,6 +16,7 @@ from ninja.errors import ValidationError as NinjaValidationError
 from core.api import router as core_router
 from core.auth import API_AUTH
 from core.errors import AppError, TooManyAttempts
+from core.health import router as health_router
 
 log = logging.getLogger(__name__)
 
@@ -107,3 +108,4 @@ def on_unexpected(request, exc):
 
 
 api.add_router("/", core_router)
+api.add_router("/health", health_router)

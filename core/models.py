@@ -242,3 +242,24 @@ class ApiToken(models.Model):
     @property
     def is_valid(self) -> bool:
         return not self.revoked and (self.expires_at is None or self.expires_at > timezone.now())
+
+
+class JobRun(models.Model):
+    """When each scheduled job (core/jobs.py) last ran and how it went."""
+
+    OK, ERROR, RUNNING = "ok", "error", "running"
+
+    name = models.CharField(max_length=100, unique=True)
+    last_started_at = models.DateTimeField(null=True, blank=True)
+    last_finished_at = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=10, blank=True)  # ok / error / running
+    last_error = models.TextField(blank=True)
+    run_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "งานตามเวลา"
+        verbose_name_plural = "งานตามเวลา"
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.last_status or 'never run'})"

@@ -32,18 +32,37 @@
 - ค้นหาและกรองได้ทันทีโดยไม่ต้องโหลดหน้าใหม่
 - **จอห้องช่าง (ทีวี)**: หน้าจอใหญ่ อัปเดตตัวเองทุก 1 นาที
 
-## เริ่มใช้งาน (Docker)
+## เริ่มใช้งาน
 
-ต้องมี [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac) หรือ Docker Engine (Linux)
-(Docker Desktop ฟรีสำหรับใช้ส่วนตัวและบริษัทเล็ก แต่บริษัทที่มีพนักงานตั้งแต่ 250 คน หรือรายได้เกิน 10 ล้านดอลลาร์ต้องซื้อ license ส่วน Docker Engine บน Linux ใช้ฟรี)
+### บนเซิร์ฟเวอร์จริง (Linux + Docker Engine)
+
+เซิร์ฟเวอร์เป็น Linux ที่ติดตั้ง [Docker Engine](https://docs.docker.com/engine/install/) (ฟรี ไม่ใช่ Docker Desktop) ใช้ภายในวงแลนบริษัทเท่านั้น แต่ใช้ HTTPS เสมอ
 
 ```bash
 git clone https://github.com/Smild77/workhub.git
 cd workhub
-./scripts/start.sh --demo
+./scripts/start.sh            # หรือ ./scripts/start.sh --demo เพื่อใส่ข้อมูลตัวอย่าง
 ```
 
-เปิด http://localhost:8000 แล้วเข้าสู่ระบบด้วยบัญชีตัวอย่าง (รหัสผ่าน `demo1234` ทุกบัญชี):
+สคริปต์ทำให้ครบในครั้งเดียว ไม่ถามอะไร: สร้าง `.env` (รหัสสุ่ม) → สร้างใบรับรอง HTTPS ใน `deploy/certs/` → build และรันทุกบริการ → รอจนเว็บพร้อม → พิมพ์ที่อยู่ที่เปิดได้
+
+บริการทั้งหมด: `db` (PostgreSQL), `web` (Django), `scheduler` (งานตามเวลา เช่น ลบแจ้งเตือนเก่า), `nginx` (ทางเข้า HTTPS พอร์ต 443; พอร์ต 80 เด้งไป https)
+
+**เปิดจากเครื่องอื่น:** `https://<IP ของเซิร์ฟเวอร์>` โดย IP ต้องอยู่ใน `DJANGO_ALLOWED_HOSTS` ในไฟล์ `.env` (สคริปต์ใส่ IP แรกของเครื่องให้ตอนสร้าง `.env`) ถ้าเพิ่ม IP/ชื่อใหม่: แก้ `.env` แล้วรัน `./scripts/make-certs.sh <IP>` และ `docker compose up -d`
+
+**ติดตั้ง `ca.crt` บนเครื่องผู้ใช้:** เบราว์เซอร์จะเตือน "ไม่ปลอดภัย" จนกว่าจะติดตั้งไฟล์ `deploy/certs/ca.crt` (ใบรับรองของ "CA บริษัท" ที่สร้างเอง) ติดตั้งครั้งเดียวต่อเครื่อง วิธีทำบน Windows / Android / iPhone อยู่ใน [deploy/certs/README.md](deploy/certs/README.md) ห้ามแจก `ca.key`
+
+เปลี่ยนพอร์ตได้ที่ `WORKHUB_HTTP_PORT` / `WORKHUB_HTTPS_PORT` ใน `.env` (ถ้า HTTPS ไม่ใช่ 443 ต้องพิมพ์ `https://<IP>:<พอร์ต>` เอง)
+
+### ลองบน Windows แบบไม่ใช้ Docker
+
+`scripts\local.cmd` (ต้องมี Python 3.10 ขึ้นไป) ใช้ SQLite กับข้อมูลตัวอย่าง แล้วเปิด **http://127.0.0.1:8000** เหมาะสำหรับลองเล่นเท่านั้น ไม่มี nginx / HTTPS (Django ส่งหน้าเว็บให้เอง)
+
+(`scripts\start.cmd` ใช้รันชุด Docker บน Windows ด้วย Docker Desktop เพื่อทดลองเท่านั้น เซิร์ฟเวอร์จริงใช้ Linux)
+
+### บัญชีตัวอย่าง (เมื่อใช้ `--demo` หรือ `local.cmd`)
+
+รหัสผ่าน `demo1234` ทุกบัญชี:
 
 | ผู้ใช้ | บทบาท | ลองดูอะไร |
 |---|---|---|
@@ -51,27 +70,19 @@ cd workhub
 | `wichai`, `anan` | ช่าง (ใช้งาน) | รับงาน ซ่อม รออะไหล่ กรอกรายงาน |
 | `prasert` | หัวหน้าช่าง (ผู้ดูแลหมวด) | มอบหมายงาน เพิ่มเครื่อง พิมพ์ QR ตั้งค่าผู้ใช้ |
 | `wipa` | ผู้บริหาร (ดูอย่างเดียว) | ดูแดชบอร์ด กดอะไรไม่ได้ |
-| `tv` | จอห้องช่าง | เปิด `/maintenance/board/` บนทีวี |
+| `tv` | จอห้องช่าง | เปิด `/classic/maintenance/board/` บนทีวี |
 | `admin` | ผู้ดูแลระบบ | รหัสผ่านอยู่ในไฟล์ `.env` (`DJANGO_SUPERUSER_PASSWORD`) |
-
-**ลองบน Windows แบบไม่ใช้ Docker:** `scripts\local.cmd` (ต้องมี Python 3.10 ขึ้นไป) ใช้ SQLite กับข้อมูลตัวอย่าง เหมาะสำหรับลองเล่นเท่านั้น
-
-**Windows (cmd) แบบมี Docker:** ใช้ `scripts\start.cmd --demo` แทน (ต้องมี Git for Windows ซึ่งมากับ git อยู่แล้ว และเปิด Docker Desktop ไว้) ส่วนสคริปต์ backup/restore ให้รันใน Git Bash
 
 ### ใช้งานจริง (ไม่ใส่ข้อมูลตัวอย่าง)
 
-1. `./scripts/start.sh` (ไม่ต้องใส่ `--demo`) สคริปต์จะสร้าง `.env` พร้อมรหัสสุ่มให้ตอนรันครั้งแรก
+1. `./scripts/start.sh` (ไม่ต้องใส่ `--demo`)
 2. เข้าสู่ระบบด้วย `admin` (ดูรหัสใน `.env`) → เมนูชื่อ → **ตั้งค่าระบบ**
 3. **Groups** → สร้างกลุ่มตามแผนก แล้วตั้ง "สิทธิ์ในแต่ละหมวด" ในหน้ากลุ่ม (หน้าตั้งค่าระบบเป็น Django admin ส่วนใหญ่เป็นภาษาอังกฤษ)
    - ช่างต้องอยู่กลุ่มชื่อ `ช่างซ่อมบำรุง` (เปลี่ยนชื่อได้ที่ `WORKHUB_TECHNICIAN_GROUP` ใน `.env`) และกลุ่มนี้ต้องมีสิทธิ์แจ้งซ่อมระดับ "ใช้งาน" ขึ้นไป
-4. **Users** → เพิ่มคน แล้วเลือกกลุ่มให้ (คนที่ติ๊ก "Staff status" จะเข้าหน้าตั้งค่าระบบได้)
+4. **Users** → เพิ่มคน แล้วเลือกกลุ่มให้ (คนที่ติ๊ก "Staff status" จะเข้าหน้าตั้งค่าระบบและหน้าสถานะระบบได้)
 5. แจ้งซ่อม → เครื่องจักร → **เพิ่มเครื่อง** → **พิมพ์ QR** ไปติดที่เครื่อง
 
-### เปิดจากมือถือ / เครื่องอื่นในวงแลน
-
-เปิดด้วย `http://<IP ของเครื่องที่รัน>:8000` โดย IP นี้ต้องอยู่ใน `DJANGO_ALLOWED_HOSTS` ในไฟล์ `.env` (บน Linux สคริปต์ใส่ให้อัตโนมัติ ส่วน Windows/Mac ต้องเพิ่มเอง) ถ้าแก้ `.env` แล้ว ให้สั่ง `docker compose up -d` อีกครั้ง
-
-⚠️ อย่าเปิดให้เข้าจากอินเทอร์เน็ตโดยตรงถ้ายังไม่มี HTTPS และ **ขออนุญาตหัวหน้า/IT ก่อนเอาข้อมูลจริงขึ้นระบบ** โดยเฉพาะเอกสารการเงิน
+⚠️ อย่าเปิดให้เข้าจากอินเทอร์เน็ตโดยตรง และ **ขออนุญาตหัวหน้า/IT ก่อนเอาข้อมูลจริงขึ้นระบบ** โดยเฉพาะเอกสารการเงิน
 
 ## สำรองข้อมูล
 
@@ -80,16 +91,20 @@ cd workhub
 ./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz   # ⚠️ ข้อมูลปัจจุบันจะถูกแทนที่
 ```
 
-ควรตั้งให้รันทุกคืน (Linux: `crontab -e` ใส่ `30 23 * * * cd /path/to/workhub && ./scripts/backup.sh`) และก๊อปโฟลเดอร์ `backups` ไปเก็บไว้อีกเครื่องเป็นระยะ
+ตั้งให้รันทุกคืนด้วย cron: `crontab -e` แล้วใส่ `30 23 * * * cd /path/to/workhub && ./scripts/backup.sh >> backups/backup.log 2>&1` และก๊อปโฟลเดอร์ `backups` ไปเก็บไว้อีกเครื่องเป็นระยะ
 
 ## อัปเดตเวอร์ชัน
 
 ```bash
-git pull
-./scripts/start.sh
+./scripts/update.sh
 ```
 
-ข้อมูลเดิมยังอยู่ (เก็บใน Docker volume `pgdata` และ `media`) และระบบจะอัปเดตโครงสร้างฐานข้อมูลให้เองตอนเริ่ม
+ดึงโค้ดใหม่ (`git pull --ff-only`) → build → รีสตาร์ท → รอจนเว็บพร้อม แล้วพิมพ์เวอร์ชัน (ข้อมูลเดิมยังอยู่ ระบบอัปเดตโครงสร้างฐานข้อมูลให้เอง)
+
+## หน้าสถานะระบบ
+
+ผู้ดูแล (Staff) เปิด **เมนูชื่อ → สถานะระบบ** (`/health.html`) เพื่อดู: ฐานข้อมูลปกติไหม, พื้นที่ดิสก์เหลือเท่าไร, สำรองข้อมูลล่าสุดเมื่อไร (ถ้าเกิน 36 ชั่วโมงจะขึ้นสีแดง), งานตามเวลาทำงานล่าสุดเมื่อไร และเวอร์ชันที่รันอยู่
+ระบบอื่นเช็กว่าเว็บยังตอบอยู่ได้ที่ `GET /api/health/live` (ไม่ต้อง login)
 
 ## สำหรับคนพัฒนาต่อ
 
@@ -101,6 +116,7 @@ python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver
 python manage.py test                                 # เทสต์ทั้งหมด
+python manage.py run_jobs --list                      # ดูงานตามเวลา (--force ชื่องาน = สั่งรันทันที)
 ```
 
 ถ้าไม่ตั้ง `DATABASE_URL` จะใช้ SQLite (`db.sqlite3`) ส่วนตอนใช้จริงใน Docker ใช้ PostgreSQL 16
@@ -113,14 +129,18 @@ core/            ส่วนกลาง
   registry.py    ทะเบียนหมวด: เมนู, ตัวเลือกสิทธิ์, กล่องในหน้า "งานของฉัน"
   permissions.py get_level(), @module_required(...)
   services.py    notify(), audit(), save_attachments(), next_document_number()
-  models.py      ModuleAccess, Notification, Attachment, AuditLog, DocumentCounter
+  models.py      ModuleAccess, Notification, Attachment, AuditLog, DocumentCounter, JobRun
+  jobs.py        งานตามเวลา: @job("ชื่อ", every_minutes=N) (แอปอื่นเพิ่มได้ใน <แอป>/jobs.py)
+  health.py      /api/health และ /api/health/live
 maintenance/     หมวดแจ้งซ่อม
   services.py    กฎของ flow ทั้งหมดอยู่ไฟล์นี้ (ใครกดอะไรได้ตอนสถานะไหน + แจ้งเตือนใคร)
   work.py        กล่องงานที่หมวดนี้ส่งไปแสดงในหน้า "งานของฉัน"
   views.py       หน้าเว็บ (บางเพราะ logic อยู่ใน services)
 templates/       HTML (Django templates + htmx ไม่มีขั้นตอน build)
 static/          CSS / JS / htmx (เก็บไว้ในโปรเจกต์ ใช้ได้แม้ไม่มีเน็ต)
-scripts/         start / backup / restore / entrypoint
+scripts/         start / update / backup / restore / make-certs / entrypoint
+deploy/          nginx.conf และใบรับรอง HTTPS (deploy/certs ไม่ขึ้น git)
+frontend/        หน้าเว็บใหม่ (HTML + Alpine.js) nginx เป็นคนส่ง
 ```
 
 ### เพิ่มหมวดใหม่ (เช่น รีวิวเอกสาร)

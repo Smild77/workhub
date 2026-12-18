@@ -1,3 +1,35 @@
+# WorkHub on a Linux server with Docker Engine.
+#   db         PostgreSQL
+#   web        Django (gunicorn). Not published to the host: only nginx talks to it.
+#   scheduler  same image, runs scheduled jobs (cleanup, ...) every 5 minutes
+#   nginx      HTTPS entry point: serves frontend/ and proxies /api, /admin ... to web
+#
+# Start with ./scripts/start.sh (it makes .env and the certificates first).
+
+x-web-common: &web-common
+  build:
+    context: .
+    args:
+      WORKHUB_VERSION: ${WORKHUB_VERSION:-dev}
+  image: workhub:latest
+  restart: unless-stopped
+  env_file: .env
+  environment: &web-env
+    DATABASE_URL: postgres://workhub:${POSTGRES_PASSWORD}@db:5432/workhub
+    WORKHUB_MEDIA_ROOT: /app/media
+    WORKHUB_CACHE_DIR: /app/cache
+    WORKHUB_X_ACCEL: "1"            # nginx sends the files after Django checks permission
+    WORKHUB_SERVE_FRONTEND: "0"     # nginx serves frontend/
+    DJANGO_SECURE_COOKIES: "1"      # HTTPS only
+    WORKHUB_BACKUP_DIR: /app/backups
+  volumes:
+    - media:/app/media
+    - cache:/app/cache
+    - ./backups:/app/backups:ro     # only so the health page can see the last backup
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:16-alpine
@@ -16,20 +48,43 @@ services:
       retries: 20
 
   web:
-    build: .
-    restart: unless-stopped
-    env_file: .env
+    <<: *web-common
     environment:
-      DATABASE_URL: postgres://workhub:${POSTGRES_PASSWORD}@db:5432/workhub
-      WORKHUB_MEDIA_ROOT: /app/media
-    ports:
-      - "${WORKHUB_PORT:-8000}:8000"
-    volumes:
-      - media:/app/media
+      <<: *web-env
+      WORKHUB_ROLE: web             # this one runs database migrations
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/live')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  scheduler:
+    <<: *web-common
+    environment:
+      <<: *web-env
+      WORKHUB_ROLE: scheduler       # waits for web to migrate; never migrates itself
+    command: python manage.py run_jobs --loop --interval 300
     depends_on:
-      db:
+      web:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${WORKHUB_HTTP_PORT:-80}:80"
+      - "${WORKHUB_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/srv/frontend:ro
+      - media:/srv/media:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    depends_on:
+      web:
         condition: service_healthy
 
 volumes:
   pgdata:
   media:
+  cache:

@@ -33,6 +33,7 @@
           <a href="/profile.html" data-i18n="nav.profile">Profile</a>
           <a href="/notifications.html" data-i18n="nav.all_notifications">Notifications</a>
           <a href="/admin/" x-show="me && me.is_staff" data-i18n="nav.admin">Admin</a>
+          <a href="/health.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.health">System health</a>
           <button type="button" @click="logout()" data-i18n="nav.logout">Log out</button>
         </div>
       </details>

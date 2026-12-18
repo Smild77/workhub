@@ -20,5 +20,5 @@ if [ -n "$media_file" ]; then
   docker compose exec -T web sh -c 'tar xzf - -C /app/media' < "$media_file"
 fi
 
-docker compose restart web
+docker compose restart web scheduler
 echo "กู้ข้อมูลเสร็จแล้ว"

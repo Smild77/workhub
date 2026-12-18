@@ -1,5 +1,6 @@
 @echo off
-rem Windows (cmd) wrapper: runs scripts/start.sh with Git Bash.
+rem Windows (cmd) wrapper: runs scripts/start.sh with Git Bash (needs Docker Desktop).
+rem The real server should be Linux + Docker Engine; this is for trying the Docker setup.
 rem   scripts\start.cmd          start / update
 rem   scripts\start.cmd --demo   start with demo data
 setlocal
@@ -25,3 +26,7 @@ if not exist "%GITBASH%" (
 )
 
 "%GITBASH%" scripts/start.sh %*
+
+if errorlevel 1 exit /b 1
+echo.
+echo [WorkHub] Open https://localhost  (add the CA from deploy\certs\ca.crt to avoid the browser warning)

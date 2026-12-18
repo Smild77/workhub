@@ -25,6 +25,7 @@
     "modules": "Modules",
     "profile": "Profile",
     "admin": "Admin (users / groups / access)",
+    "health": "System health",
     "logout": "Log out"
   },
   "auth": {
@@ -107,6 +108,34 @@
     "title": "User guide",
     "sub": "Read only what you need. If you cannot find the answer, ask the administrator.",
     "toc": "Contents"
+  },
+  "health": {
+    "title": "System health",
+    "sub": "Database, disk space, last backup and scheduled jobs.",
+    "refresh": "Refresh",
+    "staff_only": "This page is for staff only.",
+    "overall": "Overall",
+    "status": "Status",
+    "ok": "OK",
+    "problem": "Problem",
+    "low": "Low",
+    "version": "Version",
+    "database": "Database",
+    "disk": "Disk space",
+    "free": "Free",
+    "disk_value": "{free} GB of {total} GB ({percent}%)",
+    "backup": "Backup",
+    "last_backup": "Last backup",
+    "never": "Never",
+    "hours_ago": "({n} hours ago)",
+    "backup_help": "Should be less than 36 hours old. Run scripts/backup.sh every night.",
+    "jobs": "Scheduled jobs",
+    "every": "every {n} min",
+    "job": {
+      "ok": "OK",
+      "error": "Error",
+      "running": "Running"
+    }
   },
   "notfound": {
     "title": "Page not found",

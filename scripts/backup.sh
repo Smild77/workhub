@@ -6,6 +6,7 @@
 #
 # Run it every night (Linux cron example, 23:30):
 #   30 23 * * * cd /path/to/workhub && ./scripts/backup.sh >> backups/backup.log 2>&1
+# The health page (staff) warns if the newest db-*.sql.gz is older than 36 hours.
 # Then copy the backups folder to another machine/NAS now and then.
 set -euo pipefail
 # Git Bash on Windows: don't rewrite /app/... paths passed to docker.

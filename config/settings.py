@@ -118,6 +118,11 @@ STORAGES = {
 # through core.views.attachment_download, which checks module permissions first.
 MEDIA_ROOT = Path(os.environ.get("WORKHUB_MEDIA_ROOT", BASE_DIR / "media"))
 
+# Explicit so nginx (another user in another container) can always read uploaded
+# files from the shared media volume.
+FILE_UPLOAD_PERMISSIONS = 0o644
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # The login page is part of the frontend (frontend/login.html).
@@ -169,6 +174,12 @@ WORKHUB_X_ACCEL_PREFIX = "/protected/"
 # <!--# include virtual="..." --> partials. Off when nginx does it.
 WORKHUB_SERVE_FRONTEND = env_bool("WORKHUB_SERVE_FRONTEND", True)
 FRONTEND_DIR = BASE_DIR / "frontend"
+
+# Scheduled jobs (core/jobs.py): read notifications older than this are deleted.
+WORKHUB_NOTIFICATION_RETENTION_DAYS = int(os.environ.get("WORKHUB_NOTIFICATION_RETENTION_DAYS", "180"))
+
+# Where backup.sh puts db-*.sql.gz; the health page checks the newest file's age.
+WORKHUB_BACKUP_DIR = Path(os.environ.get("WORKHUB_BACKUP_DIR", BASE_DIR / "backups"))
 
 # Name shown in the header, e.g. the friend's company name.
 WORKHUB_SITE_NAME = os.environ.get("WORKHUB_SITE_NAME", "WorkHub")

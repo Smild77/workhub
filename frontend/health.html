@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="health.title">System health</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="healthPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="health.title">System health</h1>
+      <p class="sub" data-i18n="health.sub">Database, disk space, last backup and scheduled jobs.</p>
+    </div>
+    <button type="button" class="btn secondary" x-show="data" x-cloak :disabled="loading" @click="load()" data-i18n="health.refresh">Refresh</button>
+  </div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <p class="empty" x-show="forbidden" x-cloak data-i18n="health.staff_only">This page is for staff only.</p>
+
+  <div class="stack" x-show="data" x-cloak>
+    <section class="card">
+      <h2 data-i18n="health.overall">Overall</h2>
+      <dl class="kv">
+        <dt data-i18n="health.status">Status</dt>
+        <dd><span class="badge" :class="data && data.ok ? 's-closed' : 'overdue'" x-text="data && data.ok ? $t('health.ok') : $t('health.problem')"></span></dd>
+        <dt data-i18n="health.version">Version</dt><dd x-text="data && data.version"></dd>
+        <dt data-i18n="health.database">Database</dt>
+        <dd><span class="badge" :class="data && data.database.ok ? 's-closed' : 'overdue'" x-text="data && data.database.ok ? $t('health.ok') : $t('health.problem')"></span></dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="health.disk">Disk space</h2>
+      <dl class="kv">
+        <dt data-i18n="health.free">Free</dt>
+        <dd>
+          <span x-text="$t('health.disk_value', {free: data && data.disk.free_gb, total: data && data.disk.total_gb, percent: data && data.disk.free_percent})"></span>
+          <span class="badge" :class="data && data.disk.free_percent >= 10 ? 's-closed' : 'overdue'" x-text="data && data.disk.free_percent >= 10 ? $t('health.ok') : $t('health.low')"></span>
+        </dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="health.backup">Backup</h2>
+      <dl class="kv">
+        <dt data-i18n="health.last_backup">Last backup</dt>
+        <dd>
+          <span x-text="data && data.backup.last_at ? $fmt.datetime(data.backup.last_at) : $t('health.never')"></span>
+          <span x-show="data && data.backup.age_hours !== null" x-text="$t('health.hours_ago', {n: data && data.backup.age_hours})"></span>
+          <span class="badge" :class="data && data.backup.ok ? 's-closed' : 'overdue'" x-text="data && data.backup.ok ? $t('health.ok') : $t('health.problem')"></span>
+        </dd>
+      </dl>
+      <p class="muted" data-i18n="health.backup_help">Should be less than 36 hours old. Run scripts/backup.sh every night.</p>
+    </section>
+
+    <section class="card flush">
+      <h2 style="padding:1rem 1rem 0" data-i18n="health.jobs">Scheduled jobs</h2>
+      <ul class="rows">
+        <template x-for="j in (data ? data.jobs : [])" :key="j.name">
+          <li class="trow">
+            <div class="t-main">
+              <div class="t-title" x-text="j.name"></div>
+              <div class="t-meta">
+                <span x-text="$t('health.every', {n: j.every_minutes})"></span>
+                <span x-text="j.last_finished_at ? $fmt.datetime(j.last_finished_at) : $t('health.never')"></span>
+              </div>
+              <div class="t-meta" x-show="j.last_error" x-text="j.last_error"></div>
+            </div>
+            <div class="t-side">
+              <span class="badge" :class="j.last_status === 'ok' ? 's-closed' : (j.last_status === 'error' ? 'overdue' : '')" x-text="j.last_status ? $t('health.job.' + j.last_status) : $t('health.never')"></span>
+            </div>
+          </li>
+        </template>
+      </ul>
+    </section>
+  </div>
+</main>
+<script src="/assets/js/pages/health.js"></script>
+</body>
+</html>
