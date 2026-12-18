@@ -623,3 +623,58 @@ class ManageRulesTests(Base):
     def test_numbers_use_the_category_prefix(self):
         self.assertTrue(self.draft().number.startswith("FN-"))
         self.assertTrue(self.draft(template=self.memo, data={}).number.startswith("GN-"))
+
+
+class SyncJobTests(Base):
+    """documents.sync_reviews fixes a document whose review signal was lost."""
+
+    def decide_without_signals(self, user, doc, decision="approve", **kw):
+        review = self.review_of(doc)
+        kw.setdefault("version", review.version)
+        if decision != "approve":
+            kw.setdefault("comment", "ขอแก้ตามนี้")
+        review_services.decide(user, review, decision=decision, **kw)  # on-commit callbacks never run
+        return self.fresh(doc)
+
+    def test_fixes_documents_whose_signal_was_lost(self):
+        from documents import jobs
+
+        changes = self.submit()
+        self.decide_without_signals(self.sup, changes, "changes")
+        approved = self.approve_all(self.submit(self.draft(user=self.maker2), user=self.maker2))
+        self.assertEqual(approved.status, S.APPROVED)  # control: signals ran
+        lost = self.submit(self.draft(user=self.maker2), user=self.maker2)
+        for user in (self.sup, self.acc1, self.mgr):
+            self.decide_without_signals(user, lost)
+        rejected = self.submit(self.draft(user=self.maker2), user=self.maker2)
+        self.decide_without_signals(self.sup, rejected, "reject")
+        self.assertEqual(
+            [self.fresh(d).status for d in (changes, lost, rejected)], [S.IN_REVIEW] * 3
+        )
+        self.assertEqual(jobs.sync_with_reviews(), 3)
+        self.assertEqual(self.fresh(changes).status, S.CHANGES)
+        self.assertEqual(self.fresh(lost).status, S.APPROVED)
+        self.assertEqual(self.fresh(rejected).status, S.REJECTED)
+        self.assertEqual(len(self.notifications_for(self.maker, "documents.changes")), 1)
+        self.assertEqual(self.events(lost)[-1], "review_approved")
+        self.assertEqual(jobs.sync_with_reviews(), 0)  # nothing left to fix, nothing notified twice
+        self.assertEqual(len(self.notifications_for(self.maker2, "documents.approved")), 2)
+
+    def test_leaves_healthy_documents_alone(self):
+        from documents import jobs
+
+        waiting = self.submit()
+        sent_back = self.decide(self.sup, self.submit(self.draft(user=self.maker2), user=self.maker2), "changes")
+        self.assertEqual(jobs.sync_with_reviews(), 0)
+        self.assertEqual(self.fresh(waiting).status, S.IN_REVIEW)
+        self.assertEqual(self.fresh(sent_back).status, S.CHANGES)
+
+    def test_job_is_registered_and_runs(self):
+        from core import jobs as core_jobs
+
+        core_jobs.autodiscover()
+        self.assertEqual(core_jobs.REGISTRY["documents.sync_reviews"].every_minutes, 15)
+        doc = self.submit()
+        self.decide_without_signals(self.sup, doc, "reject")
+        core_jobs.run_due(force=["documents.sync_reviews"])
+        self.assertEqual(self.fresh(doc).status, S.REJECTED)
