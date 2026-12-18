@@ -2,7 +2,7 @@
  * WorkHub API client. All pages talk to the server only through this file.
  *   api.get("/me")                 api.get("/notifications", {page: 2})
  *   api.post("/auth/login", {...}) api.put / api.patch / api.del
- *   api.upload("/me/signature", formData)
+ *   api.upload("/me/signature", formData)   api.download(path[, jsonBody]) -> {blob, filename}
  * Errors are thrown as ApiError {status, code, message, errors, retryAfter}.
  * A 401 sends the browser to the login page (and the promise never settles).
  */
@@ -54,7 +54,15 @@
     location.href = "/login.html?next=" + encodeURIComponent(location.pathname + location.search);
   }
 
-  function send(method, path, body, isForm, retried) {
+  // The file name the server suggests (Content-Disposition, UTF-8 form first).
+  function fileNameOf(res) {
+    var h = res.headers.get("Content-Disposition") || "";
+    var m = /filename\*=UTF-8''([^;]+)/i.exec(h) || /filename="?([^";]+)"?/i.exec(h);
+    if (!m) return "";
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+
+  function send(method, path, body, isForm, retried, asFile) {
     var unsafe = method !== "GET";
     var prepare = unsafe ? csrfToken(retried) : Promise.resolve("");
     return prepare.then(function (token) {
@@ -73,6 +81,7 @@
       return fetch(path, init)
         .then(function (res) {
           clearTimeout(timer);
+          if (asFile && res.ok) return res.blob().then(function (blob) { return { blob: blob, filename: fileNameOf(res) }; });
           return res.text().then(function (text) {
             var json = null;
             try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
@@ -83,7 +92,7 @@
               if (location.pathname !== "/login.html") return new Promise(function () {}); // page is leaving
             }
             // Stale CSRF cookie (e.g. after login): fetch a fresh one and try once more.
-            if (res.status === 403 && err.code === "csrf_failed" && !retried) return send(method, path, body, isForm, true);
+            if (res.status === 403 && err.code === "csrf_failed" && !retried) return send(method, path, body, isForm, true, asFile);
             throw err;
           });
         })
@@ -103,5 +112,7 @@
     patch: function (path, body) { return send("PATCH", BASE + path, body === undefined ? {} : body); },
     del: function (path) { return send("DELETE", BASE + path); },
     upload: function (path, formData) { return send("POST", BASE + path, formData, true); },
+    // A file answer: resolves {blob, filename}; errors come as ApiError like everywhere else.
+    download: function (path, body) { return send(body === undefined ? "GET" : "POST", BASE + path, body, false, false, true); },
   };
 })();
