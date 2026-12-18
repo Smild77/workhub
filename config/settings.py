@@ -148,6 +148,8 @@ WORKHUB_MAX_UPLOAD_MB = int(os.environ.get("WORKHUB_MAX_UPLOAD_MB", "20"))
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = (WORKHUB_MAX_UPLOAD_MB + 5) * 1024 * 1024
 
+# Files are shown inline from our own domain, so NEVER allow types a browser can
+# execute (html, htm, svg, xml, js, xhtml...). core/tests checks this.
 WORKHUB_ALLOWED_UPLOAD_EXTENSIONS = [
     "jpg", "jpeg", "png", "gif", "webp", "heic",
     "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "txt",

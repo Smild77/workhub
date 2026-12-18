@@ -141,6 +141,12 @@ class AttachmentTests(TestCase):
             services.save_attachments(self.parent, [bad], "maintenance", self.owner)
         self.assertEqual(Attachment.objects.count(), 1)
 
+    def test_no_executable_types_allowed(self):
+        from django.conf import settings
+
+        dangerous = {"html", "htm", "xhtml", "svg", "svgz", "xml", "js", "mjs", "swf", "exe", "bat", "cmd", "sh"}
+        self.assertFalse(dangerous & set(settings.WORKHUB_ALLOWED_UPLOAD_EXTENSIONS))
+
     @override_settings(WORKHUB_MAX_UPLOAD_MB=1)
     def test_oversize_rejected(self):
         big = SimpleUploadedFile("big.jpg", b"0" * (1024 * 1024 + 1), content_type="image/jpeg")
