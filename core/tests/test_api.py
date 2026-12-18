@@ -1,0 +1,271 @@
+import json
+import shutil
+import tempfile
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
+
+from core import services
+from core.models import ApiToken, Level, ModuleAccess, Notification, Profile
+
+User = get_user_model()
+TEMP_MEDIA = tempfile.mkdtemp()
+
+
+def make_user(username="alice", password="pw-123456-xyz", **extra):
+    return User.objects.create_user(username, password=password, **extra)
+
+
+def grant(user, module, level, group_name=None):
+    g, _ = Group.objects.get_or_create(name=group_name or f"{module}-{level}")
+    ModuleAccess.objects.update_or_create(group=g, module=module, defaults={"level": level})
+    user.groups.add(g)
+    return g
+
+
+class ApiTestCase(TestCase):
+    def setUp(self):
+        cache.clear()
+        # enforce_csrf_checks: behave like a real browser
+        self.client = Client(enforce_csrf_checks=True)
+
+    def csrf(self):
+        self.client.get("/api/auth/csrf")
+        return self.client.cookies["csrftoken"].value
+
+    def post(self, path, data=None, csrf=True, **extra):
+        headers = {"HTTP_X_CSRFTOKEN": self.csrf()} if csrf else {}
+        return self.client.post(path, json.dumps(data or {}), content_type="application/json", **headers, **extra)
+
+    def put(self, path, data=None):
+        return self.client.put(
+            path, json.dumps(data or {}), content_type="application/json", HTTP_X_CSRFTOKEN=self.csrf()
+        )
+
+    def login(self, username="alice", password="pw-123456-xyz"):
+        return self.post("/api/auth/login", {"username": username, "password": password})
+
+
+class AuthTests(ApiTestCase):
+    def test_everything_needs_login(self):
+        for path in ["/api/me", "/api/me/work", "/api/notifications", "/api/notifications/count", "/api/me/tokens"]:
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 401, path)
+            self.assertEqual(r.json()["code"], "not_authenticated")
+
+    def test_login_logout_flow(self):
+        make_user(first_name="Alice")
+        r = self.login()
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["display_name"], "Alice")
+        self.assertEqual(self.client.get("/api/me").status_code, 200)
+        self.assertEqual(self.post("/api/auth/logout").status_code, 200)
+        self.assertEqual(self.client.get("/api/me").status_code, 401)
+
+    def test_wrong_password(self):
+        make_user()
+        r = self.login(password="nope")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["code"], "invalid_credentials")
+
+    def test_login_requires_csrf(self):
+        make_user()
+        r = self.post("/api/auth/login", {"username": "alice", "password": "pw-123456-xyz"}, csrf=False)
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.json()["code"], "csrf_failed")
+
+    def test_unsafe_methods_need_csrf_header(self):
+        make_user()
+        self.login()
+        r = self.client.post("/api/notifications/read-all")  # no X-CSRFToken
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.json()["code"], "csrf_failed")
+
+    @override_settings(WORKHUB_LOGIN_MAX_FAILURES=3)
+    def test_lockout_after_failures(self):
+        make_user()
+        for _ in range(3):
+            self.assertEqual(self.login(password="bad").status_code, 400)
+        r = self.login()  # even the right password is refused while locked
+        self.assertEqual(r.status_code, 429)
+        self.assertEqual(r.json()["code"], "too_many_attempts")
+        self.assertIn("Retry-After", r)
+
+    def test_inactive_user_cannot_login(self):
+        make_user(is_active=False)
+        self.assertEqual(self.login().status_code, 400)
+
+    def test_deactivated_after_login_is_kicked_out(self):
+        u = make_user()
+        self.login()
+        u.is_active = False
+        u.save()
+        self.assertEqual(self.client.get("/api/me").status_code, 401)
+
+    def test_change_password(self):
+        make_user()
+        self.login()
+        r = self.post("/api/auth/password", {"old_password": "wrong", "new_password": "a-much-better-pass-9"})
+        self.assertEqual(r.json()["code"], "wrong_password")
+        r = self.post("/api/auth/password", {"old_password": "pw-123456-xyz", "new_password": "123"})
+        self.assertEqual(r.status_code, 400)
+        self.assertTrue(r.json()["errors"])
+        r = self.post("/api/auth/password", {"old_password": "pw-123456-xyz", "new_password": "a-much-better-pass-9"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.client.get("/api/me").status_code, 200)  # still logged in
+
+    def test_schema_error_shape(self):
+        r = self.post("/api/auth/login", {"username": "x"})  # password missing
+        self.assertEqual(r.status_code, 422)
+        body = r.json()
+        self.assertEqual(body["code"], "invalid_input")
+        self.assertEqual(body["errors"][0]["field"], "password")
+
+
+class TokenTests(ApiTestCase):
+    def test_token_lifecycle(self):
+        u = make_user()
+        self.login()
+        r = self.post("/api/me/tokens", {"name": "report script"})
+        self.assertEqual(r.status_code, 200)
+        raw = r.json()["token"]
+        self.assertTrue(raw.startswith("wh_"))
+        self.assertNotIn(raw, ApiToken.objects.get().token_hash)  # only the hash is stored
+
+        bearer = Client()  # no session
+        self.assertEqual(bearer.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {raw}").json()["id"], u.pk)
+        # token requests need no CSRF
+        self.assertEqual(bearer.post("/api/notifications/read-all", HTTP_AUTHORIZATION=f"Bearer {raw}").status_code, 200)
+
+        token_id = r.json()["id"]
+        self.client.delete(f"/api/me/tokens/{token_id}", HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual(bearer.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {raw}").status_code, 401)
+
+    def test_bad_token(self):
+        self.assertEqual(Client().get("/api/me", HTTP_AUTHORIZATION="Bearer wh_nope").status_code, 401)
+
+
+class MeTests(ApiTestCase):
+    def test_modules_follow_permissions(self):
+        u = make_user()
+        self.login()
+        keys = {m["key"] for m in self.client.get("/api/me").json()["modules"]}
+        self.assertNotIn("maintenance", keys)  # ready module without access is hidden
+        grant(u, "maintenance", Level.VIEW)
+        mods = {m["key"]: m for m in self.client.get("/api/me").json()["modules"]}
+        self.assertEqual(mods["maintenance"]["level"], Level.VIEW)
+        self.assertTrue(mods["maintenance"]["path"])
+
+    def test_language(self):
+        make_user()
+        self.login()
+        self.assertEqual(self.client.get("/api/me").json()["language"], "th")
+        self.assertEqual(self.put("/api/me/language", {"language": "en"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/me").json()["language"], "en")
+        r = self.put("/api/me/language", {"language": "fr"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["code"], "invalid_choice")
+
+    def test_my_work_lists_maintenance_sections(self):
+        u = make_user()
+        grant(u, "maintenance", Level.USE)
+        self.login()
+        sections = self.client.get("/api/me/work").json()
+        keys = {s["key"] for s in sections if s["module"] == "maintenance"}
+        self.assertIn("assigned_to_me", keys)
+        self.assertIn("to_verify", keys)
+
+
+class NotificationApiTests(ApiTestCase):
+    def test_list_count_read(self):
+        u = make_user()
+        other = make_user("bob")
+        services.notify([u], "hello", url="/x", code="test.hello", params={"n": 1})
+        services.notify([other], "not yours")
+        self.login()
+        self.assertEqual(self.client.get("/api/notifications/count").json(), {"unread": 1})
+        page = self.client.get("/api/notifications").json()
+        self.assertEqual(page["count"], 1)
+        item = page["items"][0]
+        self.assertEqual((item["code"], item["params"]), ("test.hello", {"n": 1}))
+        r = self.post(f"/api/notifications/{item['id']}/read")
+        self.assertEqual(r.json()["url"], "/x")
+        self.assertEqual(self.client.get("/api/notifications/count").json(), {"unread": 0})
+
+    def test_cannot_read_others(self):
+        make_user()
+        other = make_user("bob")
+        services.notify([other], "secret")
+        self.login()
+        r = self.post(f"/api/notifications/{Notification.objects.get().pk}/read")
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(r.json()["code"], "not_found")
+
+    def test_external_url_not_returned(self):
+        u = make_user()
+        services.notify([u], "x", url="https://evil.example.com/")
+        self.login()
+        r = self.post(f"/api/notifications/{Notification.objects.get().pk}/read")
+        self.assertEqual(r.json()["url"], "")
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class FileApiTests(ApiTestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        super().setUp()
+        self.owner = make_user()
+        grant(self.owner, "maintenance", Level.VIEW)
+        parent = Group.objects.create(name="parent")
+        f = SimpleUploadedFile("report.pdf", b"%PDF-1.4 x", content_type="application/pdf")
+        self.att = services.save_attachments(parent, [f], "maintenance", self.owner)[0]
+
+    def test_download_with_access(self):
+        self.login()
+        r = self.client.get(f"/api/files/{self.att.pk}")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(b"".join(r.streaming_content), b"%PDF-1.4 x")
+
+    def test_download_without_access(self):
+        make_user("bob")
+        self.login("bob")
+        r = self.client.get(f"/api/files/{self.att.pk}")
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.json()["code"], "forbidden")
+
+    @override_settings(WORKHUB_X_ACCEL=True)
+    def test_x_accel_hands_file_to_nginx(self):
+        self.login()
+        r = self.client.get(f"/api/files/{self.att.pk}")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r["X-Accel-Redirect"].startswith("/protected/attachments/maintenance/"))
+        self.assertEqual(r.content, b"")
+
+    def test_signature_only_for_owner(self):
+        self.login()
+        self.assertEqual(self.client.get("/api/me/signature").status_code, 404)
+        Profile.for_user(self.owner)  # exists, no image yet
+
+
+class NumberingTests(TestCase):
+    @override_settings(WORKHUB_DOC_YEAR="be")
+    def test_buddhist_year(self):
+        from django.utils import timezone
+
+        n = services.next_document_number("MR")
+        be_yy = (timezone.localdate().year + 543) % 100
+        self.assertTrue(n.startswith(f"MR-{be_yy:02d}"), n)
+
+    @override_settings(WORKHUB_DOC_YEAR="ce")
+    def test_common_year(self):
+        from django.utils import timezone
+
+        n = services.next_document_number("XX")
+        self.assertTrue(n.startswith(f"XX-{timezone.localdate().year % 100:02d}"), n)

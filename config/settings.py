@@ -6,6 +6,7 @@ from environment variables (see .env.example). Nothing secret lives in git.
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    "ninja",
     "core",
     "maintenance",
     "demo",
@@ -118,9 +120,21 @@ MEDIA_ROOT = Path(os.environ.get("WORKHUB_MEDIA_ROOT", BASE_DIR / "media"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "core:home"
-LOGOUT_REDIRECT_URL = "login"
+# The login page is part of the frontend (frontend/login.html).
+LOGIN_URL = "/login.html"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/login.html"
+
+# Shared cache (login attempt counters, dashboard numbers). A file cache works
+# across gunicorn workers in one container without extra services.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": os.environ.get("WORKHUB_CACHE_DIR", str(BASE_DIR / ".cache")),
+    }
+}
+if "test" in sys.argv:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 # --- WorkHub specific --------------------------------------------------------
 
@@ -138,6 +152,23 @@ WORKHUB_ALLOWED_UPLOAD_EXTENSIONS = [
 # Members of this group are treated as technicians in the maintenance module
 # (they see unassigned jobs and can accept them).
 WORKHUB_TECHNICIAN_GROUP = os.environ.get("WORKHUB_TECHNICIAN_GROUP", "ช่างซ่อมบำรุง")
+
+# Year in document numbers: "be" = พ.ศ. (MR-6912-0001), "ce" = ค.ศ. (MR-2612-0001).
+WORKHUB_DOC_YEAR = os.environ.get("WORKHUB_DOC_YEAR", "be").strip().lower()
+
+# Login rate limit: this many failures per username+IP within the window -> 429.
+WORKHUB_LOGIN_MAX_FAILURES = int(os.environ.get("WORKHUB_LOGIN_MAX_FAILURES", "5"))
+WORKHUB_LOGIN_LOCK_SECONDS = int(os.environ.get("WORKHUB_LOGIN_LOCK_SECONDS", "900"))
+
+# Behind nginx: file downloads are handed to nginx (X-Accel-Redirect) after the
+# permission check, so Django doesn't stream big files. Off in local mode.
+WORKHUB_X_ACCEL = env_bool("WORKHUB_X_ACCEL", False)
+WORKHUB_X_ACCEL_PREFIX = "/protected/"
+
+# Local mode (no nginx): Django serves frontend/ itself, including the
+# <!--# include virtual="..." --> partials. Off when nginx does it.
+WORKHUB_SERVE_FRONTEND = env_bool("WORKHUB_SERVE_FRONTEND", True)
+FRONTEND_DIR = BASE_DIR / "frontend"
 
 # Name shown in the header, e.g. the friend's company name.
 WORKHUB_SITE_NAME = os.environ.get("WORKHUB_SITE_NAME", "WorkHub")

@@ -20,9 +20,21 @@ from .models import Attachment, AuditLog, DocumentCounter, Notification
 # --- Notifications -------------------------------------------------------------
 
 
-def notify(recipients: Iterable, message: str, url: str = "", module: str = "", actor=None) -> int:
+def notify(
+    recipients: Iterable,
+    message: str,
+    url: str = "",
+    module: str = "",
+    actor=None,
+    code: str = "",
+    params: dict | None = None,
+) -> int:
     """Create one notification per recipient. The actor never notifies themself.
-    `recipients` may contain users or user IDs; duplicates are ignored."""
+    `recipients` may contain users or user IDs; duplicates are ignored.
+
+    `code` + `params` let the frontend render the text in the reader's language
+    (key "notifications.<code>"); `message` is the fallback shown when the key
+    is missing."""
     actor_id = getattr(actor, "pk", None)
     ids = set()
     for r in recipients:
@@ -34,7 +46,16 @@ def notify(recipients: Iterable, message: str, url: str = "", module: str = "", 
     now = timezone.now()
     Notification.objects.bulk_create(
         [
-            Notification(recipient_id=rid, actor=actor, module=module, message=message[:255], url=url, created_at=now)
+            Notification(
+                recipient_id=rid,
+                actor=actor,
+                module=module,
+                code=code,
+                params=params or {},
+                message=message[:255],
+                url=url,
+                created_at=now,
+            )
             for rid in ids
         ]
     )
@@ -78,11 +99,17 @@ def audit(actor, module: str, action: str, message: str, obj=None, request=None)
 # --- Document numbers ----------------------------------------------------------
 
 
+def document_year(when) -> int:
+    """Year used in document numbers: Buddhist Era (default) or Common Era,
+    from settings.WORKHUB_DOC_YEAR ("be" / "ce")."""
+    return when.year + 543 if settings.WORKHUB_DOC_YEAR == "be" else when.year
+
+
 def next_document_number(prefix: str, when=None, digits: int = 4) -> str:
-    """Return e.g. MR-2612-0007. The counter restarts every month per prefix.
-    Safe under concurrent requests (row lock on Postgres)."""
+    """Return e.g. MR-6912-0007 (พ.ศ. 2569, Dec). The counter restarts every
+    month per prefix. Safe under concurrent requests (row lock on Postgres)."""
     when = timezone.localtime(when or timezone.now())
-    period = when.strftime("%y%m")
+    period = f"{document_year(when) % 100:02d}{when.month:02d}"
     key = f"{prefix}-{period}"
     with transaction.atomic():
         counter, _ = DocumentCounter.objects.select_for_update().get_or_create(key=key)

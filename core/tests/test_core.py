@@ -65,7 +65,7 @@ class PermissionTests(TestCase):
     def test_login_required(self):
         r = self.client.get(reverse("core:home"))
         self.assertEqual(r.status_code, 302)
-        self.assertIn(reverse("login"), r["Location"])
+        self.assertIn("/login.html", r["Location"])
 
 
 class NotificationTests(TestCase):

@@ -23,16 +23,22 @@ from django.urls import NoReverseMatch, reverse
 
 @dataclass
 class WorkSection:
-    """One box on the "งานของฉัน" page."""
+    """One box on the "งานของฉัน" page.
+
+    `key` names the box for the frontend (i18n key "<module>.work.<key>").
+    `title`/`template`/`help_text` are only used by the old server-rendered
+    page under /classic/ and will go away with it.
+    """
 
     title: str
     items: Iterable
-    template: str
+    template: str = ""
     count: int = 0
     empty_text: str = "ไม่มีงานค้าง"
     more_url: str | None = None
-    tone: str = "default"  # default | attention | danger
+    tone: str = "default"  # default | attention | danger | info
     help_text: str = ""
+    key: str = ""
 
 
 @dataclass
@@ -44,6 +50,11 @@ class ModuleSpec:
     url_name: str | None = None  # None = not built yet ("เร็วๆ นี้")
     order: int = 100
     my_work: Callable | None = field(default=None, repr=False)
+    # Turns one item of a WorkSection into a JSON-safe dict for /api/me/work.
+    work_item: Callable | None = field(default=None, repr=False)
+    # Where the module lives in the new frontend, e.g. "/maintenance/". None =
+    # not migrated yet (the menu then links to the old page under /classic/).
+    frontend_path: str | None = None
 
     @property
     def is_ready(self) -> bool:

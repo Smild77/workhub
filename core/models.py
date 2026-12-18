@@ -1,4 +1,6 @@
+import hashlib
 import os
+import secrets
 import uuid
 
 from django.conf import settings
@@ -61,6 +63,10 @@ class Notification(models.Model):
         verbose_name="ผู้กระทำ",
     )
     module = models.CharField("หมวด", max_length=40, blank=True)
+    # `code` + `params` let the frontend show the message in the reader's language
+    # (key "notifications.<code>" in th.json/en.json). `message` is the fallback text.
+    code = models.CharField("รหัสข้อความ", max_length=80, blank=True)
+    params = models.JSONField("ค่าในข้อความ", default=dict, blank=True)
     message = models.CharField("ข้อความ", max_length=255)
     url = models.CharField("ลิงก์", max_length=255, blank=True)
     is_read = models.BooleanField("อ่านแล้ว", default=False, db_index=True)
@@ -167,3 +173,72 @@ class DocumentCounter(models.Model):
 
     def __str__(self):
         return f"{self.key}: {self.last_value}"
+
+
+def signature_upload_to(instance, filename):
+    _, ext = os.path.splitext(filename)
+    return f"signatures/{instance.user_id}/{uuid.uuid4().hex}{ext.lower()}"
+
+
+class Profile(models.Model):
+    """Per-user settings that Django's User doesn't have."""
+
+    class Language(models.TextChoices):
+        TH = "th", "ไทย"
+        EN = "en", "English"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    language = models.CharField("ภาษา", max_length=5, choices=Language.choices, default=Language.TH)
+    # Only the owner and staff can fetch this file (see core.api). It appears on
+    # printed documents that the person approved.
+    signature = models.ImageField("ลายเซ็น", upload_to=signature_upload_to, blank=True)
+
+    class Meta:
+        verbose_name = "โปรไฟล์"
+        verbose_name_plural = "โปรไฟล์"
+
+    def __str__(self):
+        return f"{self.user} profile"
+
+    @classmethod
+    def for_user(cls, user) -> "Profile":
+        profile, _ = cls.objects.get_or_create(user=user)
+        return profile
+
+
+class ApiToken(models.Model):
+    """Bearer token for scripts / other systems. Only the hash is stored."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="api_tokens")
+    name = models.CharField("ชื่อ", max_length=80, help_text="ใช้ทำอะไร เช่น สคริปต์ดึงรายงาน")
+    prefix = models.CharField(max_length=8, editable=False, help_text="8 ตัวแรก ไว้ดูว่าเป็น token ไหน")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    revoked = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "API token"
+        verbose_name_plural = "API tokens"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} · {self.name} ({self.prefix}…)"
+
+    @staticmethod
+    def hash(raw: str) -> str:
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    @classmethod
+    def issue(cls, user, name: str, expires_at=None) -> tuple["ApiToken", str]:
+        """Create a token. Returns (token, raw_value); the raw value is shown once."""
+        raw = "wh_" + secrets.token_urlsafe(32)
+        token = cls.objects.create(
+            user=user, name=name, prefix=raw[3:11], token_hash=cls.hash(raw), expires_at=expires_at
+        )
+        return token, raw
+
+    @property
+    def is_valid(self) -> bool:
+        return not self.revoked and (self.expires_at is None or self.expires_at > timezone.now())

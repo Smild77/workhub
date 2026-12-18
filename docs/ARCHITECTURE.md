@@ -1,0 +1,117 @@
+# WorkHub — กติกาโครงสร้าง (อ่านก่อนเขียนโค้ดทุกครั้ง)
+
+เอกสารนี้คือ "สัญญา" ของโปรเจกต์ ทุกคน (และทุก AI) ที่เขียนโค้ดต้องทำตาม ถ้าจำเป็นต้องผิดกติกา ให้แก้เอกสารนี้ก่อนพร้อมเหตุผล
+
+## 1. ภาพรวม
+
+```
+เบราว์เซอร์ ──► nginx ──┬── /            frontend/*.html  (ส่งไฟล์ตรง + SSI แปะ partials)
+                       ├── /assets/*    frontend/assets/* (cache ยาว)
+                       ├── /api/*       Django + django-ninja (JSON เท่านั้น)
+                       ├── /admin/*     Django admin (ตั้งค่าระบบ)
+                       ├── /print/*     Django (หน้า HTML สำหรับปริ้นเอกสาร)
+                       ├── /classic/*   หน้า Django แบบเก่า (ชั่วคราว จนกว่าจะย้ายมา frontend ครบ)
+                       └── /protected/* ไฟล์แนบ (internal เท่านั้น, Django สั่งผ่าน X-Accel-Redirect)
+```
+
+โหมด local (ไม่มี nginx): Django ส่ง `frontend/` เองผ่าน `core.frontend` และจำลอง SSI แบบเดียวกัน
+
+## 2. แอปและทิศทางการ import
+
+| แอป | หน้าที่ | import ได้ |
+|---|---|---|
+| `config` | settings, urls, รวม API | ทุกแอป |
+| `core` | สิทธิ์, login, แจ้งเตือน, ไฟล์, audit, เลขเอกสาร, งานตามเวลา | **ห้าม import แอปหมวดใดๆ** |
+| `maintenance` | แจ้งซ่อม | core |
+| `reviews` | รีวิว/อนุมัติ (ระบบกลาง) | core |
+| `documents` | ฟอร์มเอกสาร | core, reviews |
+| `demo` | `seed_demo` เท่านั้น ไม่มี model | ทุกแอป |
+
+- หมวดคุยกลับหาหมวดที่ import ตัวเองผ่าน **Django signal** เท่านั้น (เช่น `reviews.signals.review_finished`)
+- หมวดลงทะเบียนตัวเองกับ `core.registry` ใน `AppConfig.ready()` (key ห้ามเปลี่ยนหลังใช้งานจริง: `maintenance`, `review`, `documents`)
+
+## 3. ไฟล์ในแต่ละหมวด
+
+| ไฟล์ | ใส่อะไร | ห้ามใส่ |
+|---|---|---|
+| `models.py` | ข้อมูล + property ง่ายๆ | ตรรกะ flow, การแจ้งเตือน |
+| `services.py` | **การเขียนข้อมูลทั้งหมด** + กฎ flow + สิทธิ์ระดับรายการ (`can()`, `available_actions()`) + แจ้งเตือน + audit | การอ่าน HTTP request |
+| `selectors.py` | **การอ่านข้อมูล**: list, filter, KPI (ใช้ `core.cache`) | การเขียนข้อมูล |
+| `schemas.py` | ninja Schema เข้า/ออก | ตรรกะ |
+| `api.py` | Router: รับ → เรียก services/selectors → ส่ง schema | ตรรกะ, query ซับซ้อน |
+| `work.py` | กล่องในหน้า "งานของฉัน" (`/api/me/work`) | |
+| `jobs.py` | งานตามเวลา (ลงทะเบียนกับ `core.jobs`) | |
+| `demo.py` | `seed(users, groups)` และ `reset()` สำหรับ `seed_demo` | |
+| `tests/` | `test_services.py`, `test_api.py`, ... | |
+
+## 4. กติกา API
+
+**ทุก endpoint ต้อง login** (ตั้งไว้ที่ `NinjaAPI(auth=...)` ใน `config/api.py`) ยกเว้นที่ประกาศ `auth=None` ซึ่งมีแค่ `/api/auth/login`, `/api/auth/csrf`, `/api/health/live`
+
+- **การยืนยันตัวตน:** session cookie (หน้าเว็บ, ต้องแนบ `X-CSRFToken` ทุก POST/PUT/PATCH/DELETE) หรือ `Authorization: Bearer <token>` (ระบบอื่น, ออก token จากหน้าโปรไฟล์/admin)
+- **สิทธิ์ระดับหมวด:** ทุก endpoint ของหมวดใช้ `@require_level(MODULE, Level.X)` จาก `core.permissions`
+- **สิทธิ์ระดับรายการ:** อยู่ใน `services.can()` เท่านั้น และทุก object ที่ส่งออกต้องมี `actions: list[str]` = สิ่งที่ผู้ใช้คนนี้ทำได้ตอนนี้ หน้าเว็บแสดงปุ่มตาม `actions` ห้ามคิดสิทธิ์เองฝั่ง JS
+- **URL:** คำนามพหูพจน์ ตัวเล็ก ขีดกลาง `/api/maintenance/tickets`, `/api/maintenance/tickets/{number}`, การกระทำ = `POST .../{number}/actions/{action}`
+- **รายการแบบแบ่งหน้า:** `{"items": [...], "count": 123, "page": 1, "pages": 5}` ใช้ `core.api_utils.paginate()` (ค่าเริ่ม 25, สูงสุด 100)
+- **ค่าสถานะ/ชนิด:** ส่งเป็น **รหัส** (`"in_progress"`) ไม่ส่งข้อความไทย/อังกฤษ หน้าเว็บแปลเอง
+- **วันเวลา:** ISO 8601 มี timezone (`2026-12-18T10:30:00+07:00`), วันที่ล้วน `YYYY-MM-DD`
+- **Error:** รูปแบบเดียวทั้งระบบ (ทำโดย handler ใน `config/api.py`)
+  ```json
+  {"code": "validation", "message": "fallback text (English)",
+   "errors": [{"field": "note", "code": "required", "message": "..."}]}
+  ```
+  | HTTP | code |
+  |---|---|
+  | 400 | `validation` (+ `errors`) หรือรหัสเฉพาะจาก service |
+  | 401 | `not_authenticated` |
+  | 403 | `forbidden`, `csrf_failed` |
+  | 404 | `not_found` |
+  | 409 | `conflict` (สถานะเปลี่ยนไปแล้ว ฯลฯ) |
+  | 422 | `invalid_input` (+ `errors`, schema ไม่ผ่าน) |
+  | 429 | `too_many_attempts` |
+- **service แจ้ง error ด้วย** `django.core.exceptions.ValidationError(message, code="snake_case", params={"field": "note"})` หรือ `core.errors.Conflict(code)` / `PermissionDenied` ข้อความ (message) เป็นภาษาอังกฤษ ใช้เป็น fallback เท่านั้น
+- ห้ามส่ง stack trace / ข้อความ exception ดิบออกไป
+
+## 5. กติกาหน้าเว็บ (frontend/)
+
+- HTML ธรรมดา + **Alpine.js** (อยู่ใน `assets/vendor/`) ไม่มีขั้นตอน build ห้ามดึงอะไรจาก CDN
+- ทุกหน้าเริ่มด้วย
+  ```html
+  <!--# include virtual="/partials/head.html" -->
+  ...
+  <!--# include virtual="/partials/header.html" -->
+  ```
+- สคริปต์ของหน้าอยู่ที่ `assets/js/pages/<หมวด>/<หน้า>.js` ประกาศ `function <ชื่อ>Page() { return {...} }` แล้วใช้ `<main x-data="<ชื่อ>Page()">`
+- เรียก API ผ่าน `api.get/post/put/patch/delete/upload` ใน `assets/js/api.js` เท่านั้น (จัดการ CSRF, 401 → ไปหน้า login, timeout, แปลง error)
+- **ข้อความทุกตัวผ่านการแปล:** ใน HTML ใช้ `data-i18n="key"` หรือ `x-text="$t('key')"` ห้ามเขียนข้อความไทย/อังกฤษตรงๆ (ยกเว้นในหน้าคู่มือที่แยกบล็อก `data-lang="th"` / `data-lang="en"`)
+- ไฟล์คำแปล `assets/locales/th.json`, `en.json` ใช้ key แบบจุด: `common.save`, `maintenance.status.in_progress`, `errors.note_required` **สองไฟล์ต้องมี key ครบเท่ากัน** (มีเทสต์เช็ก)
+- วันที่แสดงผ่าน `fmt.date()`, `fmt.datetime()`, `fmt.ago()` (ไทย = พ.ศ., อังกฤษ = ค.ศ.)
+- **ห้ามใช้ `x-html` / `innerHTML` กับข้อมูลจาก server** ใช้ `x-text` เท่านั้น
+- ใช้คลาสจาก `assets/css/app.css` ที่มีอยู่ (`card`, `btn`, `badge`, `trow`, `kpi`, `tabs`, `field` ...) ก่อนเพิ่มใหม่
+- ออกแบบมือถือก่อน ตรวจที่กว้าง 390px และ 1366px
+- ลิงก์หน้ารายละเอียดใช้ query string: `/maintenance/ticket.html?no=MR-6912-0001`
+
+## 6. ภาษา
+
+- ภาษาเริ่มต้น `th` เก็บที่ `Profile.language` (ตามผู้ใช้ทุกเครื่อง) ปุ่ม `TH | EN` อยู่ใน header
+- ข้อมูลที่ผู้ใช้พิมพ์เองไม่แปล
+- ข้อความฝั่ง Django (admin, หน้าปริ้น) ใช้ gettext + `locale/th/` และ commit ไฟล์ `.mo` ไว้ด้วย
+
+## 7. เลขที่เอกสาร
+
+- ออกผ่าน `core.services.next_document_number(key)` เท่านั้น
+- รูปแบบตั้งต่อหมวด เช่น `MR-{yy}{mm}-{seq:4}` ปีเป็น พ.ศ. หรือ ค.ศ. ตาม `WORKHUB_DOC_YEAR` (`be` ค่าเริ่มต้น / `ce`) ล็อกเมื่อมีเอกสารใบแรก
+
+## 8. ความปลอดภัย
+
+- ห้ามมีรหัสผ่าน/คีย์/IP เซิร์ฟเวอร์ในโค้ด ทุกอย่างมาจาก `.env`
+- ห้าม commit ข้อมูลจริง ไฟล์ฐานข้อมูล backup, `.exe`, `__pycache__`
+- ไฟล์แนบเปิดผ่าน `/api/files/{id}` ที่เช็กสิทธิ์เสมอ
+- login ผิดเกินกำหนด → 429 ชั่วคราว
+- ใช้ HTTPS แม้อยู่ในวงแลน
+
+## 9. เทสต์และการส่งงาน
+
+- ทุก endpoint ใหม่ต้องมีเทสต์อย่างน้อย: ไม่ login → 401, ไม่มีสิทธิ์ → 403, ใช้งานปกติ → 200
+- `DJANGO_DEBUG=1 python manage.py test` ต้องผ่านทั้งหมดก่อน commit
+- commit ทีละเรื่อง ข้อความ commit ภาษาอังกฤษบอกว่าทำอะไร

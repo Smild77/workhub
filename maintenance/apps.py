@@ -9,7 +9,7 @@ class MaintenanceConfig(AppConfig):
     def ready(self):
         from core import registry
 
-        from .work import my_work
+        from .work import my_work, work_item
 
         registry.register(
             registry.ModuleSpec(
@@ -20,5 +20,6 @@ class MaintenanceConfig(AppConfig):
                 url_name="maintenance:dashboard",
                 order=10,
                 my_work=my_work,
+                work_item=work_item,
             )
         )

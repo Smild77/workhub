@@ -49,9 +49,10 @@ def has_level(user, module: str, level: int) -> bool:
     return get_level(user, module) >= level
 
 
-def require_level(user, module: str, level: int) -> None:
+def check_level(user, module: str, level: int) -> None:
+    """Raise PermissionDenied unless `user` has at least `level` in `module`."""
     if not has_level(user, module, level):
-        raise PermissionDenied("ไม่มีสิทธิ์ใช้งานส่วนนี้")
+        raise PermissionDenied("forbidden")
 
 
 def module_required(module: str, level: int = Level.VIEW):
@@ -61,9 +62,32 @@ def module_required(module: str, level: int = Level.VIEW):
         @login_required
         @wraps(view)
         def wrapper(request, *args, **kwargs):
-            require_level(request.user, module, level)
+            check_level(request.user, module, level)
             request.module_level = get_level(request.user, module)
             return view(request, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def require_level(module: str, level: int = Level.VIEW):
+    """Decorator for django-ninja operations (login is already enforced by the API).
+
+        @router.get("/tickets")
+        @require_level("maintenance", Level.VIEW)
+        def list_tickets(request): ...
+
+    Raises PermissionDenied (-> 403 {"code": "forbidden"}) and sets
+    request.module_level for the operation to use.
+    """
+
+    def decorator(func):
+        @wraps(func)
+        def wrapper(request, *args, **kwargs):
+            check_level(request.user, module, level)
+            request.module_level = get_level(request.user, module)
+            return func(request, *args, **kwargs)
 
         return wrapper
 
