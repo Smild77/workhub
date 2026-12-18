@@ -6,3 +6,7 @@ gunicorn==27.0.1
 qrcode==8.3.1
 django-ninja==1.8.0
 Pillow==13.0.0            # ImageField (signatures), image checks
+docxtpl==0.20.2           # Word templates (documents module); brings python-docx, jinja2, lxml
+python-docx==1.2.0
+openpyxl==3.1.5           # Excel templates
+defusedxml==0.7.1         # openpyxl uses it to refuse malicious XML in uploaded files

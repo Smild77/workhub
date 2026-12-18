@@ -799,7 +799,7 @@ class IntegrationWithCoreTests(ApiCase):
         self.login(self.boss)
         mods = {m["key"]: m for m in self.client.get("/api/me").json()["modules"]}
         self.assertEqual(mods["maintenance"]["path"], "/maintenance/")
-        self.assertIsNone(mods["documents"]["path"])
+        self.assertNotIn("documents", mods)  # a ready module is hidden from people without access
 
     def test_old_qr_redirect(self):
         r = Client().get("/maintenance/new/?machine=CNC-01")

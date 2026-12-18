@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "core",
     "maintenance",
     "reviews",
+    "documents",
     "demo",
 ]
 
