@@ -179,6 +179,11 @@ LABELS = {
     "FN-01": {"pay_method": "วิธีจ่ายเงิน", "receipt_attached": "แนบใบเสร็จรับเงิน", "total": "รวมเงิน"},
     "PO-01": {"need_by": "ต้องการภายใน"},
 }
+# Table columns take the label of their row fields (item_1, item_2, ...).
+for _n in range(1, 6):
+    LABELS["FN-01"].update({f"item_{_n}": "รายการ", f"amount_{_n}": "จำนวนเงิน (บาท)"})
+for _n in range(1, 9):
+    LABELS["PO-01"].update({f"item_{_n}": "รายการ", f"qty_{_n}": "จำนวน", f"price_{_n}": "ราคา/หน่วย"})
 
 
 def _upload(name: str, data: bytes):
