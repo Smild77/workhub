@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "core",
     "maintenance",
+    "demo",
 ]
 
 MIDDLEWARE = [

@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#0f172a">
   <title>{% block title %}{{ workhub_name }}{% endblock %}{% if unread_notifications %} ({{ unread_notifications }}){% endif %} · {{ workhub_name }}</title>
   <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>

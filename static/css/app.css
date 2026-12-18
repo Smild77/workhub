@@ -25,7 +25,7 @@
   --violet-soft: #ede9fe;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --font: "Noto Sans Thai", "Sarabun", "IBM Plex Sans Thai", "Leelawadee UI", "Tahoma", system-ui, -apple-system,
+  --font: "Sarabun", "Noto Sans Thai", "IBM Plex Sans Thai", "Leelawadee UI", "Tahoma", system-ui, -apple-system,
     "Segoe UI", sans-serif;
 }
 
