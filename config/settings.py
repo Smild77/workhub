@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "ninja",
     "core",
     "maintenance",
+    "reviews",
     "demo",
 ]
 
@@ -178,6 +179,10 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 
 # Scheduled jobs (core/jobs.py): read notifications older than this are deleted.
 WORKHUB_NOTIFICATION_RETENTION_DAYS = int(os.environ.get("WORKHUB_NOTIFICATION_RETENTION_DAYS", "180"))
+
+# Review module: remind reviewers who have held a request for this many days
+# (and then again every 24 hours).
+WORKHUB_REVIEW_REMIND_DAYS = int(os.environ.get("WORKHUB_REVIEW_REMIND_DAYS", "2"))
 
 # Where backup.sh puts db-*.sql.gz; the health page checks the newest file's age.
 WORKHUB_BACKUP_DIR = Path(os.environ.get("WORKHUB_BACKUP_DIR", BASE_DIR / "backups"))
