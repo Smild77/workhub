@@ -1,6 +1,6 @@
 """
-python manage.py seed_demo            # add demo groups, users, machines, tickets
-python manage.py seed_demo --reset    # wipe tickets/machines/notifications first
+python manage.py seed_demo            # add demo groups, users, machines, tickets, review requests
+python manage.py seed_demo --reset    # wipe tickets/machines/review requests/notifications first
 
 For trying the system only. Every demo user gets the same password, printed at
 the end. Do not run this on the real server.
@@ -17,6 +17,8 @@ from django.utils import timezone
 from core.models import AuditLog, DocumentCounter, Level, ModuleAccess, Notification
 from maintenance import services
 from maintenance.models import MODULE, Machine, Ticket, TicketEvent
+from reviews import demo as reviews_demo
+from reviews.models import ReviewRequest
 
 PASSWORD = "demo1234"
 
@@ -28,6 +30,9 @@ GROUPS = {
     "จอแสดงผล": Level.VIEW,
 }
 
+# Groups that only exist for the review module (no maintenance access).
+REVIEW_ONLY_GROUPS = ["ฝ่ายบัญชี"]
+
 USERS = [
     # username, first, last, group, staff
     ("somchai", "สมชาย", "ใจดี", "ฝ่ายผลิต", False),
@@ -36,6 +41,8 @@ USERS = [
     ("anan", "อนันต์", "มือดี", "ช่างซ่อมบำรุง", False),
     ("prasert", "ประเสริฐ", "หัวหน้าช่าง", "หัวหน้าซ่อมบำรุง", True),
     ("wipa", "วิภา", "ผู้จัดการ", "ผู้บริหาร", False),
+    ("nok", "นก", "บัญชีดี", "ฝ่ายบัญชี", False),
+    ("kanya", "กัญญา", "ตัวเลขแม่น", "ฝ่ายบัญชี", False),
     ("tv", "จอ", "ห้องช่าง", "จอแสดงผล", False),
 ]
 
@@ -95,10 +102,10 @@ REPORTS = {
 
 
 class Command(BaseCommand):
-    help = "Create demo data for trying WorkHub (groups, users, machines, repair tickets)."
+    help = "Create demo data for trying WorkHub (groups, users, machines, repair tickets, review requests)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--reset", action="store_true", help="delete tickets, machines and notifications first")
+        parser.add_argument("--reset", action="store_true", help="delete tickets, machines, review requests and notifications first")
 
     @transaction.atomic
     def handle(self, *args, reset=False, **options):
@@ -109,11 +116,14 @@ class Command(BaseCommand):
                 t.attachments.all().delete()
             Ticket.objects.all().delete()
             Machine.objects.all().delete()
+            reviews_demo.reset()
             Notification.objects.all().delete()
             AuditLog.objects.all().delete()
             DocumentCounter.objects.filter(key__startswith="MR-").delete()
-        elif Ticket.objects.exists():
-            self.stdout.write(self.style.WARNING("มีใบแจ้งซ่อมอยู่แล้ว ไม่สร้างซ้ำ (ใช้ --reset ถ้าต้องการล้างแล้วสร้างใหม่)"))
+        seed_tickets = reset or not Ticket.objects.exists()
+        seed_reviews = reset or not ReviewRequest.objects.exists()
+        if not (seed_tickets or seed_reviews):
+            self.stdout.write(self.style.WARNING("มีข้อมูลตัวอย่างอยู่แล้ว ไม่สร้างซ้ำ (ใช้ --reset ถ้าต้องการล้างแล้วสร้างใหม่)"))
             return
 
         groups = {}
@@ -121,6 +131,8 @@ class Command(BaseCommand):
             g, _ = Group.objects.get_or_create(name=name)
             ModuleAccess.objects.update_or_create(group=g, module=MODULE, defaults={"level": level})
             groups[name] = g
+        for name in REVIEW_ONLY_GROUPS:
+            groups[name], _ = Group.objects.get_or_create(name=name)
 
         if not User.objects.filter(username="admin").exists():
             User.objects.create_superuser("admin", "", PASSWORD, first_name="ผู้ดูแลระบบ")
@@ -139,58 +151,62 @@ class Command(BaseCommand):
             from django.contrib.auth.models import Permission
 
             perms = Permission.objects.filter(
-                content_type__app_label__in=["auth", "core", "maintenance"],
+                content_type__app_label__in=["auth", "core", "maintenance", "reviews"],
                 codename__regex=r"^(view|add|change)_",
             )
             users["prasert"].user_permissions.add(*perms)
 
-        machines = {}
-        for code, name, location in MACHINES:
-            m, _ = Machine.objects.get_or_create(code=code, defaults={"name": name, "location": location})
-            machines[code] = m
+        if seed_tickets:
+            machines = {}
+            for code, name, location in MACHINES:
+                m, _ = Machine.objects.get_or_create(code=code, defaults={"name": name, "location": location})
+                machines[code] = m
 
-        now = timezone.now()
-        for days_ago, mcode, location, title, desc, prio, reporter, assignee, path, due_in in TICKETS:
-            started = timezone.now()
-            created_at = now - timedelta(days=days_ago, hours=2 + (len(title) % 5))
-            data = {
-                "title": title,
-                "description": desc,
-                "machine": machines.get(mcode) if mcode else None,
-                "location": location,
-                "priority": prio,
-                "due_date": (timezone.localdate(created_at) + timedelta(days=due_in)) if due_in is not None else None,
-            }
-            reporter_u = users[reporter]
-            t = services.create_ticket(reporter_u, data)
-            tech = users[assignee] if assignee else None
-            for step in PATHS[path]:
-                actor = reporter_u if step in ("verify", "reject", "cancel") else tech
-                if step == "complete":
-                    report = REPORTS.get(mcode, REPORTS[None])
-                    services.complete(t, actor, report)
-                else:
-                    services.perform(t, actor, step, note=NOTES.get(step, ""))
-            if path == "rejected":
-                services.add_comment(t, users["wichai"], "รับทราบครับ จะเข้าไปดูเพิ่มพรุ่งนี้เช้า")
+            now = timezone.now()
+            for days_ago, mcode, location, title, desc, prio, reporter, assignee, path, due_in in TICKETS:
+                started = timezone.now()
+                created_at = now - timedelta(days=days_ago, hours=2 + (len(title) % 5))
+                data = {
+                    "title": title,
+                    "description": desc,
+                    "machine": machines.get(mcode) if mcode else None,
+                    "location": location,
+                    "priority": prio,
+                    "due_date": (timezone.localdate(created_at) + timedelta(days=due_in)) if due_in is not None else None,
+                }
+                reporter_u = users[reporter]
+                t = services.create_ticket(reporter_u, data)
+                tech = users[assignee] if assignee else None
+                for step in PATHS[path]:
+                    actor = reporter_u if step in ("verify", "reject", "cancel") else tech
+                    if step == "complete":
+                        report = REPORTS.get(mcode, REPORTS[None])
+                        services.complete(t, actor, report)
+                    else:
+                        services.perform(t, actor, step, note=NOTES.get(step, ""))
+                if path == "rejected":
+                    services.add_comment(t, users["wichai"], "รับทราบครับ จะเข้าไปดูเพิ่มพรุ่งนี้เช้า")
 
-            # Spread the timeline back in time so the demo looks lived-in.
-            t.refresh_from_db()
-            events = list(t.events.order_by("id"))
-            span = timedelta(days=max(days_ago, 0)) * 0.8 or timedelta(hours=1)
-            step_gap = span / max(len(events), 1)
-            for i, e in enumerate(events):
-                TicketEvent.objects.filter(pk=e.pk).update(created_at=created_at + step_gap * i)
-            moments = {
-                "accepted_at": created_at + step_gap * 1 if t.accepted_at else None,
-                "started_at": created_at + step_gap * 2 if t.started_at else None,
-                "done_at": created_at + step_gap * 3 if t.done_at else None,
-                "closed_at": created_at + step_gap * max(len(events) - 1, 1) if t.closed_at else None,
-            }
-            Ticket.objects.filter(pk=t.pk).update(created_at=created_at, **moments)
-            Notification.objects.filter(created_at__gte=started).update(
-                created_at=created_at + step_gap, is_read=days_ago >= 2
-            )
+                # Spread the timeline back in time so the demo looks lived-in.
+                t.refresh_from_db()
+                events = list(t.events.order_by("id"))
+                span = timedelta(days=max(days_ago, 0)) * 0.8 or timedelta(hours=1)
+                step_gap = span / max(len(events), 1)
+                for i, e in enumerate(events):
+                    TicketEvent.objects.filter(pk=e.pk).update(created_at=created_at + step_gap * i)
+                moments = {
+                    "accepted_at": created_at + step_gap * 1 if t.accepted_at else None,
+                    "started_at": created_at + step_gap * 2 if t.started_at else None,
+                    "done_at": created_at + step_gap * 3 if t.done_at else None,
+                    "closed_at": created_at + step_gap * max(len(events) - 1, 1) if t.closed_at else None,
+                }
+                Ticket.objects.filter(pk=t.pk).update(created_at=created_at, **moments)
+                Notification.objects.filter(created_at__gte=started).update(
+                    created_at=created_at + step_gap, is_read=days_ago >= 2
+                )
+
+        if seed_reviews:
+            reviews_demo.seed(users, groups)
 
         self.stdout.write(self.style.SUCCESS("สร้างข้อมูลตัวอย่างแล้ว"))
         self.stdout.write(f"ทุกบัญชีใช้รหัสผ่าน: {PASSWORD}  (เปลี่ยนก่อนใช้งานจริง!)")
