@@ -27,6 +27,16 @@
           <dd><template x-if="me && me.groups.length"><span x-text="me.groups.join(', ')"></span></template><template x-if="me && !me.groups.length"><span>-</span></template></dd>
         </dl>
         <hr>
+        <form @submit.prevent="saveDepartment()" novalidate>
+          <div class="field" :class="{'has-error': dept.error}">
+            <label for="pf_dept" data-i18n="profile.department">Department</label>
+            <input type="text" id="pf_dept" x-model="dept.value" maxlength="100" :placeholder="$t('profile.department_ph')">
+            <p class="help" data-i18n="profile.department_help">Printed on the forms you fill in. You can change it on each form.</p>
+            <p class="error" x-show="dept.error" x-cloak x-text="dept.error"></p>
+          </div>
+          <button class="btn secondary small" type="submit" :disabled="dept.busy" x-text="dept.busy ? $t('common.saving') : $t('profile.department_save')">Save department</button>
+        </form>
+        <hr>
         <div class="field" style="margin:0">
           <label for="pf_lang" data-i18n="profile.language">Language</label>
           <select id="pf_lang" :value="$store.i18n.lang" @change="i18n.setLanguage($event.target.value)">

@@ -124,8 +124,73 @@
   <p class="muted">เห็นเรื่องที่คุณไม่ได้เกี่ยวข้องไม่ได้ ถ้าเปิดลิงก์ของคนอื่นจะขึ้นว่า "ไม่พบเรื่องนี้"</p>
 </section>
 
+<section class="card help-section" id="documents">
+  <h2>7. ฟอร์มเอกสาร (กรอกในเว็บ ได้ไฟล์ Word/Excel)</h2>
+  <p>ใช้กรอกฟอร์มของบริษัท เช่น ใบขอเบิกเงิน ใบขออนุมัติซื้อ ในเว็บ แล้วได้ไฟล์หน้าตาเหมือนฟอร์มกระดาษเดิม เอกสารทุกใบมีเลขที่ <b>เก็บเรียงตามวัน</b> และส่งเข้าระบบรีวิวเพื่อให้หลายคนอนุมัติได้</p>
+  <h3>กรอกและส่ง</h3>
+  <ol class="steps-list">
+    <li>ไปที่ <b>ฟอร์มเอกสาร → สร้างเอกสาร</b> เลือก <b>หมวด</b> แล้วเลือก <b>ฟอร์ม</b> (บัตรจะบอกชื่อ รหัส Rev และว่าเป็น Word หรือ Excel)</li>
+    <li>ใส่ <b>เรื่อง</b> วันที่เอกสาร (ย้อนหลังได้ ล่วงหน้าไม่ได้) และแผนก แล้วกรอกช่องต่างๆ ช่องจำนวนเงินจะบอก <b>ตัวอักษรไทย</b> ใต้ช่องให้ทันที ช่องรวมเงินคำนวณให้เอง ช่องที่มี * ต้องกรอก</li>
+    <li>ฟอร์มที่เป็นตารางหลายแถวจะแสดงเป็นตารางบนคอมพิวเตอร์ และเป็นการ์ดทีละแถวบนมือถือ</li>
+    <li>กด <b>บันทึกร่าง</b> เพื่อเก็บไว้ก่อน แก้ได้ภายหลังจากหน้าเอกสาร หรือกด <b>บันทึกและส่ง</b> ใต้ปุ่มจะบอกว่าจะเข้ารีวิวตามสายไหน หรือ "ไม่ต้องรีวิว" ซึ่งส่งแล้วถือว่าเสร็จทันที</li>
+    <li>ชื่อ วันที่ และ <b>ลายเซ็น</b> ของผู้ขอและผู้อนุมัติแต่ละขั้น ระบบใส่ลงไฟล์เอง (ลายเซ็นมาจากโปรไฟล์ของแต่ละคน ถ้ายังไม่มีให้ไปเพิ่มที่ โปรไฟล์) ช่องของขั้นที่ยังไม่อนุมัติจะว่างอยู่</li>
+    <li>ถ้าผู้รีวิวขอให้แก้ สถานะเป็น <b>ส่งกลับให้แก้</b> กด <b>แก้ไข</b> แก้แล้ว <b>ส่งอีกครั้ง</b> เรื่องจะเดินต่อจากขั้นที่ส่งกลับ ไม่เริ่มใหม่ตั้งแต่ขั้นแรก</li>
+    <li>ออกจากหน้ากรอกโดยยังไม่บันทึก เบราว์เซอร์จะถามก่อน</li>
+  </ol>
+  <h3>รายการเอกสาร "เก็บตามวัน"</h3>
+  <p>หน้ารายการจัดกลุ่มตามวันที่ของเอกสาร (วันนี้ เมื่อวาน แล้วเป็นวันที่) เลือกช่วง วันนี้ / สัปดาห์นี้ / เดือนนี้ / เลือกช่วงวันที่ กรองตามหมวด ฟอร์ม สถานะ และค้นหาจากเลขที่ เรื่อง หรือชื่อผู้ขอได้ ตัวกรองอยู่ในลิงก์ จึงส่งลิงก์ให้คนอื่นเปิดได้ เอกสารที่รอรีวิวจะมีบรรทัด <b>"รอ: ชื่อ · กี่วัน"</b></p>
+  <h3>พิมพ์</h3>
+  <p>ระบบไม่พิมพ์ให้โดยตรง กด <b>ดาวน์โหลด</b> จะได้ไฟล์ Word (.docx) หรือ Excel (.xlsx) ที่กรอกค่าแล้ว เปิดแล้วสั่งพิมพ์จาก Word/Excel ได้เลย ไฟล์ถูกสร้างใหม่ทุกครั้งที่กด ลายเซ็นจะขึ้นตามที่อนุมัติไปแล้ว ณ เวลานั้น การดาวน์โหลดทุกครั้งมีบันทึกในประวัติของเอกสาร</p>
+  <h3>สถานะของเอกสาร</h3>
+  <table class="table status-table">
+    <tr><td><b>ร่าง</b></td><td>บันทึกไว้ ยังไม่ส่ง แก้และลบได้</td></tr>
+    <tr><td><b>รอรีวิว</b></td><td>ส่งแล้ว ผู้รีวิวกำลังดู ยกเลิกได้ แก้ไม่ได้</td></tr>
+    <tr><td><b>ส่งกลับให้แก้</b></td><td>ผู้รีวิวขอให้แก้ ผู้ขอแก้แล้วส่งอีกครั้ง</td></tr>
+    <tr><td><b>อนุมัติแล้ว</b></td><td>อนุมัติครบทุกขั้น ดาวน์โหลดไฟล์ที่ลายเซ็นครบได้</td></tr>
+    <tr><td><b>ไม่อนุมัติ</b></td><td>ผู้รีวิวไม่อนุมัติ จบเรื่อง ถ้ายังต้องการให้ทำเอกสารใหม่</td></tr>
+    <tr><td><b>ยกเลิก</b></td><td>ผู้ขอหรือผู้ดูแลยกเลิก</td></tr>
+    <tr><td><b>เสร็จแล้ว</b></td><td>หมวดที่ไม่ต้องรีวิว ส่งแล้วถือว่าเสร็จ</td></tr>
+  </table>
+  <p class="muted">ใครเห็นเอกสารได้บ้าง: ผู้ขอ กลุ่มที่ผู้ดูแลกำหนดไว้ในหมวด ผู้ดูแลหมวดเอกสาร และผู้รีวิวของเอกสารนั้น คนอื่นเปิดลิงก์จะขึ้นว่า "ไม่พบเอกสารนี้"</p>
+</section>
+
+<section class="card help-section" id="documents-templates">
+  <h2>8. ทำแม่แบบฟอร์ม (สำหรับผู้ดูแลหมวดเอกสาร)</h2>
+  <ol class="steps-list">
+    <li>เตรียมไฟล์ Word (.docx) หรือ Excel (.xlsx) ของฟอร์มจริง แล้วพิมพ์ <code>{{ ชื่อ:ชนิด }}</code> ตรงจุดที่ต้องกรอก ดาวน์โหลดไฟล์ตัวอย่างได้ที่หน้า <a href="/documents/templates.html">แม่แบบ</a></li>
+    <li>ที่หน้า <b>แม่แบบ</b> เลือกหมวด ใส่รหัสฟอร์ม (เช่น FN-01) ชื่อฟอร์ม และไฟล์ ถ้ามีปัญหาในไฟล์ ระบบบอกเป็นรายการพร้อมตำแหน่ง (เช่น ย่อหน้าไหน หรือเซลล์ B5) ให้แก้แล้วอัปโหลดใหม่</li>
+    <li>เปิดแม่แบบที่ได้ (เป็นสถานะ <b>ร่าง</b> ผู้ใช้ยังไม่เห็น) ตั้ง <b>ป้าย</b> ภาษาไทยของแต่ละช่อง ต้องกรอกไหม คำอธิบาย ลำดับ และเลือก <b>ช่องยอดเงิน</b> ของเอกสาร</li>
+    <li>กด <b>ทดลองกรอก</b> ได้ไฟล์ทดลองเพื่อเช็กว่าค่าลงตรงที่ ลายเซ็นทุกจุดใช้ลายเซ็นของคุณ แล้วกด <b>เปิดใช้งาน</b></li>
+  </ol>
+  <h3>ชนิดของช่อง</h3>
+  <div class="table-wrap"><table class="table syntax-table">
+    <thead><tr><th>เขียน</th><th>ในเว็บ</th><th>ลงไฟล์</th></tr></thead>
+    <tr><td><code>{{ name }}</code> หรือ <code>{{ name:text }}</code></td><td>ข้อความบรรทัดเดียว</td><td>ข้อความ</td></tr>
+    <tr><td><code>{{ name:longtext }}</code></td><td>ข้อความหลายบรรทัด</td><td>ขึ้นบรรทัดใหม่ตามที่พิมพ์</td></tr>
+    <tr><td><code>{{ name:number }}</code></td><td>ตัวเลข</td><td>ตัวเลขจริง (Excel) / 1,250 (Word)</td></tr>
+    <tr><td><code>{{ name:money }}</code></td><td>จำนวนเงิน 2 ตำแหน่ง</td><td>1,250.00 (Excel เป็นตัวเลขจริงรูปแบบ #,##0.00)</td></tr>
+    <tr><td><code>{{ name:date }}</code> / <code>{{ name:date(long) }}</code></td><td>เลือกวันที่</td><td>18 ธ.ค. 2569 / 18 ธันวาคม 2569</td></tr>
+    <tr><td><code>{{ name:select(ก|ข|ค) }}</code></td><td>เลือกจากรายการ</td><td>ข้อความที่เลือก</td></tr>
+    <tr><td><code>{{ name:check }}</code></td><td>ช่องติ๊ก</td><td>☑ / ☐</td></tr>
+    <tr><td><code>{{ total:sum(amount) }}</code></td><td>คำนวณให้ ไม่ต้องกรอก</td><td>ผลรวมของ amount และ amount_1 … amount_N</td></tr>
+  </table></div>
+  <h3>กติกาอื่น</h3>
+  <ul class="steps-list">
+    <li><b>ชื่อช่อง</b> ใช้ a-z ตัวเลข และ _ เท่านั้น เริ่มด้วยตัวอักษร ไม่เกิน 40 ตัว เขียนชื่อเดิมซ้ำที่อื่นได้โดยไม่ต้องใส่ชนิดอีก</li>
+    <li><b>ตารางหลายแถว</b> ใส่เลขท้ายชื่อ <code>_1 … _N</code> เช่น <code>item_1</code>, <code>amount_1</code>, <code>item_2</code>, <code>amount_2</code> ระบบรวมเป็นตาราง N แถวให้เอง ไม่ต้องเขียนวนซ้ำ</li>
+    <li><b>ตัวอักษรของจำนวนเงิน</b> <code>{{ name_text }}</code> เช่น <code>total_text</code> ได้ "หนึ่งพันสองร้อยห้าสิบบาทถ้วน" ใช้ได้กับช่อง money และ sum</li>
+    <li><b>ช่องระบบ</b> (ห้ามใส่ชนิด ห้ามใช้เป็นช่องกรอก): <code>doc_number</code>, <code>doc_date</code>, <code>doc_date_long</code>, <code>today</code>, <code>title</code>, <code>requester</code>, <code>department</code>, และ <code>step1_name</code>…<code>step9_name</code> (ชื่อผู้อนุมัติขั้นนั้น), <code>step1_date</code>…</li>
+    <li><b>ลายเซ็น</b> <code>{{ requester_sign }}</code> และ <code>{{ step1_sign }}</code>…<code>{{ step9_sign }}</code> เป็นรูปลายเซ็นจากโปรไฟล์ของผู้ขอและของคนที่กดอนุมัติจริงในขั้นนั้น ไม่มีลายเซ็นหรือยังไม่อนุมัติ = ว่าง</li>
+    <li>ห้ามมี <code>{% %}</code> หรือ <code>{# #}</code> และห้ามมี <code>{{ }}</code> ที่เขียนผิดรูปแบบ ไม่ใช้ไฟล์ .doc .xls หรือไฟล์ที่มีมาโคร ขนาดไม่เกิน 10 MB ใน Excel ถ้ามีรูปทรงหรือกล่องข้อความ ระบบเตือนว่าจะหายตอนเขียนค่า</li>
+  </ul>
+  <h3>Rev (ฉบับแก้ไข)</h3>
+  <p>ไฟล์ต้นฉบับไม่ถูกแก้ ถ้าจะแก้แม่แบบให้อัปโหลดด้วย <b>รหัสเดิม</b> จะได้ <b>Rev ใหม่</b> (ระบบคัดลอกป้ายและคำอธิบายของช่องชื่อเดียวกันมาให้) เปิดใช้ Rev ใหม่แล้ว Rev เดิมจะเลิกใช้ <b>เอกสารที่ทำไปแล้วยังใช้ Rev เดิม</b> ดาวน์โหลดแล้วหน้าตาเหมือนเดิมเสมอ Rev ที่เปิดใช้แล้วแก้ได้แค่ชื่อฟอร์ม</p>
+  <h3>หมวดเอกสาร</h3>
+  <p>ที่หน้า <a href="/documents/categories.html">หมวด</a> ตั้งชื่อ ตัวอักษรหน้าเลขที่ (เช่น FN → FN-6912-0001 เปลี่ยนไม่ได้เมื่อมีเอกสารแล้ว) กลุ่มที่เห็นเอกสารทุกใบของหมวด และสายรีวิว (ไม่เลือก = ไม่ต้องรีวิว) หมวดที่ปิดใช้งานจะไม่ขึ้นให้สร้างเอกสารใหม่</p>
+</section>
+
 <section class="card help-section" id="faq">
-  <h2>7. คำถามที่พบบ่อย</h2>
+  <h2>9. คำถามที่พบบ่อย</h2>
   <p><b>ลืมรหัสผ่าน</b> — ติดต่อผู้ดูแลระบบให้ตั้งรหัสใหม่ แล้วเปลี่ยนเองได้ที่เมนูชื่อคุณ → โปรไฟล์</p>
   <p><b>ไม่เห็นหมวด หรือกดปุ่มไม่ได้</b> — สิทธิ์ของคุณอาจเป็น "ดูอย่างเดียว" ดูได้ที่หัวข้อ 2</p>
   <p><b>แนบไฟล์ไม่ได้</b> — ไฟล์ต้องไม่เกิน 20 MB และเป็นรูป PDF หรือไฟล์ Office</p>
@@ -134,7 +199,7 @@
 </section>
 
 <section class="card help-section" id="admin" x-show="isStaff" x-cloak>
-  <h2>8. สำหรับผู้ดูแลระบบ</h2>
+  <h2>10. สำหรับผู้ดูแลระบบ</h2>
   <ol class="steps-list">
     <li><b>เพิ่มคน</b>: เมนูชื่อคุณ → ตั้งค่าระบบ → <b>Users</b> → Add แล้วเลือกกลุ่มให้ (หน้าตั้งค่าระบบส่วนใหญ่เป็นภาษาอังกฤษ)</li>
     <li><b>กำหนดสิทธิ์</b>: ตั้งค่าระบบ → <b>Groups</b> → เปิดกลุ่ม → ตาราง "สิทธิ์ในแต่ละหมวด" ด้านล่าง</li>
@@ -253,8 +318,73 @@
   <p class="muted">You cannot see requests you are not involved in. If you open somebody else's link you will see "We cannot find this request".</p>
 </section>
 
+<section class="card help-section" id="documents-en">
+  <h2>7. Document forms (fill in on the web, get a Word/Excel file)</h2>
+  <p>Use it to fill in company forms, such as a cash request or a purchase request, on the web and get a file that looks like the paper form. Every document has a number, is <b>kept by day</b>, and can be sent to the review module so several people can approve it.</p>
+  <h3>Filling in and sending</h3>
+  <ol class="steps-list">
+    <li>Go to <b>Document forms → New document</b>, pick a <b>category</b> and then a <b>form</b> (the card shows its name, code, Rev and whether it is Word or Excel).</li>
+    <li>Give a <b>subject</b>, the document date (the past is fine, the future is not) and the department, then fill in the fields. An amount field shows the <b>Thai words</b> right under it, a total is worked out for you, and fields marked * are required.</li>
+    <li>A form with several rows is a table on a computer and one card per row on a phone.</li>
+    <li>Press <b>Save draft</b> to keep it for later (edit it from the document page), or <b>Save and send</b>. The line above the buttons says which review route it will go through, or "No review needed", in which case sending finishes it at once.</li>
+    <li>The names, dates and <b>signatures</b> of the requester and each approver go into the file by themselves (a signature comes from each person's profile; if you have none, add it in Profile). The places of steps that are not approved yet stay empty.</li>
+    <li>If a reviewer asks for changes the status is <b>Sent back</b>. Press <b>Edit</b>, fix it and <b>send it again</b>. It continues from the step that sent it back, not from the first step.</li>
+    <li>If you leave the form with unsaved changes, the browser asks first.</li>
+  </ol>
+  <h3>The list is "kept by day"</h3>
+  <p>The list groups documents by document date (today, yesterday, then dates). Pick a period: today / this week / this month / pick dates; filter by category, form and status, and search by number, subject or requester. The filters are in the link, so you can send the link to somebody. A document in review has the line <b>"Waiting on: name · days"</b>.</p>
+  <h3>Printing</h3>
+  <p>The system does not print directly. Press <b>Download</b> to get the filled Word (.docx) or Excel (.xlsx) file, open it and print from Word/Excel. The file is made again every time you press the button, with the signatures of whoever has approved by then. Every download is written in the document's history.</p>
+  <h3>Document statuses</h3>
+  <table class="table status-table">
+    <tr><td><b>Draft</b></td><td>Saved, not sent. It can be edited and deleted.</td></tr>
+    <tr><td><b>In review</b></td><td>Sent, the reviewers are looking at it. It can be cancelled, not edited.</td></tr>
+    <tr><td><b>Sent back</b></td><td>A reviewer asked for changes. The requester fixes it and sends it again.</td></tr>
+    <tr><td><b>Approved</b></td><td>Approved at every step. Download the file with all the signatures.</td></tr>
+    <tr><td><b>Rejected</b></td><td>A reviewer did not approve it. It is closed; make a new document if it is still needed.</td></tr>
+    <tr><td><b>Cancelled</b></td><td>The requester or a manager cancelled it.</td></tr>
+    <tr><td><b>Done</b></td><td>A category with no review: sending it finishes it.</td></tr>
+  </table>
+  <p class="muted">Who can see a document: the requester, the groups a manager set on the category, the document managers, and the document's reviewers. Anybody else who opens the link sees "We cannot find this document".</p>
+</section>
+
+<section class="card help-section" id="documents-templates-en">
+  <h2>8. Making a form template (for document managers)</h2>
+  <ol class="steps-list">
+    <li>Take the real Word (.docx) or Excel (.xlsx) form and type <code>{{ name:type }}</code> where something has to be filled in. Download the example files on the <a href="/documents/templates.html">Templates</a> page.</li>
+    <li>On <b>Templates</b> pick the category, give a form code (e.g. FN-01), a name and the file. If the file has problems the system lists them with their places (which paragraph, or cell B5). Fix them and upload again.</li>
+    <li>Open the new template (it is a <b>draft</b>, people cannot see it yet). Set the Thai <b>label</b> of every field, whether it is required, a help text, the order, and pick the document's <b>amount field</b>.</li>
+    <li>Press <b>Test fill</b> to get a test file and check that the values land in the right places (every signature place uses your signature), then press <b>Activate</b>.</li>
+  </ol>
+  <h3>Field types</h3>
+  <div class="table-wrap"><table class="table syntax-table">
+    <thead><tr><th>Write</th><th>On the web</th><th>In the file</th></tr></thead>
+    <tr><td><code>{{ name }}</code> or <code>{{ name:text }}</code></td><td>One line of text</td><td>Text</td></tr>
+    <tr><td><code>{{ name:longtext }}</code></td><td>Several lines of text</td><td>Line breaks as typed</td></tr>
+    <tr><td><code>{{ name:number }}</code></td><td>A number</td><td>A real number (Excel) / 1,250 (Word)</td></tr>
+    <tr><td><code>{{ name:money }}</code></td><td>An amount, 2 decimals</td><td>1,250.00 (a real number in Excel with the format #,##0.00)</td></tr>
+    <tr><td><code>{{ name:date }}</code> / <code>{{ name:date(long) }}</code></td><td>A date picker</td><td>18 Dec 2026 / 18 December 2026 (Buddhist year when the system is set that way)</td></tr>
+    <tr><td><code>{{ name:select(a|b|c) }}</code></td><td>Choose from a list</td><td>The chosen text</td></tr>
+    <tr><td><code>{{ name:check }}</code></td><td>A check box</td><td>☑ / ☐</td></tr>
+    <tr><td><code>{{ total:sum(amount) }}</code></td><td>Worked out, nothing to fill</td><td>The sum of amount and amount_1 … amount_N</td></tr>
+  </table></div>
+  <h3>Other rules</h3>
+  <ul class="steps-list">
+    <li><b>Field names</b> use only a-z, digits and _, start with a letter and are up to 40 characters. Write the same name again elsewhere without a type.</li>
+    <li><b>Tables with several rows:</b> end the names with <code>_1 … _N</code>, for example <code>item_1</code>, <code>amount_1</code>, <code>item_2</code>, <code>amount_2</code>. The system makes them one table of N rows by itself, no loops to write.</li>
+    <li><b>Amount in Thai words:</b> <code>{{ name_text }}</code>, e.g. <code>total_text</code>, gives "หนึ่งพันสองร้อยห้าสิบบาทถ้วน". It works for money and sum fields.</li>
+    <li><b>System fields</b> (never give them a type, never use them as input): <code>doc_number</code>, <code>doc_date</code>, <code>doc_date_long</code>, <code>today</code>, <code>title</code>, <code>requester</code>, <code>department</code>, and <code>step1_name</code>…<code>step9_name</code> (the approver of that step), <code>step1_date</code>…</li>
+    <li><b>Signatures:</b> <code>{{ requester_sign }}</code> and <code>{{ step1_sign }}</code>…<code>{{ step9_sign }}</code> are pictures of the signature in the profile of the requester and of whoever really approved that step. No signature, or not approved yet = empty.</li>
+    <li>No <code>{% %}</code> or <code>{# #}</code>, and no <code>{{ }}</code> written wrongly. Files .doc, .xls and files with macros are refused; up to 10 MB. In Excel, shapes and text boxes are lost when values are written, and you get a warning about it.</li>
+  </ul>
+  <h3>Rev (revisions)</h3>
+  <p>The source file is never changed. To change a template, upload it with the <b>same code</b> to get a <b>new Rev</b> (labels and help texts of fields with the same name are copied over). When the new Rev is activated the old one is retired, but <b>documents already made keep their Rev</b> and always download looking the same. A Rev that is in use can only change its form name.</p>
+  <h3>Categories</h3>
+  <p>On the <a href="/documents/categories.html">Categories</a> page set the name, the number prefix (FN gives FN-6912-0001; it cannot change once there are documents), the groups that see every document of the category, and the review route (none = no review needed). A category that is turned off cannot be picked for a new document.</p>
+</section>
+
 <section class="card help-section" id="faq-en">
-  <h2>7. Frequently asked questions</h2>
+  <h2>9. Frequently asked questions</h2>
   <p><b>Forgot your password</b> — Ask the administrator to set a new one, then change it yourself from your name menu → Profile.</p>
   <p><b>Cannot see a module, or cannot press a button</b> — Your access may be "View only". See section 2.</p>
   <p><b>Cannot attach a file</b> — Files must not be larger than 20 MB and must be an image, a PDF or an Office file.</p>
@@ -263,7 +393,7 @@
 </section>
 
 <section class="card help-section" id="admin-en" x-show="isStaff" x-cloak>
-  <h2>8. For administrators</h2>
+  <h2>10. For administrators</h2>
   <ol class="steps-list">
     <li><b>Add people</b>: your name menu → Admin → <b>Users</b> → Add, then choose their groups (most admin pages are in English).</li>
     <li><b>Set access</b>: Admin → <b>Groups</b> → open a group → the "Access per module" table at the bottom.</li>
@@ -286,6 +416,8 @@
       <li><a href="#status">สถานะงานซ่อม</a></li>
       <li><a href="#technician">สำหรับช่าง</a></li>
       <li><a href="#review">รีวิวเอกสาร</a></li>
+      <li><a href="#documents">ฟอร์มเอกสาร</a></li>
+      <li><a href="#documents-templates">ทำแม่แบบฟอร์ม</a></li>
       <li><a href="#faq">คำถามที่พบบ่อย</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin">สำหรับผู้ดูแลระบบ</a></li>
     </ol>
@@ -296,6 +428,8 @@
       <li><a href="#status-en">Repair statuses</a></li>
       <li><a href="#technician-en">For technicians</a></li>
       <li><a href="#review-en">Document review</a></li>
+      <li><a href="#documents-en">Document forms</a></li>
+      <li><a href="#documents-templates-en">Making a template</a></li>
       <li><a href="#faq-en">FAQ</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin-en">For administrators</a></li>
     </ol>

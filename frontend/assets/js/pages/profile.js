@@ -4,6 +4,7 @@ function profilePage() {
   return {
     pw: { old: "", next: "", confirm: "", busy: false, errors: {}, general: [] },
     sig: { busy: false, error: "", url: "/api/me/signature" },
+    dept: { value: "", busy: false, error: "" },
     tok: { list: [], name: "", days: "", busy: false, error: "", created: "", copied: false },
 
     get me() { return Alpine.store("me").data; },
@@ -13,6 +14,7 @@ function profilePage() {
       Alpine.store("me").load().then(function (me) {
         if (!me) return;
         self.sig.url = "/api/me/signature?v=" + Date.now();
+        self.dept.value = me.department || "";
         self.loadTokens();
       });
     },
@@ -44,6 +46,21 @@ function profilePage() {
             });
           } else pw.general.push(errorText(err));
         }
+      );
+    },
+
+    // ----- department (printed on the document forms)
+    saveDepartment: function () {
+      var self = this, dept = self.dept;
+      dept.error = "";
+      dept.busy = true;
+      api.put("/me/department", { department: dept.value.trim() }).then(
+        function () {
+          dept.busy = false;
+          if (self.me) self.me.department = dept.value.trim();
+          Alpine.store("toast").show(i18n.t("profile.department_saved"));
+        },
+        function (err) { dept.busy = false; dept.error = err.errors && err.errors.length ? fieldErrorText(err.errors[0]) : errorText(err); }
       );
     },
 
