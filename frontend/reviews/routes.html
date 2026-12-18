@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="review.routes.title">Review routes</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="reviewRoutesPage()">
+  <div class="page-head">
+    <div>
+      <h1><span data-i18n="review.routes.title">Review routes</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.routes.tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></h1>
+      <p class="sub" data-i18n="review.routes.sub">Ready-made chains of steps that people pick when they send a request.</p>
+    </div>
+    <a class="btn" x-show="allowed" x-cloak href="/reviews/route-edit.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.routes.new">New route</span></a>
+  </div>
+  <!--# include virtual="/partials/reviews-nav.html" -->
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <section class="card flush" x-show="allowed" x-cloak>
+    <div class="skeleton" x-show="loading" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+    <ul class="rows" x-show="routes.length" x-cloak>
+      <template x-for="r in routes" :key="r.id">
+        <li>
+          <a class="trow" :href="'/reviews/route-edit.html?id=' + r.id">
+            <div class="t-main">
+              <div class="t-title" x-text="r.name"></div>
+              <div class="t-meta"><span x-text="r.description"></span></div>
+              <div class="t-meta"><span x-text="summary(r)"></span></div>
+            </div>
+            <div class="t-side">
+              <span class="badge" :class="r.is_active ? 'rs-approved' : 'off'" x-text="r.is_active ? $t('review.routes.active') : $t('review.routes.inactive')"></span>
+              <span class="t-age" x-text="$t('review.routes.steps_n', {n: r.steps.length})"></span>
+            </div>
+          </a>
+        </li>
+      </template>
+    </ul>
+    <p class="empty" x-show="!loading && !error && !routes.length" x-cloak data-i18n="review.routes.empty">No routes yet.</p>
+  </section>
+</main>
+<script src="/assets/js/pages/reviews/common.js"></script>
+<script src="/assets/js/pages/reviews/routes.js"></script>
+</body>
+</html>

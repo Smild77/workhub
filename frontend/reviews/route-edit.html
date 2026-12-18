@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="review.routes.title">Review routes</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="reviewRouteEditPage()">
+  <div class="crumbs"><a href="/reviews/routes.html" data-i18n="review.routes.title">Review routes</a> › <span x-text="id ? $t('review.routes.edit') : $t('review.routes.new')"></span></div>
+  <div class="page-head">
+    <div><h1 x-text="id ? $t('review.routes.edit') : $t('review.routes.new')"></h1></div>
+  </div>
+  <!--# include virtual="/partials/reviews-nav.html" -->
+
+  <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
+
+  <form class="card" style="max-width:760px" @submit.prevent="save()" novalidate x-show="ready" x-cloak>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+    <div class="field" :class="{'has-error': errs.name}">
+      <label for="e_name"><span data-i18n="review.routes.name">Route name</span> <span class="req">*</span></label>
+      <input type="text" id="e_name" x-model="f.name" maxlength="120" :placeholder="$t('review.routes.name_ph')">
+      <p class="error" x-show="errs.name" x-text="errs.name"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.description}">
+      <label for="e_desc" data-i18n="review.routes.description">Description</label>
+      <textarea id="e_desc" rows="2" x-model="f.description" :placeholder="$t('review.routes.description_ph')"></textarea>
+      <p class="error" x-show="errs.description" x-text="errs.description"></p>
+    </div>
+    <div class="field field-check">
+      <label><input type="checkbox" x-model="f.is_active"> <span data-i18n="review.routes.is_active">In use (people can pick this route)</span></label>
+      <p class="help" data-i18n="review.routes.inactive_help">A route is never deleted. Turn it off to hide it. Requests already sent are not affected.</p>
+    </div>
+
+    <h3 data-i18n="review.routes.steps">Steps, in order</h3>
+    <div :class="{'has-error': errs.steps}">
+      <!--# include virtual="/partials/reviews-steps-editor.html" -->
+    </div>
+    <div style="height:1rem"></div>
+    <div class="btn-row">
+      <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('common.save')"></button>
+      <a class="btn ghost" href="/reviews/routes.html" data-i18n="common.cancel">Cancel</a>
+    </div>
+  </form>
+</main>
+<script src="/assets/js/pages/reviews/common.js"></script>
+<script src="/assets/js/pages/reviews/route-edit.js"></script>
+</body>
+</html>

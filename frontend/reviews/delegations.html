@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="review.delegations.title">Delegations</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="reviewDelegationsPage()">
+  <div class="page-head">
+    <div>
+      <h1><span x-text="$t('review.delegations.title')">Delegations</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.delegations.tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></h1>
+      <p class="sub" x-text="$t('review.delegations.sub')">Going away? Let somebody else decide for you while you are gone.</p>
+    </div>
+  </div>
+  <!--# include virtual="/partials/reviews-nav.html" -->
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div class="grid grid-2">
+    <section class="card">
+      <h2 x-text="$t('review.delegations.create')">I am away</h2>
+      <form @submit.prevent="create()" novalidate>
+        <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+
+        <div class="field" x-show="isManager" x-cloak :class="{'has-error': errs.user_id}">
+          <label for="d_for" x-text="$t('review.delegations.for_user')">Set up for</label>
+          <div class="chips" x-show="forUser" x-cloak><span class="chip"><span x-text="forUser ? forUser.name : ''"></span><button type="button" @click="forUser = null" :aria-label="$t('review.delegations.for_me')">×</button></span></div>
+          <p class="help" x-show="!forUser" x-text="$t('review.delegations.for_me_help')">Yourself. Search to set it up for somebody else.</p>
+          <input type="search" id="d_for" x-model="forQ" @input.debounce.300ms="search('for')" @focus="search('for')" :placeholder="$t('review.builder.people_ph')" autocomplete="off" @click.outside="forOpen = false">
+          <ul class="picker-list" x-show="forOpen" x-cloak>
+            <template x-for="p in forResults" :key="p.id"><li><button type="button" @click="forUser = {id: p.id, name: p.name}; forOpen = false; forQ = ''"><span x-text="p.name"></span> <small class="muted" x-text="p.username"></small></button></li></template>
+            <li class="none" x-show="!forResults.length" x-text="$t('review.builder.no_people')">Nobody found.</li>
+          </ul>
+          <p class="error" x-show="errs.user_id" x-text="errs.user_id"></p>
+        </div>
+
+        <div class="field" :class="{'has-error': errs.delegate_id}">
+          <label for="d_delegate"><span x-text="$t('review.delegations.delegate')">Who decides for you</span> <span class="req">*</span></label>
+          <div class="chips" x-show="delegate" x-cloak><span class="chip"><span x-text="delegate ? delegate.name : ''"></span><button type="button" @click="delegate = null" :aria-label="$t('review.builder.remove_person', {name: delegate ? delegate.name : ''})">×</button></span></div>
+          <input type="search" id="d_delegate" x-model="delQ" @input.debounce.300ms="search('del')" @focus="search('del')" :placeholder="$t('review.builder.people_ph')" autocomplete="off" @click.outside="delOpen = false">
+          <ul class="picker-list" x-show="delOpen" x-cloak>
+            <template x-for="p in delResults" :key="p.id"><li><button type="button" @click="delegate = {id: p.id, name: p.name}; delOpen = false; delQ = ''"><span x-text="p.name"></span> <small class="muted" x-text="p.username"></small></button></li></template>
+            <li class="none" x-show="!delResults.length" x-text="$t('review.builder.no_people')">Nobody found.</li>
+          </ul>
+          <p class="error" x-show="errs.delegate_id" x-text="errs.delegate_id"></p>
+        </div>
+
+        <div class="grid grid-2" style="gap:0 1rem">
+          <div class="field" :class="{'has-error': errs.start_date}">
+            <label for="d_start"><span x-text="$t('review.delegations.start')">From</span> <span class="req">*</span></label>
+            <input type="date" id="d_start" x-model="f.start_date">
+            <p class="error" x-show="errs.start_date" x-text="errs.start_date"></p>
+          </div>
+          <div class="field" :class="{'has-error': errs.end_date}">
+            <label for="d_end"><span x-text="$t('review.delegations.end')">Until (including this day)</span> <span class="req">*</span></label>
+            <input type="date" id="d_end" x-model="f.end_date" :min="f.start_date">
+            <p class="error" x-show="errs.end_date" x-text="errs.end_date"></p>
+          </div>
+        </div>
+        <div class="field" :class="{'has-error': errs.note}">
+          <label for="d_note" x-text="$t('review.delegations.note')">Note</label>
+          <input type="text" id="d_note" x-model="f.note" maxlength="200" :placeholder="$t('review.delegations.note_ph')">
+          <p class="help" x-text="$t('review.delegations.help')">Up to 90 days. The person you choose sees your requests as theirs, and the history shows who really decided.</p>
+          <p class="error" x-show="errs.note" x-text="errs.note"></p>
+        </div>
+        <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('review.delegations.save')"></button>
+      </form>
+    </section>
+
+    <section class="stack">
+      <div class="row between" x-show="isManager" x-cloak>
+        <div class="seg" role="group" :aria-label="$t('review.delegations.scope')">
+          <button type="button" :class="{active: scope === 'mine'}" @click="setScope('mine')" x-text="$t('review.delegations.scope_mine')"></button>
+          <button type="button" :class="{active: scope === 'all'}" @click="setScope('all')" x-text="$t('review.delegations.scope_all')"></button>
+        </div>
+      </div>
+      <label class="row" style="gap:.4rem"><input type="checkbox" :checked="past" @change="past = $event.target.checked; load()"> <span x-text="$t('review.delegations.show_past')">Show finished and cancelled</span></label>
+
+      <template x-for="g in groups" :key="g.key">
+        <div class="card flush" x-show="g.items.length || g.always" x-cloak>
+          <div class="card-head"><h3 x-text="$t('review.delegations.' + g.key)"></h3></div>
+          <ul class="rows">
+            <template x-for="d in g.items" :key="d.id">
+              <li>
+                <div class="trow">
+                  <div class="t-main">
+                    <div class="t-title" x-text="g.key === 'gave' ? $t('review.delegations.row_gave', {name: d.delegate.name}) : g.key === 'got' ? $t('review.delegations.row_got', {name: d.user.name}) : $t('review.delegations.row_all', {user: d.user.name, delegate: d.delegate.name})"></div>
+                    <div class="t-meta">
+                      <span x-text="$fmt.date(d.start_date) + ' – ' + $fmt.date(d.end_date)"></span>
+                      <span x-show="d.note" x-text="d.note"></span>
+                      <span x-show="d.created_by && d.created_by.id !== d.user.id" x-text="d.created_by ? $t('review.delegations.created_by', {name: d.created_by.name}) : ''"></span>
+                    </div>
+                  </div>
+                  <div class="t-side">
+                    <span class="badge" :class="statusClass(d.status)" x-text="$t('review.delegations.status.' + d.status)"></span>
+                    <button type="button" class="btn danger small" x-show="d.actions.indexOf('cancel') >= 0" :disabled="busy" @click="cancel(d)" x-text="$t('review.delegations.cancel')"></button>
+                  </div>
+                </div>
+              </li>
+            </template>
+          </ul>
+          <p class="empty" x-show="!g.items.length" x-text="$t('review.delegations.empty.' + g.key)"></p>
+        </div>
+      </template>
+      <div class="skeleton" x-show="loading" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+    </section>
+  </div>
+</main>
+<script src="/assets/js/pages/reviews/common.js"></script>
+<script src="/assets/js/pages/reviews/delegations.js"></script>
+</body>
+</html>
