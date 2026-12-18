@@ -465,6 +465,8 @@ def submit(
     title = _clean_title(title)
     if (route is None) == (steps is None):
         raise _invalid("Choose either a route or define the steps", "route_or_steps_required", "route")
+    if due_date is not None and due_date < timezone.localdate():
+        raise _invalid("The due date is in the past", "in_past", "due_date")
     allowed = eligible_reviewer_ids()
     if route is not None:
         if not route.is_active:
@@ -608,6 +610,8 @@ def decide(user, review: ReviewRequest, *, decision, comment="", version, on_beh
         review.status = S.REJECTED
         review.finished_at = now
         review.save()
+        step.finished_at = now  # the step it stopped at; its status stays as it was
+        step.save(update_fields=["finished_at"])
         ReviewAssignment.objects.filter(step__request=review, decision=D.PENDING).update(decision=D.NOT_NEEDED)
         notify(
             [review.submitter],
@@ -678,6 +682,9 @@ def cancel(user, review: ReviewRequest, *, note="", http_request=None) -> Review
     review.status = S.CANCELLED
     review.finished_at = timezone.now()
     review.save()
+    if step is not None:
+        step.finished_at = review.finished_at  # the step it stopped at; its status stays as it was
+        step.save(update_fields=["finished_at"])
     _event(review, user, K.FLOW, "cancelled", note=note)
     if step is not None:
         _notify_reviewers(

@@ -151,6 +151,16 @@ class SubmitTests(Base):
         self.assertTrue(AuditLog.objects.filter(module="review", action="review_submit", object_id=review.pk).exists())
 
 
+class DueDateTests(Base):
+    def test_a_due_date_in_the_past_is_refused_today_is_fine(self):
+        today = timezone.localdate()
+        with self.assertRaises(ValidationError) as cm:
+            self.submit(due_date=today - timedelta(days=1))
+        self.assertEqual((cm.exception.code, cm.exception.params["field"]), ("in_past", "due_date"))
+        self.assertEqual(ReviewRequest.objects.count(), 0)
+        self.assertEqual(self.submit(due_date=today).due_date, today)
+
+
 class DecideTests(Base):
     def test_full_route_happy_path(self):
         review = self.submit()
@@ -263,6 +273,10 @@ class DecideTests(Base):
         self.assertEqual(self.decisions(review, 2), {"acc1": "rejected", "acc2": "not_needed"})
         self.assertEqual(self.decisions(review, 3), {"mgr": "not_needed"})
         self.assertEqual(self.codes_for(self.submitter)[-1], "review.rejected")
+        stopped = review.steps.get(order=2)
+        self.assertEqual(stopped.status, "active")  # status stays, but the step is closed
+        self.assertIsNotNone(stopped.finished_at)
+        self.assertIsNone(review.steps.get(order=3).finished_at)
         with self.assertRaises(Conflict):
             self.decide(self.acc2, review)
         with self.assertRaises(Conflict):
@@ -352,6 +366,10 @@ class CancelTests(Base):
         self.assertEqual(self.codes_for(self.sup), ["review.your_turn", "review.cancelled"])
         self.assertEqual(self.codes_for(self.acc1), [])  # not their turn yet
         self.assertEqual(review.events.get(code="cancelled").note, "ไม่ซื้อแล้ว")
+        stopped = review.steps.get(order=1)
+        self.assertEqual(stopped.status, "active")
+        self.assertIsNotNone(stopped.finished_at)
+        self.assertIsNone(review.steps.get(order=2).finished_at)
 
     def test_manager_can_cancel_somebody_elses(self):
         review = self.submit()

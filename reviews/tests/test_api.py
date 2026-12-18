@@ -307,7 +307,8 @@ class ListTests(ApiBase):
         self.r1 = self.submit(title="ลูกปืน")                           # waits for sup
         self.r2 = self.submit(user=self.submitter2, title="น้ำมัน")     # waits for sup
         self.decide(self.sup, self.r2)                                  # r2 now waits for accounting
-        self.r3 = self.submit(user=self.submitter2, title="ยางรถ", due_date=timezone.localdate() - timedelta(days=1))
+        self.r3 = self.submit(user=self.submitter2, title="ยางรถ")
+        ReviewRequest.objects.filter(pk=self.r3.pk).update(due_date=timezone.localdate() - timedelta(days=1))
 
     def numbers(self, user, **params):
         self.login(user)
@@ -668,7 +669,8 @@ class DelegationApiTests(ApiBase):
 class DashboardAndWorkTests(ApiBase):
     def test_dashboard_numbers(self):
         self.submit()
-        self.submit(due_date=timezone.localdate() - timedelta(days=2))
+        late = self.submit()
+        ReviewRequest.objects.filter(pk=late.pk).update(due_date=timezone.localdate() - timedelta(days=2))
         c = self.submit(user=self.submitter2)
         self.decide(self.sup, c, "changes")
         for r in (self.submit(user=self.submitter2),):

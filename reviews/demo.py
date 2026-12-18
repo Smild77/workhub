@@ -183,14 +183,19 @@ def seed(users: dict, groups: dict) -> None:
     )
 
     def submit(who, route, title, description, files, due_in=None):
-        return services.submit(
+        due = (today + timedelta(days=due_in)) if due_in is not None else None
+        review = services.submit(
             users[who],
             title=title,
             description=description,
             route=routes[route],
             files=files,
-            due_date=(today + timedelta(days=due_in)) if due_in is not None else None,
+            due_date=due if due is None or due >= today else None,  # submit refuses past dates
         )
+        if due is not None and due < today:  # a request that became overdue after it was sent
+            ReviewRequest.objects.filter(pk=review.pk).update(due_date=due)
+            review.due_date = due
+        return review
 
     # 1. Waiting for the chief (prasert).
     since = timezone.now()
