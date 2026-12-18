@@ -15,10 +15,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import AuditLog, DocumentCounter, Level, ModuleAccess, Notification
+from documents import demo as documents_demo
+from documents.models import Document
 from maintenance import services
 from maintenance.models import MODULE, Machine, Ticket, TicketEvent
 from reviews import demo as reviews_demo
-from reviews.models import ReviewRequest
+from reviews.models import ReviewRequest, ReviewRoute
 
 PASSWORD = "demo1234"
 
@@ -116,13 +118,15 @@ class Command(BaseCommand):
                 t.attachments.all().delete()
             Ticket.objects.all().delete()
             Machine.objects.all().delete()
+            documents_demo.reset()  # first: documents point at categories, which point at review routes
             reviews_demo.reset()
             Notification.objects.all().delete()
             AuditLog.objects.all().delete()
             DocumentCounter.objects.filter(key__startswith="MR-").delete()
         seed_tickets = reset or not Ticket.objects.exists()
         seed_reviews = reset or not ReviewRequest.objects.exists()
-        if not (seed_tickets or seed_reviews):
+        seed_documents = reset or not Document.objects.exists()
+        if not (seed_tickets or seed_reviews or seed_documents):
             self.stdout.write(self.style.WARNING("มีข้อมูลตัวอย่างอยู่แล้ว ไม่สร้างซ้ำ (ใช้ --reset ถ้าต้องการล้างแล้วสร้างใหม่)"))
             return
 
@@ -151,7 +155,7 @@ class Command(BaseCommand):
             from django.contrib.auth.models import Permission
 
             perms = Permission.objects.filter(
-                content_type__app_label__in=["auth", "core", "maintenance", "reviews"],
+                content_type__app_label__in=["auth", "core", "maintenance", "reviews", "documents"],
                 codename__regex=r"^(view|add|change)_",
             )
             users["prasert"].user_permissions.add(*perms)
@@ -207,6 +211,9 @@ class Command(BaseCommand):
 
         if seed_reviews:
             reviews_demo.seed(users, groups)
+
+        if seed_documents and ReviewRoute.objects.filter(name=reviews_demo.PURCHASE).exists():
+            documents_demo.seed(users, groups)  # after the reviews demo: its routes are needed
 
         self.stdout.write(self.style.SUCCESS("สร้างข้อมูลตัวอย่างแล้ว"))
         self.stdout.write(f"ทุกบัญชีใช้รหัสผ่าน: {PASSWORD}  (เปลี่ยนก่อนใช้งานจริง!)")

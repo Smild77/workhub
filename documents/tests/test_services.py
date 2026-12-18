@@ -328,6 +328,20 @@ class ReceiverTests(Base):
         receivers.handle_review_finished(review, "rejected")  # a late, contradicting signal changes nothing
         self.assertEqual(self.fresh(doc).status, S.APPROVED)
 
+    def test_a_late_signal_does_not_undo_what_happened_since(self):
+        doc = self.submit()
+        doc = self.decide(self.sup, doc, "changes")
+        review = self.review_of(doc)
+        services.update_draft(self.maker, doc, updated_at=doc.updated_at, title="แก้แล้ว")
+        doc = self.submit(doc)
+        self.assertEqual(doc.status, S.IN_REVIEW)
+        receivers.handle_changes_requested(review, self.sup, "สัญญาณเก่า")  # arrives after the resubmit
+        self.assertEqual(self.fresh(doc).status, S.IN_REVIEW)
+        receivers.handle_review_finished(review, "approved")  # nobody approved it
+        receivers.handle_review_finished(review, "cancelled")
+        self.assertEqual(self.fresh(doc).status, S.IN_REVIEW)
+        self.assertEqual(len(self.notifications_for(self.maker, "documents.changes")), 1)
+
     def test_only_documents_reviews_are_handled(self):
         doc = self.submit()
         plain = review_services.submit(self.maker2, title="ธรรมดา", route=self.route)
