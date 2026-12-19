@@ -35,6 +35,7 @@
     eventText: function (e) {
       var code = e.code, params = e.params || {};
       if (code === "comment" && params.files > 0) code = "comment_files";
+      if ((code === "verify" || code === "reject") && params.on_behalf_of) code += "_for"; // a manager acted for the reporter
       var key = "maintenance.event." + code;
       if (!e.code || !i18n.has(key)) return e.text || "";
       var p = {};

@@ -110,6 +110,38 @@ class WorkflowTests(Base):
         self.assertFalse(services.can(self.other, t, "verify"))
         self.assertTrue(services.can(self.chief, t, "verify"))
 
+    def test_assignee_can_never_inspect_their_own_job(self):
+        # a manager who took the job
+        t = self.ticket()
+        t = services.perform(t, self.chief, "accept")
+        t = services.perform(t, self.chief, "start")
+        t = services.complete(t, self.chief, {"action_taken": "x"})
+        for key in ("verify", "reject"):
+            self.assertFalse(services.can(self.chief, t, key))
+            with self.assertRaises(PermissionDenied):
+                services.perform(t, self.chief, key, note="n")
+        # the reporter fixed it himself (reporter == assignee)
+        t2 = self.ticket()
+        t2 = services.assign(t2, self.chief, self.reporter)
+        t2 = services.perform(t2, self.reporter, "accept")
+        t2 = services.perform(t2, self.reporter, "start")
+        t2 = services.complete(t2, self.reporter, {"action_taken": "x"})
+        self.assertFalse(services.can(self.reporter, t2, "verify"))
+        # somebody else's job: the manager may step in, and the timeline says for whom
+        t3 = self.ticket()
+        t3 = services.perform(t3, self.tech, "accept")
+        t3 = services.perform(t3, self.tech, "start")
+        t3 = services.complete(t3, self.tech, {"action_taken": "x"})
+        services.perform(t3, self.chief, "reject", note="ยังไม่หาย")
+        t3 = services.complete(Ticket.objects.get(pk=t3.pk), self.tech, {"action_taken": "y"})
+        services.perform(t3, self.reporter, "reject", note="อีกที")
+        t3 = services.complete(Ticket.objects.get(pk=t3.pk), self.tech, {"action_taken": "z"})
+        services.perform(t3, self.chief, "verify")
+        events = {(e.code, e.actor.username): e.params for e in t3.events.filter(code__in=["verify", "reject"])}
+        self.assertEqual(events[("reject", "chief")], {"on_behalf_of": "Reporter"})
+        self.assertEqual(events[("reject", "reporter")], {})
+        self.assertEqual(events[("verify", "chief")], {"on_behalf_of": "Reporter"})
+
     def test_view_level_can_do_nothing(self):
         t = self.ticket()
         self.assertEqual(services.available_actions(self.boss, t), [])

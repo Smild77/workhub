@@ -588,6 +588,8 @@
       "complete": "finished the repair",
       "verify": "signed off and closed the job",
       "reject": "sent it back to the technician (not fixed)",
+      "verify_for": "signed off and closed the job on behalf of {on_behalf_of} (the reporter)",
+      "reject_for": "sent it back to the technician (not fixed) on behalf of {on_behalf_of} (the reporter)",
       "cancel": "cancelled the request",
       "assigned": "assigned the job to {assignee}",
       "unassigned": "removed the assignment",

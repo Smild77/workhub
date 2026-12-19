@@ -209,7 +209,11 @@ def _check(user, ticket: Ticket, key: str) -> tuple[bool, bool]:
         )
     if key in {"start", "wait_parts", "complete"}:
         return is_assignee or manage, status in action.from_statuses
-    if key in {"verify", "reject", "cancel"}:
+    if key in {"verify", "reject"}:
+        # The inspection is the check on the repair: whoever did (or owns) the job never signs it off.
+        # A manager may step in for the reporter, but only on somebody else's job.
+        return (is_reporter or manage) and not is_assignee, status in action.from_statuses
+    if key == "cancel":
         return is_reporter or manage, status in action.from_statuses
     if key == "assign":
         return manage, status in Ticket.OPEN
@@ -545,6 +549,7 @@ def perform(ticket: Ticket, user, key: str, note: str = "", request=None, report
         from_status=from_status,
         to_status=action.to_status,
         code=key,
+        params={"on_behalf_of": display_name(ticket.reporter)} if key in {"verify", "reject"} and user.pk != ticket.reporter_id else None,
     )
 
     who, code, template = _NOTIFY[key]
