@@ -18,7 +18,10 @@
     this.status = status;
     this.code = body.code || "server_error";
     this.message = body.message || "Request failed";
-    this.errors = body.errors || [];
+    // 422 from multipart forms may name fields "form.title": the input is looked up by "title".
+    this.errors = (body.errors || []).map(function (e) {
+      return e && typeof e.field === "string" ? Object.assign({}, e, { field: e.field.replace(/^(?:(?:form|body|payload|file)\.)+/, "") }) : e;
+    });
     this.retryAfter = retryAfter || 0;
   }
   ApiError.prototype = Object.create(Error.prototype);

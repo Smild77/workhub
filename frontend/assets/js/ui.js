@@ -22,6 +22,7 @@
   window.storage = {
     get: function (key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } },
     set: function (key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ } },
+    remove: function (key) { try { window.localStorage.removeItem(key); } catch (e) { /* ignore */ } },
   };
 
   // The one same-site check (used by the login ?next= and by safeUrl). Resolves like a browser does
@@ -40,6 +41,79 @@
   // Only follow URLs that stay on this site.
   window.safeUrl = function (url) {
     return window.sameSitePath(url, "#");
+  };
+
+  // ---- Form drafts kept on this device (long forms) --------------------------------------------
+  // var d = formDraft("wh-draft:x"); d.read() -> saved state or null; d.schedule(state, cb) saves
+  // shortly after the last change; d.clear() after a successful send. Never holds files or passwords.
+  var DRAFT_DAYS = 7;
+  window.formDraft = function (key) {
+    var timer = null;
+    return {
+      read: function () {
+        try {
+          var o = JSON.parse(storage.get(key) || "null");
+          return o && o.d && Date.now() - o.t < DRAFT_DAYS * 86400000 ? o.d : null;
+        } catch (e) { return null; }
+      },
+      schedule: function (state, done) {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          storage.set(key, JSON.stringify({ t: Date.now(), d: state }));
+          if (done) done();
+        }, 600);
+      },
+      clear: function () { clearTimeout(timer); storage.remove(key); },
+    };
+  };
+
+  // ---- Confirm dialog -------------------------------------------------------------------------
+  // confirmDialog({title, message, confirm, cancel, danger}) -> Promise<boolean>. Texts are already
+  // translated (pass i18n.t(...)). A native <dialog> gives the focus trap, Esc and the inert page behind it.
+  // Focus starts on Cancel for dangerous actions so Enter never deletes by accident.
+  window.confirmDialog = function (opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      var dlg = document.createElement("dialog");
+      dlg.className = "wh-dialog";
+      dlg.setAttribute("aria-labelledby", "wh-dlg-title");
+      var body = document.createElement("div");
+      body.className = "wh-body";
+      var h = document.createElement("h2");
+      h.id = "wh-dlg-title";
+      h.textContent = opts.title || i18n.t("confirm.title");
+      var p = document.createElement("p");
+      p.textContent = opts.message || "";
+      body.appendChild(h);
+      if (opts.message) body.appendChild(p);
+      var actions = document.createElement("div");
+      actions.className = "wh-actions";
+      var no = document.createElement("button");
+      no.type = "button";
+      no.className = "btn secondary";
+      no.textContent = opts.cancel || i18n.t("common.cancel");
+      var yes = document.createElement("button");
+      yes.type = "button";
+      yes.className = "btn " + (opts.danger === false ? "" : "danger-solid");
+      yes.textContent = opts.confirm || i18n.t("confirm.yes");
+      actions.appendChild(no);
+      actions.appendChild(yes);
+      dlg.appendChild(body);
+      dlg.appendChild(actions);
+      var answer = false;
+      no.addEventListener("click", function () { dlg.close(); });
+      yes.addEventListener("click", function () { answer = true; dlg.close(); });
+      // Esc fires "cancel" then "close"; a click on the backdrop lands on the dialog element itself.
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener("close", function () {
+        dlg.remove();
+        resolve(answer);
+      });
+      document.body.appendChild(dlg);
+      if (typeof dlg.showModal === "function") dlg.showModal();
+      else dlg.setAttribute("open", "");
+      (opts.danger === false ? yes : no).focus();
+    });
   };
 
   // Icon names (see the sprite in partials/header.html) for each module key.
@@ -61,6 +135,7 @@
               self.data = me;
               self.loaded = true;
               // The account language wins over what this browser remembered.
+              if (window.whTheme) whTheme.fromProfile(me.theme);
               if (me.language && me.language !== i18n.lang) return i18n.setLanguage(me.language, { persist: false }).then(function () { return me; });
               return me;
             },
@@ -79,6 +154,24 @@
         return m ? m.level : 0;
       },
     });
+
+    // ---- Branding (public /api/config: works on the login page too) -----------------------------
+    var BRAND_KEY = "wh-brand";
+    Alpine.store("config", {
+      siteName: storage.get(BRAND_KEY) || "WorkHub",
+      load: function () {
+        var self = this;
+        return fetch("/api/config", { credentials: "same-origin", headers: { Accept: "application/json" } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (c) {
+            if (!c) return;
+            self.siteName = c.site_name || "WorkHub";
+            storage.set(BRAND_KEY, self.siteName);
+            if (window.whTheme) whTheme.setAccent(c.accent);
+          }, function () { /* keep defaults */ });
+      },
+    });
+    Alpine.store("config").load();
 
     // ---- Notification bell ------------------------------------------------------
     Alpine.store("bell", {
@@ -119,17 +212,43 @@
       },
     });
 
+    // A message left by the page we just came from (e.g. "draft deleted"): shown once.
+    var flash = storage.get("wh-flash");
+    if (flash) {
+      storage.remove("wh-flash");
+      setTimeout(function () { Alpine.store("toast").show(i18n.t(flash)); }, 400);
+    }
+
     // ---- Header ----------------------------------------------------------------
     Alpine.data("appShell", function () {
       return {
         init: function () {
           var self = this;
+          self.themePref = whTheme.pref();
+          whTheme.onChange(function (pref) { self.themePref = pref; });
           Alpine.store("me").load().then(function (me) {
             if (me) Alpine.store("bell").start(me.unread);
           });
         },
         get me() { return Alpine.store("me").data; },
         get lang() { return Alpine.store("i18n").lang; },
+        get brandName() { return Alpine.store("config").siteName; },
+        get brandMark() { return (Alpine.store("config").siteName || "W").trim().charAt(0).toUpperCase(); },
+        // Modules that are ready (hidden: not-ready ones are dead links) for the top menu and the phone tabs.
+        get readyModules() { return this.modules.filter(function (m) { return m.ready && m.path; }); },
+        // ---- Theme button: System -> Light -> Dark
+        themePref: "system",
+        get themeIcon() { return "#i-" + ({ system: "monitor", light: "sun", dark: "moon" }[this.themePref] || "monitor"); },
+        get themeLabel() {
+          Alpine.store("i18n").lang; // re-render on language change
+          return i18n.t("theme.label", { mode: i18n.t("theme." + this.themePref) });
+        },
+        cycleTheme: function () {
+          var next = whTheme.next();
+          whTheme.set(next);
+          this.themePref = next;
+          if (this.me) api.put("/me/theme", { theme: next }).catch(function () { /* local choice still works */ });
+        },
         // Menu entries: "my work" is added in the HTML, these are the modules.
         get modules() { return this.me ? this.me.modules.slice().sort(function (a, b) { return a.order - b.order; }) : []; },
         isHome: function () { return location.pathname === "/" || location.pathname === "/index.html"; },
@@ -142,6 +261,25 @@
             function (err) { Alpine.store("toast").show(errorText(err), "error"); }
           );
         },
+      };
+    });
+  });
+
+  // Login page: just the theme button (the header is not on that page).
+  document.addEventListener("alpine:init", function () {
+    Alpine.data("themeButton", function () {
+      return {
+        pref: window.whTheme ? whTheme.pref() : "system",
+        init: function () {
+          var self = this;
+          if (window.whTheme) whTheme.onChange(function (pref) { self.pref = pref; });
+        },
+        get icon() { return "#i-" + ({ system: "monitor", light: "sun", dark: "moon" }[this.pref] || "monitor"); },
+        get label() {
+          Alpine.store("i18n").lang;
+          return i18n.t("theme.label", { mode: i18n.t("theme." + this.pref) });
+        },
+        cycle: function () { whTheme.set(whTheme.next()); },
       };
     });
   });

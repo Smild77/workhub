@@ -50,7 +50,11 @@
     "welcome_ok": "Got it",
     "see_all": "See all {n} items →",
     "all_modules": "All modules",
-    "your_access": "Your access: {level}"
+    "your_access": "Your access: {level}",
+    "new_review": "New review request",
+    "fill_form": "Fill a form",
+    "all_clear_title": "All clear",
+    "all_clear_lead": "Nothing is waiting for you. Start something new below."
   },
   "notifications": {
     "title": "Notifications",
@@ -93,7 +97,8 @@
       "approved": "{number} {title} was approved. You can download the signed file",
       "rejected": "{number} {title} was not approved: {note}",
       "cancelled": "{number} {title} was cancelled"
-    }
+    },
+    "no_modules": "This account cannot open any module yet, so you were brought here. Contact the administrator if you need access."
   },
   "profile": {
     "title": "Profile",
@@ -607,7 +612,8 @@
       "priority": "priority",
       "due_date": "due date",
       "assignee": "technician"
-    }
+    },
+    "cancel_confirm": "Cancel this repair request?"
   },
   "audit": {
     "title": "Audit log",
@@ -938,7 +944,8 @@
         "gave": "You have not asked anybody to decide for you.",
         "got": "Nobody has asked you to decide for them.",
         "everyone": "No delegations."
-      }
+      },
+      "cancel_confirm": "Cancel this delegation? The person will no longer be able to review for you."
     },
     "work": {
       "to_review": "Waiting for my review",
@@ -1031,7 +1038,8 @@
       "saved": "Draft saved",
       "sent": "Document sent for review",
       "done": "Document sent. No review needed, so it is done",
-      "cancelled": "Document cancelled"
+      "cancelled": "Document cancelled",
+      "deleted": "Draft deleted"
     },
     "new": {
       "title": "New document",
@@ -1279,5 +1287,20 @@
       "my_drafts": "Saved but not sent. Open it to carry on or send it.",
       "in_review": "Sent and waiting for the reviewers. It also says who it is stuck with and for how many days."
     }
+  },
+  "confirm": {
+    "title": "Please confirm",
+    "yes": "Confirm"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "label": "Theme: {mode} (tap to change)"
+  },
+  "form": {
+    "draft_saved": "Draft kept on this device",
+    "draft_restored": "Restored what you had typed",
+    "draft_discard": "Clear"
   }
 }

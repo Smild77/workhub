@@ -239,3 +239,60 @@ class LocaleTests(TestCase):
         ]
         for key in wanted:
             self.assertIn(key, th)
+
+
+class ThemeCssTests(TestCase):
+    """app.css is token-driven: colour literals live only in blocks that define --custom-properties."""
+
+    LITERAL = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")
+
+    def css(self):
+        text = (FRONTEND / "assets/css/app.css").read_text(encoding="utf-8")
+        return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+
+    def blocks(self, css):
+        # innermost { ... } blocks: (selector, body)
+        return [(m.group(1).strip(), m.group(2)) for m in re.finditer(r"([^{}]*)\{([^{}]*)\}", css)]
+
+    def test_no_colour_literals_outside_token_blocks(self):
+        bad = []
+        for selector, body in self.blocks(self.css()):
+            for decl in filter(None, (d.strip() for d in body.split(";"))):
+                name = decl.split(":", 1)[0].strip()
+                if name.startswith("--") or name == "color-scheme":
+                    continue
+                if self.LITERAL.search(decl):
+                    bad.append(f"{selector}: {decl}")
+        self.assertEqual(bad, [])
+
+    def tokens_of(self, selector_part):
+        out = []
+        for selector, body in self.blocks(self.css()):
+            if selector_part in selector:
+                out.append({d.split(":", 1)[0].strip(): d.split(":", 1)[1].strip() for d in body.split(";") if d.strip().startswith("--")})
+        return out
+
+    def test_dark_palette_copies_are_identical(self):
+        dark = [t for t in self.tokens_of(':root[data-theme="dark"], .board-body') if len(t) > 20]
+        fallback = [t for t in self.tokens_of(":root:not([data-theme])") if len(t) > 20]
+        self.assertEqual(len(dark), 1)
+        self.assertEqual(len(fallback), 2)  # prefers-color-scheme fallback + print (light) block
+        dark_fallback = next(t for t in fallback if t["--bg"] == dark[0]["--bg"])
+        self.assertEqual(dark[0], dark_fallback)
+
+    def test_print_block_is_the_light_palette(self):
+        light = [t for t in self.tokens_of(':root[data-theme="light"]') if len(t) > 20]
+        print_block = [t for t in self.tokens_of(':root[data-theme="dark"], :root:not([data-theme])') if len(t) > 20]
+        self.assertEqual(len(light), 1)
+        self.assertEqual(len(print_block), 1)
+        self.assertEqual(light[0], print_block[0])
+
+    def test_every_token_is_defined_in_both_themes(self):
+        css = self.css()
+        used = set(re.findall(r"var\((--[\w-]+)", css))
+        light = next(t for t in self.tokens_of(':root[data-theme="light"]') if len(t) > 20)
+        dark = next(t for t in self.tokens_of(':root[data-theme="dark"], .board-body') if len(t) > 20)
+        fixed = {k for t in self.tokens_of(":root") for k in t}
+        defined = set(light) | fixed
+        self.assertEqual(sorted(used - defined - {"--tv-card"} - set(k for t in self.tokens_of(".board-body") for k in t)), [])
+        self.assertEqual(sorted(set(light) - set(dark)), [], "token missing in the dark palette")
