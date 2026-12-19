@@ -92,7 +92,20 @@ cd workhub
 ./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz   # ⚠️ ข้อมูลปัจจุบันจะถูกแทนที่
 ```
 
-ตั้งให้รันทุกคืนด้วย cron: `crontab -e` แล้วใส่ `30 23 * * * cd /path/to/workhub && ./scripts/backup.sh >> backups/backup.log 2>&1` และก๊อปโฟลเดอร์ `backups` ไปเก็บไว้อีกเครื่องเป็นระยะ
+`./scripts/start.sh` ตั้ง cron สำรองข้อมูลทุกคืน 23:30 ให้เอง (ไม่ซ้ำถ้ารันซ้ำ, ดูด้วย `crontab -l`; ถ้าเครื่องไม่มี `crontab` สคริปต์จะบอกว่าไม่ได้ตั้ง) และ `./scripts/update.sh` สำรองก่อนอัปเดตทุกครั้ง ถ้าสำรองไม่สำเร็จจะหยุดไม่อัปเดต ควรก๊อปโฟลเดอร์ `backups` ไปเก็บไว้อีกเครื่องเป็นระยะ
+
+### ซ้อมกู้ข้อมูล (restore drill) — ทำก่อนใช้งานจริง และซ้ำทุกไตรมาส
+
+สำรองที่กู้ไม่ได้ = ไม่มีสำรอง ซ้อมในโปรเจกต์ compose แยก (ไม่แตะข้อมูลจริง):
+
+1. [ ] `./scripts/backup.sh` ได้ไฟล์ `backups/db-*.sql.gz` และ `media-*.tar.gz` ชุดใหม่
+2. [ ] เปิดโปรเจกต์ทดลองคนละพอร์ต: `export COMPOSE_PROJECT_NAME=wh-drill WORKHUB_HTTP_PORT=8080 WORKHUB_HTTPS_PORT=8443` แล้ว `docker compose up -d --build` (ฐานข้อมูลและไฟล์แนบเป็นชุดใหม่ว่างเปล่า แยกจากของจริง)
+3. [ ] กู้ชุดที่เพิ่งสำรอง: `./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz` (ในเชลล์เดียวกับข้อ 2 จึงกู้เข้าโปรเจกต์ทดลอง ไม่ใช่ของจริง)
+4. [ ] เปิด `https://<IP>:8443` ล็อกอินด้วยผู้ใช้จริง ตรวจ `/health.html`
+5. [ ] เช็กข้อมูล: จำนวนใบแจ้งซ่อม/คำขอรีวิว/เอกสารเท่าของจริง, เปิดใบล่าสุดดูไฟล์แนบและรูป, ดาวน์โหลดเอกสาร .docx สักใบแล้วเปิดได้
+6. [ ] ลบของทดลอง: `docker compose down -v` แล้ว `unset COMPOSE_PROJECT_NAME WORKHUB_HTTP_PORT WORKHUB_HTTPS_PORT`
+
+จดวันที่ซ้อมและผลไว้ ถ้าขั้นไหนไม่ผ่าน ให้แก้ก่อนเอาข้อมูลจริงขึ้น
 
 ## อัปเดตเวอร์ชัน
 

@@ -4,7 +4,7 @@
 #
 #   ./scripts/backup.sh
 #
-# Run it every night (Linux cron example, 23:30):
+# ./scripts/start.sh installs the nightly cron entry (23:30) by itself; to do it by hand:
 #   30 23 * * * cd /path/to/workhub && ./scripts/backup.sh >> backups/backup.log 2>&1
 # The health page (staff) warns if the newest db-*.sql.gz is older than 36 hours.
 # Then copy the backups folder to another machine/NAS now and then.
@@ -15,8 +15,13 @@ cd "$(dirname "$0")/.."
 mkdir -p backups
 stamp="$(date +%Y%m%d-%H%M)"
 
-docker compose exec -T db pg_dump -U workhub -d workhub --clean --if-exists | gzip > "backups/db-$stamp.sql.gz"
-docker compose exec -T web tar czf - -C /app/media . > "backups/media-$stamp.tar.gz"
+# Write to .part files and rename only when the command succeeded, so a failed run
+# never leaves a truncated file that looks like a good backup.
+trap 'rm -f backups/*.part' EXIT
+docker compose exec -T db pg_dump -U workhub -d workhub --clean --if-exists | gzip > "backups/db-$stamp.sql.gz.part"
+docker compose exec -T web tar czf - -C /app/media . > "backups/media-$stamp.tar.gz.part"
+mv "backups/db-$stamp.sql.gz.part" "backups/db-$stamp.sql.gz"
+mv "backups/media-$stamp.tar.gz.part" "backups/media-$stamp.tar.gz"
 
 for pattern in "db-*.sql.gz" "media-*.tar.gz"; do
   # shellcheck disable=SC2012

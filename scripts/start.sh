@@ -43,6 +43,29 @@ fi
 
 mkdir -p backups   # mounted read-only into the containers (health page checks the last backup)
 
+# Nightly backup at 23:30 via cron. Idempotent: the marker comment identifies our line
+# (one per install folder), so running start.sh again never adds a duplicate.
+install_backup_cron() {
+  local marker="# workhub-nightly-backup $PWD"
+  if ! command -v crontab >/dev/null 2>&1; then
+    echo "ไม่พบคำสั่ง crontab — ยังไม่ได้ตั้งสำรองข้อมูลอัตโนมัติ (ตั้งเองหรือรัน ./scripts/backup.sh เป็นระยะ)"
+    return 0
+  fi
+  local current
+  current="$(crontab -l 2>/dev/null || true)"
+  if printf '%s\n' "$current" | grep -qF -- "$marker"; then
+    echo "ตั้งสำรองข้อมูลอัตโนมัติไว้แล้ว (cron 23:30 ทุกคืน) — ไม่เพิ่มซ้ำ"
+    return 0
+  fi
+  local line="30 23 * * * cd '$PWD' && ./scripts/backup.sh >> backups/backup.log 2>&1 $marker"
+  if { printf '%s\n' "$current" | sed '/^$/d'; printf '%s\n' "$line"; } | crontab - 2>/dev/null; then
+    echo "ตั้งสำรองข้อมูลอัตโนมัติแล้ว: ทุกคืน 23:30 → backups/ (ดูด้วย crontab -l)"
+  else
+    echo "ตั้ง cron ไม่สำเร็จ — ยังไม่มีการสำรองอัตโนมัติ ให้รัน ./scripts/backup.sh เป็นระยะ"
+  fi
+}
+install_backup_cron
+
 # The release number is in VERSION; the git commit is shown next to it on the health page.
 WORKHUB_BUILD="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
 export WORKHUB_BUILD

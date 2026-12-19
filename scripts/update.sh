@@ -4,7 +4,7 @@
 #   ./scripts/update.sh
 #
 # Pulls the code, rebuilds, restarts, waits until the site answers.
-# (Back up first if you are nervous: ./scripts/backup.sh)
+# Takes a backup first (./scripts/backup.sh) and stops if the backup fails.
 set -euo pipefail
 # Git Bash on Windows: don't rewrite /app/... paths passed to docker.
 export MSYS_NO_PATHCONV=1
@@ -17,6 +17,11 @@ WORKHUB_BUILD="$(git rev-parse --short HEAD)"
 export WORKHUB_BUILD
 
 mkdir -p backups
+echo "สำรองข้อมูลก่อนอัปเดต..."
+if ! bash scripts/backup.sh; then
+  echo "สำรองข้อมูลไม่สำเร็จ จึงยังไม่อัปเดต (เช็กว่า docker compose ขึ้นอยู่และ backups/ เขียนได้ แล้วรันใหม่)"
+  exit 1
+fi
 docker compose up -d --build
 
 echo "รอเว็บพร้อม..."
