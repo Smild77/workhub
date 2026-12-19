@@ -104,6 +104,17 @@ class DraftTests(Base):
                 services.render_file(self.maker, doc)
         self.assertEqual(codes_of(ctx.exception), [("template", "render_failed")])
 
+    def test_total_too_large_for_the_amount_column(self):
+        tpl = self.import_active(self.gn, "GN-04", "ยอดใหญ่", docx_bytes(["{{ m_1:money }} {{ m_2:money }} {{ m_3:money }} {{ total:sum(m) }}"]), "t.docx")
+        big = "999999999999"
+        with self.assertRaises(ValidationError) as ctx:
+            services.create_draft(self.maker, tpl, title="x", data={"m_1": big, "m_2": big, "m_3": big})
+        self.assertEqual(codes_of(ctx.exception), [("data.total", "too_large")])
+        doc = services.create_draft(self.maker, tpl, title="x", data={"m_1": big})
+        with self.assertRaises(ValidationError) as ctx:
+            services.update_draft(self.maker, doc, updated_at=doc.updated_at, data={"m_2": "1"})
+        self.assertEqual(codes_of(ctx.exception), [("data.total", "too_large")])
+
     def test_invalid_date_and_number_in_fields(self):
         tpl = self.import_active(self.gn, "GN-02", "ทดสอบ", docx_bytes(["{{ d:date }} {{ n:number }}"]), "t.docx")
         with self.assertRaises(ValidationError) as ctx:

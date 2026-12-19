@@ -21,7 +21,7 @@ Errors (English message, code, params["field"]):
     template_locked                          field fields / amount_field   only a draft template can change
     category_not_found                       field category_id
     render_failed, template_file_missing     field template      the file could not be written
-    negative_total                           field data.<sum field>   a calculated total below zero
+    negative_total, too_large                field data.<sum field>   a calculated total below zero / 10^12 or more
     name_taken                               field name          category name used
     prefix_invalid / prefix_taken / prefix_reserved / prefix_locked   field prefix
     group_not_found                          field group_ids

@@ -117,6 +117,7 @@ MESSAGES = {
     "invalid_choice": "Choose one of the options",
     "invalid_date": "Enter a valid date",
     "invalid_value": "This value is not accepted",
+    "too_large": "This number is too large",
     "negative_total": "The total must not be negative",
 }
 
@@ -164,6 +165,8 @@ def check_totals(fields: list[dict], clean: dict) -> list[tuple[str, str, str]]:
     for name, total in compute_sums(fields, clean).items():
         if total < 0:
             problems.append((name, "negative_total", MESSAGES["negative_total"]))
+        elif total >= MAX_ABS:  # the amount column holds 12 integer digits (Decimal(14, 2))
+            problems.append((name, "too_large", MESSAGES["too_large"]))
     return problems
 
 
