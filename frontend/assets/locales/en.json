@@ -238,6 +238,7 @@
     "delegation_overlap": "These dates overlap an existing delegation",
     "user_not_found": "This user was not found",
     "invalid_number": "Enter a number",
+    "negative_total": "The total must not be negative",
     "invalid_date": "The date is not valid",
     "invalid_value": "This value is not accepted",
     "in_future": "The document date cannot be in the future",

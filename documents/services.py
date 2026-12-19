@@ -21,6 +21,7 @@ Errors (English message, code, params["field"]):
     template_locked                          field fields / amount_field   only a draft template can change
     category_not_found                       field category_id
     render_failed, template_file_missing     field template      the file could not be written
+    negative_total                           field data.<sum field>   a calculated total below zero
     name_taken                               field name          category name used
     prefix_invalid / prefix_taken / prefix_reserved / prefix_locked   field prefix
     group_not_found                          field group_ids
@@ -200,6 +201,8 @@ def _clean_department(value, user, errors) -> str:
 def _clean_values(template: FormTemplate, data, errors) -> dict:
     clean, problems = tvalues.clean_data(template.fields, data)
     errors.extend((f"data.{name}", code, message) for name, code, message in problems)
+    if not problems:  # totals only make sense when every input was readable
+        errors.extend((f"data.{name}", code, message) for name, code, message in tvalues.check_totals(template.fields, clean))
     return clean
 
 
@@ -333,6 +336,9 @@ def _render(template: FormTemplate, values: dict, system: dict):
         raise _invalid(str(exc), "render_failed", "template") from exc
     except OSError as exc:
         raise _invalid("The template file is missing", "template_file_missing", "template") from exc
+    except ValueError as exc:  # e.g. a total that cannot be written in words
+        log.warning("Render failed: %r", exc)
+        raise _invalid("The template could not be filled", "render_failed", "template") from exc
 
 
 def _render_document(doc: Document):

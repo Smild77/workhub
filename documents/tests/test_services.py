@@ -90,6 +90,20 @@ class DraftTests(Base):
         )
         self.assertFalse(Document.objects.filter(template=tpl).exists())
 
+    def test_negative_total_is_a_field_error_and_a_render_value_error_is_render_failed(self):
+        from unittest import mock
+
+        tpl = self.import_active(self.gn, "GN-03", "ยอด", docx_bytes(["{{ n_1:number }} {{ n_2:number }} {{ total:sum(n) }}"]), "t.docx")
+        with self.assertRaises(ValidationError) as ctx:
+            services.create_draft(self.maker, tpl, title="x", data={"n_1": "5", "n_2": "-9"})
+        self.assertEqual(codes_of(ctx.exception), [("data.total", "negative_total")])
+        doc = services.create_draft(self.maker, tpl, title="x", data={"n_1": "5", "n_2": "-4"})
+        self.assertEqual(doc.amount, Decimal("1.00"))
+        with mock.patch("documents.services.render", side_effect=ValueError("boom")):
+            with self.assertRaises(ValidationError) as ctx:
+                services.render_file(self.maker, doc)
+        self.assertEqual(codes_of(ctx.exception), [("template", "render_failed")])
+
     def test_invalid_date_and_number_in_fields(self):
         tpl = self.import_active(self.gn, "GN-02", "ทดสอบ", docx_bytes(["{{ d:date }} {{ n:number }}"]), "t.docx")
         with self.assertRaises(ValidationError) as ctx:

@@ -117,6 +117,7 @@ MESSAGES = {
     "invalid_choice": "Choose one of the options",
     "invalid_date": "Enter a valid date",
     "invalid_value": "This value is not accepted",
+    "negative_total": "The total must not be negative",
 }
 
 
@@ -154,6 +155,16 @@ def compute_sums(fields: list[dict], clean: dict) -> dict[str, Decimal]:
                     total += Decimal(v)
         sums[spec["name"]] = money(total)
     return sums
+
+
+def check_totals(fields: list[dict], clean: dict) -> list[tuple[str, str, str]]:
+    """Problems with the calculated sum fields: [(sum field name, code, message)].
+    A total is written in words (baht text) and stored, so it must make sense."""
+    problems = []
+    for name, total in compute_sums(fields, clean).items():
+        if total < 0:
+            problems.append((name, "negative_total", MESSAGES["negative_total"]))
+    return problems
 
 
 def amount_of(fields: list[dict], amount_field: str, clean: dict) -> Decimal | None:
