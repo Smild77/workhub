@@ -50,7 +50,7 @@ cd workhub
 
 **เปิดจากเครื่องอื่น:** `https://<IP ของเซิร์ฟเวอร์>` โดย IP ต้องอยู่ใน `DJANGO_ALLOWED_HOSTS` ในไฟล์ `.env` (สคริปต์ใส่ IP แรกของเครื่องให้ตอนสร้าง `.env`) ถ้าเพิ่ม IP/ชื่อใหม่: แก้ `.env` แล้วรัน `./scripts/make-certs.sh <IP>` และ `docker compose up -d`
 
-**ติดตั้ง `ca.crt` บนเครื่องผู้ใช้:** เบราว์เซอร์จะเตือน "ไม่ปลอดภัย" จนกว่าจะติดตั้งไฟล์ `deploy/certs/ca.crt` (ใบรับรองของ "CA บริษัท" ที่สร้างเอง) ติดตั้งครั้งเดียวต่อเครื่อง วิธีทำบน Windows / Android / iPhone อยู่ใน [deploy/certs/README.md](deploy/certs/README.md) ห้ามแจก `ca.key`
+**ติดตั้ง `ca.crt` บนเครื่องผู้ใช้:** เบราว์เซอร์จะเตือน "ไม่ปลอดภัย" จนกว่าจะติดตั้งไฟล์ `deploy/certs/ca.crt` (ใบรับรองของ "CA บริษัท" ที่สร้างเอง) ติดตั้งครั้งเดียวต่อเครื่อง วิธีทำบน Windows / Android / iPhone อยู่ใน [deploy/certs/README.md](deploy/certs/README.md) ห้ามแจก `ca.key` และหลังออกใบรับรองเสร็จให้ย้าย `ca.key` ออกจากเซิร์ฟเวอร์ไปเก็บที่ปลอดภัย (nginx ใช้แค่ `server.crt`/`server.key`; ต้องใช้ `ca.key` ตอนต่ออายุเท่านั้น) — ดูรายละเอียดใน [deploy/certs/README.md](deploy/certs/README.md)
 
 เปลี่ยนพอร์ตได้ที่ `WORKHUB_HTTP_PORT` / `WORKHUB_HTTPS_PORT` ใน `.env` (ถ้า HTTPS ไม่ใช่ 443 ต้องพิมพ์ `https://<IP>:<พอร์ต>` เอง)
 

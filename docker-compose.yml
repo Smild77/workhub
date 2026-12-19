@@ -80,7 +80,8 @@ services:
       - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./frontend:/srv/frontend:ro
       - media:/srv/media:ro
-      - ./deploy/certs:/etc/nginx/certs:ro
+      - ./deploy/certs/server.crt:/etc/nginx/certs/server.crt:ro   # only the site cert and key; never ca.key
+      - ./deploy/certs/server.key:/etc/nginx/certs/server.key:ro
     depends_on:
       web:
         condition: service_healthy
