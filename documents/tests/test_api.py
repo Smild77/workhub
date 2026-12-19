@@ -248,7 +248,8 @@ class DocumentApiTests(ApiBase):
 
     def test_visible_but_not_yours_is_403_for_writes(self):
         d = self.create_as(self.maker)
-        self.login(self.acc1)  # sees every FN document through the category group
+        self.post(f"/documents/{d['number']}/submit", {"updated_at": d["updated_at"]})
+        self.login(self.acc1)  # sees every sent FN document through the category group
         self.assertEqual(self.get(f"/documents/{d['number']}").status_code, 200)
         self.assertEqual(self.get(f"/documents/{d['number']}").json()["actions"], ["download"])
         self.assert_error(self.patch(f"/documents/{d['number']}", {"updated_at": d["updated_at"], "title": "x"}), 403, "forbidden")
@@ -312,12 +313,15 @@ class DocumentApiTests(ApiBase):
             self.assert_error(self.get("/documents", **bad), 400, "invalid_choice" if field != "date_from" else "invalid_date", field)
 
     def test_scope_all_follows_visibility(self):
-        self.create_as(self.maker)
+        draft = self.create_as(self.maker)
         mine = self.create_as(self.maker2, title="ของคนอื่น")
+        self.post(f"/documents/{mine['number']}/submit", {"updated_at": mine["updated_at"]})
         self.login(self.maker)
         self.assertEqual(self.get("/documents", scope="all").json()["count"], 1)  # only his own
         self.login(self.acc1)
-        self.assertEqual(self.get("/documents", scope="all").json()["count"], 2)  # the category group sees every FN document
+        self.assertEqual(self.get("/documents", scope="all").json()["count"], 1)  # the category group sees every SENT FN document...
+        self.assertEqual(self.get(f"/documents/{draft['number']}").status_code, 404)  # ...but not somebody's draft
+        self.assertEqual(self.get(f"/documents/{mine['number']}").status_code, 200)
         self.assertEqual(self.get("/documents").json()["count"], 0)  # "mine" is his own
         self.login(self.manager)
         self.assertEqual(self.get("/documents", scope="all").json()["count"], 2)
@@ -354,7 +358,7 @@ class DocumentApiTests(ApiBase):
         self.login(self.acc1)  # a category group member sees the whole category
         r = self.get("/dashboard").json()
         self.assertEqual((r["my_drafts"], r["in_review"], r["amount_this_month"]), (0, 1, "1250.50"))
-        self.assertIn(a["number"], [i["number"] for i in self.get("/documents", scope="all", status="draft").json()["items"]])
+        self.assertNotIn(a["number"], [i["number"] for i in self.get("/documents", scope="all", status="draft").json()["items"]])  # not others' drafts
 
 
 class TemplateApiTests(ApiBase):

@@ -138,7 +138,8 @@ def can_view(user, doc: Document) -> bool:
         return False
     if level >= Level.MANAGE or user.pk in (doc.requester_id, doc.created_by_id):
         return True
-    if doc.category.groups.filter(pk__in=user.groups.values("pk")).exists():
+    # Other people's drafts are private to their maker (and MANAGE): group members see a document once it is sent.
+    if doc.status != S.DRAFT and doc.category.groups.filter(pk__in=user.groups.values("pk")).exists():
         return True
     return bool(doc.review_id and review_services.can_view(user, doc.review))
 
@@ -317,6 +318,8 @@ def step_signers(review: ReviewRequest | None) -> dict[int, dict]:
 
 
 def _system_values(doc: Document) -> dict:
+    """Signatures appear only where they mean something: the requester's once the document
+    was sent, the approvers' (name, date, signature) only on an approved document."""
     return {
         "doc_number": doc.number,
         "doc_date": doc.doc_date,
@@ -324,8 +327,8 @@ def _system_values(doc: Document) -> dict:
         "requester": display_name(doc.requester),
         "department": doc.department,
         "today": timezone.localdate(),
-        "requester_sign": signature_png(doc.requester),
-        "steps": step_signers(doc.review),
+        "requester_sign": signature_png(doc.requester) if doc.submitted_at else None,
+        "steps": step_signers(doc.review) if doc.status in Document.COMPLETED else {},
     }
 
 
@@ -382,6 +385,7 @@ def submit(user, doc: Document, *, updated_at, note="", http_request=None) -> Do
             _event(doc, user, K.FLOW, "submitted")
             _event(doc, user, K.FLOW, "done")
         else:
+            doc.submitted_at = now  # before the file is made: the requester's signature appears from now on
             review = review_services.submit(
                 user,
                 title=truncatechars(str(doc), ReviewRequest._meta.get_field("title").max_length),

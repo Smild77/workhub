@@ -67,7 +67,9 @@ def visible_queryset(user):
     if level < Level.VIEW:
         return qs.none()
     mine = Q(requester=user) | Q(created_by=user)
-    in_group = Q(category_id__in=Category.objects.filter(groups__in=user.groups.all()).values("pk"))
+    in_group = Q(category_id__in=Category.objects.filter(groups__in=user.groups.all()).values("pk")) & ~Q(
+        status=S.DRAFT  # somebody else's draft is not for the group to see
+    )
     cond = mine | in_group
     if get_level(user, "review") >= Level.VIEW:  # the reviewers of a document may open it
         cond |= Q(review_id__in=review_selectors.visible_queryset(user).values("pk"))

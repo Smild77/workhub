@@ -458,14 +458,19 @@ class DownloadTests(Base):
         for user in (self.maker2, self.other, self.nobody):
             with self.assertRaises(PermissionDenied):
                 services.render_file(user, doc)
-        services.render_file(self.acc1, doc)  # category group
+        with self.assertRaises(PermissionDenied):
+            services.render_file(self.acc1, doc)  # category group: not somebody's draft...
         services.render_file(self.manager, doc)
+        doc = self.submit(doc)
+        services.render_file(self.acc1, doc)  # ...but once it is sent
         self.assertEqual(self.events(doc).count("downloaded"), 2)
 
     def test_an_unreadable_signature_leaves_the_place_blank(self):
         profile = Profile.for_user(self.maker)
         profile.signature.save("broken.png", ContentFile(b"this is not a picture"))
         doc = self.draft()
+        Document.objects.filter(pk=doc.pk).update(submitted_at=timezone.now())  # the requester signs once it was sent
+        doc = self.fresh(doc)
         with self.assertLogs("documents.services", level="WARNING"):
             data, _, _ = services.render_file(self.maker, doc)
         self.assertEqual(len(docx.Document(io.BytesIO(data)).inline_shapes), 0)
@@ -474,6 +479,28 @@ class DownloadTests(Base):
         with self.assertLogs("documents.services", level="WARNING"):
             data, _, _ = services.render_file(self.maker, doc)
         self.assertIn("ร้านวัสดุ", rendered_text(data))
+
+    def test_signatures_only_where_they_mean_something(self):
+        for user in (self.sup, self.acc1, self.mgr):
+            self.signature(user)
+
+        def shapes(d):
+            return len(docx.Document(io.BytesIO(services.render_file(self.maker, d)[0])).inline_shapes)
+
+        doc = self.draft()
+        self.assertEqual(shapes(doc), 0)  # a draft carries no signature at all
+        doc = self.submit(doc)
+        self.assertEqual(shapes(doc), 1)  # requester only
+        self.decide(self.sup, doc)
+        self.assertEqual(shapes(self.fresh(doc)), 1)  # a step passed, but the document is not approved yet
+        self.decide(self.acc1, doc)
+        doc = self.decide(self.mgr, doc)
+        self.assertEqual(shapes(doc), 4)  # approved: requester + 3 steps
+        rejected = self.submit(self.draft())
+        self.decide(self.sup, rejected)
+        self.decide(self.acc1, rejected, "reject", comment="no")
+        self.assertEqual(self.fresh(rejected).status, S.REJECTED)
+        self.assertEqual(shapes(self.fresh(rejected)), 1)  # approved steps of a rejected document stay unsigned
 
     def test_each_download_shows_the_values_stored_now(self):
         doc = self.draft()
@@ -487,6 +514,9 @@ class DownloadTests(Base):
             self.maker, tpl, title="ซื้อสว่าน", data={"vendor": "ร้านเอ", "item_1": "สว่าน", "qty_1": "2", "price_1": "1500.50"}
         )
         self.assertEqual(self.fresh(doc).amount, None)  # no single total field in this template
+        self.assertEqual(len(openpyxl.load_workbook(io.BytesIO(services.render_file(self.maker, doc)[0])).active._images), 0)  # a draft is unsigned
+        Document.objects.filter(pk=doc.pk).update(submitted_at=timezone.now())
+        doc = self.fresh(doc)
         data, name, content_type = services.render_file(self.maker, doc)
         self.assertEqual(name, f"{doc.number}.xlsx")
         ws = openpyxl.load_workbook(io.BytesIO(data)).active
