@@ -24,9 +24,22 @@
     set: function (key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ } },
   };
 
+  // The one same-site check (used by the login ?next= and by safeUrl). Resolves like a browser does
+  // (tabs and newlines are dropped, a backslash counts as a slash), then accepts only our own origin.
+  // Returns "path?query#hash", or `fallback` for anything else.
+  window.sameSitePath = function (url, fallback) {
+    if (typeof url !== "string" || !url) return fallback;
+    try {
+      var u = new URL(url, location.origin);
+      return u.origin === location.origin ? u.pathname + u.search + u.hash : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  };
+
   // Only follow URLs that stay on this site.
   window.safeUrl = function (url) {
-    return typeof url === "string" && url.charAt(0) === "/" && url.charAt(1) !== "/" ? url : "#";
+    return window.sameSitePath(url, "#");
   };
 
   // Icon names (see the sprite in partials/header.html) for each module key.

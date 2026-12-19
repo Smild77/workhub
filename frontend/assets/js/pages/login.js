@@ -1,9 +1,8 @@
 // Login page.
 function loginPage() {
-  // Only same-site paths are allowed as ?next= (blocks https://evil.example and //evil.example).
+  // Only same-site paths are allowed as ?next= (see sameSitePath in ui.js).
   function nextUrl() {
-    var next = new URLSearchParams(location.search).get("next") || "/";
-    return next.charAt(0) === "/" && next.charAt(1) !== "/" && next.charAt(1) !== "\\" ? next : "/";
+    return window.sameSitePath(new URLSearchParams(location.search).get("next"), "/");
   }
   return {
     username: "",
