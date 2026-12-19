@@ -386,6 +386,25 @@ class FileObjectHookCleanupTests(TestCase):
 
 
 class NumberingTests(TestCase):
+    def test_year_mode_is_locked_by_the_first_number(self):
+        from django.utils import timezone
+
+        from core.checks import doc_year_mode_matches_env
+        from core.models import SystemSetting
+
+        be_yy = (timezone.localdate().year + 543) % 100
+        ce_yy = timezone.localdate().year % 100
+        with override_settings(WORKHUB_DOC_YEAR="be"):
+            self.assertTrue(services.next_document_number("MR").startswith(f"MR-{be_yy:02d}"))
+            self.assertEqual(SystemSetting.objects.get(key="doc_year").value, "be")
+            self.assertEqual(doc_year_mode_matches_env(None), [])
+        with override_settings(WORKHUB_DOC_YEAR="ce"):  # .env changed later: ignored, and warned about
+            n = services.next_document_number("MR")
+            self.assertTrue(n.startswith(f"MR-{be_yy:02d}") and n.endswith("-0002"), n)
+            self.assertEqual(services.document_year(timezone.localdate()), timezone.localdate().year + 543)
+            self.assertEqual([w.id for w in doc_year_mode_matches_env(None)], ["core.W001"])
+        self.assertNotEqual(be_yy, ce_yy)
+
     @override_settings(WORKHUB_DOC_YEAR="be")
     def test_buddhist_year(self):
         from django.utils import timezone

@@ -99,7 +99,7 @@
 ## 7. เลขที่เอกสาร
 
 - ออกผ่าน `core.services.next_document_number(key)` เท่านั้น
-- รูปแบบตั้งต่อหมวด เช่น `MR-{yy}{mm}-{seq:4}` ปีเป็น พ.ศ. หรือ ค.ศ. ตาม `WORKHUB_DOC_YEAR` (`be` ค่าเริ่มต้น / `ce`) ล็อกเมื่อมีเอกสารใบแรก
+- รูปแบบตั้งต่อหมวด เช่น `MR-{yy}{mm}-{seq:4}` ปีเป็น พ.ศ. หรือ ค.ศ. ตาม `WORKHUB_DOC_YEAR` (`be` ค่าเริ่มต้น / `ce`) **ล็อกตอนออกเลขใบแรก:** `next_document_number` บันทึกค่าลงตาราง `core.SystemSetting` (key `doc_year`) แล้วใช้ค่าที่บันทึกตลอดไป (รวมถึงวันที่ที่พิมพ์ใน `document_year`) ถ้าแก้ `.env` ภายหลังค่าใหม่จะถูกละเลย และ `manage.py check --database default` / `migrate` จะเตือน `core.W001`
 
 ## 8. ความปลอดภัย
 

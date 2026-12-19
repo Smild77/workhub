@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import docx
 import openpyxl
-from django.test import SimpleTestCase, override_settings
+from django.test import TestCase, override_settings
 
 from documents import examples
 from documents.templating.parse import parse_template
@@ -55,7 +55,7 @@ def render_word(paragraphs, values, sys=None, **kw):
     return out
 
 
-class RenderWordTests(SimpleTestCase):
+class RenderWordTests(TestCase):
     def test_values_are_never_evaluated_as_template_code_even_with_footnotes_in_many_sections(self):
         import zipfile
 
@@ -193,7 +193,7 @@ class RenderWordTests(SimpleTestCase):
         self.assertEqual(len(docx.Document(io.BytesIO(out)).inline_shapes), 4)
 
 
-class RenderExcelTests(SimpleTestCase):
+class RenderExcelTests(TestCase):
     def render(self, cells, values, sys=None, sheets=None):
         data = xlsx_bytes(sheets or {"Sheet1": cells})
         out, name, ct = render(template(data, "xlsx"), values, sys or system())

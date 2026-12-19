@@ -7,7 +7,7 @@ class CoreConfig(AppConfig):
     verbose_name = "ส่วนกลาง"
 
     def ready(self):
-        from . import signals  # noqa: F401  (signals registers receivers)
+        from . import checks, signals  # noqa: F401  (signals registers receivers; checks registers system checks)
 
         # Modules register themselves with a frontend_path in their own
         # AppConfig.ready() (maintenance, reviews, documents). A module that is

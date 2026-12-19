@@ -16,7 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .images import shrink_image
-from .models import Attachment, AuditLog, DocumentCounter, Notification
+from .models import Attachment, AuditLog, DocumentCounter, Notification, SystemSetting
 
 # --- Notifications -------------------------------------------------------------
 
@@ -106,19 +106,37 @@ def audit(actor, module: str, action: str, message: str, obj=None, request=None)
 # --- Document numbers ----------------------------------------------------------
 
 
+DOC_YEAR_KEY = "doc_year"
+
+
+def configured_year_mode() -> str:
+    """What .env asks for: "be" (Buddhist Era, default) or "ce"."""
+    return "be" if settings.WORKHUB_DOC_YEAR == "be" else "ce"
+
+
+def doc_year_mode() -> str:
+    """The year mode in use. Once the first document number was issued it is the value
+    saved in the database (a later change of WORKHUB_DOC_YEAR does not apply: it would
+    restart the counters); until then it is the configured one."""
+    stored = SystemSetting.objects.filter(key=DOC_YEAR_KEY).values_list("value", flat=True).first()
+    return stored if stored in ("be", "ce") else configured_year_mode()
+
+
 def document_year(when) -> int:
-    """Year used in document numbers: Buddhist Era (default) or Common Era,
-    from settings.WORKHUB_DOC_YEAR ("be" / "ce")."""
-    return when.year + 543 if settings.WORKHUB_DOC_YEAR == "be" else when.year
+    """Year used in document numbers and printed dates: Buddhist Era or Common Era (see doc_year_mode)."""
+    return when.year + 543 if doc_year_mode() == "be" else when.year
 
 
 def next_document_number(prefix: str, when=None, digits: int = 4) -> str:
     """Return e.g. MR-6912-0007 (พ.ศ. 2569, Dec). The counter restarts every
-    month per prefix. Safe under concurrent requests (row lock on Postgres)."""
+    month per prefix. Safe under concurrent requests (row lock on Postgres).
+    The first call saves the year mode in the database and locks it."""
     when = timezone.localtime(when or timezone.now())
-    period = f"{document_year(when) % 100:02d}{when.month:02d}"
-    key = f"{prefix}-{period}"
     with transaction.atomic():
+        setting, _ = SystemSetting.objects.get_or_create(key=DOC_YEAR_KEY, defaults={"value": configured_year_mode()})
+        year = when.year + 543 if setting.value == "be" else when.year
+        period = f"{year % 100:02d}{when.month:02d}"
+        key = f"{prefix}-{period}"
         counter, _ = DocumentCounter.objects.select_for_update().get_or_create(key=key)
         counter.last_value += 1
         counter.save(update_fields=["last_value"])

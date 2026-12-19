@@ -161,6 +161,21 @@ class AuditLog(models.Model):
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.actor} {self.action}"
 
 
+class SystemSetting(models.Model):
+    """A few values that must not change once the system is in use (e.g. the year mode
+    of document numbers, saved when the first number is issued)."""
+
+    key = models.CharField(max_length=40, unique=True)
+    value = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name = "ค่าระบบที่ล็อกแล้ว"
+        verbose_name_plural = "ค่าระบบที่ล็อกแล้ว"
+
+    def __str__(self):
+        return f"{self.key} = {self.value}"
+
+
 class DocumentCounter(models.Model):
     """Running numbers for document numbers like MR-2612-0007."""
 
