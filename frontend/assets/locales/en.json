@@ -198,6 +198,8 @@
     "password_entirely_numeric": "The password cannot be only numbers",
     "password_too_similar": "The password is too similar to your personal information",
     "invalid_choice": "Invalid choice",
+    "greater_than_equal": "The value is too small",
+    "less_than_equal": "The value is too large",
     "invalid_file_type": "This file type is not supported",
     "file_too_large": "The file is too large",
     "image_too_large": "The picture has too many pixels (max 40 megapixels). Reduce it and try again.",

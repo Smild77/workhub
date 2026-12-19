@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Any
 
-from ninja import Schema
+from ninja import Field, Schema
 from pydantic import field_validator
 
 
@@ -56,7 +56,7 @@ class CompleteIn(Schema):
     cause: str = ""
     action_taken: str = ""
     parts_used: str = ""
-    work_minutes: int | None = None
+    work_minutes: int | None = Field(None, ge=0, le=10080)  # up to one week
     note: str = ""
 
     @field_validator("work_minutes", mode="before")

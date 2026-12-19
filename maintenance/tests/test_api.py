@@ -409,6 +409,19 @@ class EditTests(ApiCase):
         self.assertEqual(self.patch(f"/tickets/{t.number}", {"title": "x"}).status_code, 200)
 
 
+class CompleteValidationTests(ApiCase):
+    def test_work_minutes_must_be_a_sane_number(self):
+        t = services.perform(self.ticket(), self.tech, "accept")
+        t = services.perform(t, self.tech, "start")
+        self.login(self.tech)
+        for bad in ("-5", "10081", "99999999999999"):
+            r = self.form(f"/tickets/{t.number}/complete", {"action_taken": "x", "work_minutes": bad})
+            self.assertEqual(r.status_code, 422, (bad, r.content))
+            self.assertTrue(r.json()["errors"][0]["field"].endswith("work_minutes"))
+        r = self.form(f"/tickets/{t.number}/complete", {"action_taken": "x", "work_minutes": "10080"})
+        self.assertEqual(r.status_code, 200, r.content)
+
+
 class FullFlowTests(ApiCase):
     def test_whole_life_of_a_ticket_over_http(self):
         # reporter creates with a photo
