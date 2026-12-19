@@ -11,7 +11,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card notfound-box" x-show="notFound" x-cloak>
     <h2 x-text="$t('documents.notfound.title')">We cannot find this document</h2>
@@ -23,12 +23,12 @@
   <template x-if="d">
   <div>
     <div class="page-head">
-      <div style="min-width:0">
-        <h1 style="overflow-wrap:anywhere" x-text="d.title"></h1>
-        <p class="sub row" style="gap:.4rem">
+      <div class="minw-0">
+        <h1 class="wrap-any" x-text="d.title"></h1>
+        <p class="sub row gap-04">
           <span x-text="d.number"></span>
           <span class="badge" :class="'ds-' + d.status" x-text="$t('documents.status.' + d.status)"></span>
-          <a href="/help.html#documents" class="muted" style="font-size:.85rem" x-text="$t('documents.what_status')">What does this status mean?</a>
+          <a href="/help.html#documents" class="muted fs-sm" x-text="$t('documents.what_status')">What does this status mean?</a>
         </p>
       </div>
     </div>
@@ -39,11 +39,11 @@
       <a class="btn secondary" x-show="can('edit')" :href="'/documents/fill.html?no=' + encodeURIComponent(d.number)" x-text="$t('documents.doc.edit')">Edit</a>
       <button type="button" class="btn success" x-show="can('submit')" :disabled="busy" @click="confirm = 'send'" x-text="$t('documents.doc.send')">Send</button>
       <button type="button" class="btn danger" x-show="can('cancel')" :disabled="busy" @click="confirm = 'cancel'" x-text="$t('documents.doc.cancel')">Cancel</button>
-      <button type="button" class="btn danger" x-show="can('delete')" :disabled="busy" @click="confirm = 'delete'" x-text="$t('documents.doc.delete')">Delete draft</button>
+      <button type="button" class="btn danger" x-show="can('delete')" :disabled="busy" @click="remove()" x-text="$t('documents.doc.delete')">Delete draft</button>
     </div>
 
     <!-- confirms -->
-    <section class="card attention" x-show="confirm === 'send'" x-cloak style="margin-bottom:1rem">
+    <section class="card attention mb-1" x-show="confirm === 'send'" x-cloak>
       <h3 x-text="$t('documents.doc.confirm_send')">Send this document?</h3>
       <p x-text="needsReview ? $t('documents.fill.send_via', {route: routeName}) : $t('documents.fill.send_no_review')"></p>
       <div class="field" x-show="needsReview">
@@ -55,7 +55,7 @@
         <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')">Cancel</button>
       </div>
     </section>
-    <section class="card danger" x-show="confirm === 'cancel'" x-cloak style="margin-bottom:1rem">
+    <section class="card danger mb-1" x-show="confirm === 'cancel'" x-cloak>
       <h3 x-text="$t('documents.doc.confirm_cancel')">Cancel this document?</h3>
       <p class="muted" x-text="d.status === 'in_review' ? $t('documents.doc.cancel_in_review') : $t('documents.doc.cancel_help')"></p>
       <div class="field">
@@ -65,14 +65,6 @@
       <div class="btn-row">
         <button type="button" class="btn danger" :disabled="busy" @click="cancel()" x-text="$t('documents.doc.cancel_yes')">Yes, cancel it</button>
         <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('documents.doc.cancel_no')">No, keep it</button>
-      </div>
-    </section>
-    <section class="card danger" x-show="confirm === 'delete'" x-cloak style="margin-bottom:1rem">
-      <h3 x-text="$t('documents.doc.confirm_delete')">Delete this draft?</h3>
-      <p class="muted" x-text="$t('documents.doc.delete_help')"></p>
-      <div class="btn-row">
-        <button type="button" class="btn danger" :disabled="busy" @click="remove()" x-text="$t('documents.doc.delete_yes')">Yes, delete</button>
-        <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')">Cancel</button>
       </div>
     </section>
 
@@ -89,7 +81,7 @@
           <template x-for="b in blocks" :key="b.type === 'table' ? b.id : b.f.name">
             <div>
               <template x-if="b.type === 'field'">
-                <dl class="kv" style="margin-bottom:.5rem">
+                <dl class="kv mb-05">
                   <dt x-text="dc.label(b.f)"></dt>
                   <dd :style="b.f.type === 'sum' ? 'font-weight:700' : ''"><span :class="{prewrap: b.f.type === 'longtext'}" x-text="shown(b.f)"></span><span class="muted" x-show="shown(b.f) === ''">-</span>
                     <div class="baht-text" x-show="b.f.type === 'sum' && sums[b.f.name]" x-text="dc.bahtText(sums[b.f.name])"></div>
@@ -97,7 +89,7 @@
                 </dl>
               </template>
               <template x-if="b.type === 'table'">
-                <div class="table-wrap" style="margin-bottom:.75rem">
+                <div class="table-wrap mb-075">
                   <table class="rowtable view table">
                     <thead><tr><th></th><template x-for="c in b.columns" :key="c.key"><th :class="{num: c.type === 'money' || c.type === 'number'}" x-text="c.label"></th></template></tr></thead>
                     <tbody>
@@ -129,7 +121,7 @@
                 <template x-if="d.review.status === 'in_review' && d.review.waiting_on.length"><dd><span x-text="d.review.waiting_on.join(', ')"></span> · <b :style="dc.daysSince(d.review.waiting_since) >= 2 ? 'color:var(--danger)' : ''" x-text="dc.days(dc.daysSince(d.review.waiting_since))"></b></dd></template>
                 <dt x-text="$t('documents.doc.review_number')">Review no.</dt><dd x-text="d.review.number"></dd>
               </dl>
-              <a class="btn secondary small" style="margin-top:.6rem" :href="safeUrl(d.review.url)" x-text="$t('documents.doc.open_review')">Open the review</a>
+              <a class="btn secondary small mt-06" :href="safeUrl(d.review.url)" x-text="$t('documents.doc.open_review')">Open the review</a>
             </div>
           </template>
         </section>

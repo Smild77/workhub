@@ -15,7 +15,7 @@
 
   <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
 
-  <form class="card" style="max-width:760px" @submit.prevent="save()" novalidate x-show="ready" x-cloak>
+  <form class="card maxw-760" @submit.prevent="save()" novalidate x-show="ready" x-cloak>
     <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
     <div class="field" :class="{'has-error': errs.name}">
       <label for="e_name"><span data-i18n="review.routes.name">Route name</span> <span class="req">*</span></label>
@@ -36,7 +36,7 @@
     <div :class="{'has-error': errs.steps}">
       <!--# include virtual="/partials/reviews-steps-editor.html" -->
     </div>
-    <div style="height:1rem"></div>
+    <div class="h-1"></div>
     <div class="btn-row">
       <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('common.save')"></button>
       <a class="btn ghost" href="/reviews/routes.html" data-i18n="common.cancel">Cancel</a>

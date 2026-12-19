@@ -17,7 +17,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
   <p class="empty" x-show="forbidden" x-cloak data-i18n="health.staff_only">This page is for staff only.</p>
@@ -59,7 +59,7 @@
     </section>
 
     <section class="card flush">
-      <h2 style="padding:1rem 1rem 0" data-i18n="health.jobs">Scheduled jobs</h2>
+      <h2 class="pad-card-head" data-i18n="health.jobs">Scheduled jobs</h2>
       <ul class="rows">
         <template x-for="j in (data ? data.jobs : [])" :key="j.name">
           <li class="trow">

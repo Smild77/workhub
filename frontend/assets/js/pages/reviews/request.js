@@ -227,15 +227,18 @@ function reviewRequestPage() {
     cancel: function () {
       var self = this;
       if (self.busy) return;
-      self.busy = true;
-      api.post(self.url() + "/cancel", { note: self.cancelNote.trim() }).then(
-        function (t) {
-          self.busy = false;
-          self.render(t);
-          Alpine.store("toast").show(i18n.t("review.toast.cancel"));
-        },
-        function (err) { self.failed(err); }
-      );
+      confirmDialog({ title: i18n.t("review.cancel.confirm"), confirm: i18n.t("review.cancel.yes"), cancel: i18n.t("review.cancel.no") }).then(function (ok) {
+        if (!ok) return;
+        self.busy = true;
+        api.post(self.url() + "/cancel", { note: self.cancelNote.trim() }).then(
+          function (t) {
+            self.busy = false;
+            self.render(t);
+            Alpine.store("toast").show(i18n.t("review.toast.cancel"));
+          },
+          function (err) { self.failed(err); }
+        );
+      });
     },
 
     sendComment: function () {

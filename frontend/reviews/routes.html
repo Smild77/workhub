@@ -10,7 +10,7 @@
   <div class="page-head">
     <div>
       <h1><span data-i18n="review.routes.title">Review routes</span>
-        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.routes.tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></h1>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.routes.tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></h1>
       <p class="sub" data-i18n="review.routes.sub">Ready-made chains of steps that people pick when they send a request.</p>
     </div>
     <a class="btn" x-show="allowed" x-cloak href="/reviews/route-edit.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.routes.new">New route</span></a>
@@ -19,7 +19,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
   <section class="card flush" x-show="allowed" x-cloak>

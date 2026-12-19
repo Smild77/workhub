@@ -11,7 +11,7 @@
 
   <div class="err-box" x-show="loadError" x-cloak role="alert">
     <span x-text="loadError"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card notfound-box" x-show="notFound" x-cloak>
     <h2 x-text="$t('documents.notfound.title')">We cannot find this document</h2>
@@ -28,14 +28,14 @@
   <template x-if="ready">
   <div>
     <div class="page-head">
-      <div style="min-width:0">
-        <h1 style="overflow-wrap:anywhere" x-text="doc ? $t('documents.fill.title_edit', {number: doc.number}) : $t('documents.fill.title_new')"></h1>
-        <p class="sub row" style="gap:.4rem">
+      <div class="minw-0">
+        <h1 class="wrap-any" x-text="doc ? $t('documents.fill.title_edit', {number: doc.number}) : $t('documents.fill.title_new')"></h1>
+        <p class="sub row gap-04">
           <span class="kind-ico" :class="tpl.kind" x-text="tpl.kind === 'xlsx' ? 'X' : 'W'"></span>
           <b x-text="tpl.name"></b>
           <span x-text="tpl.code + ' · ' + $t('documents.rev_n', {n: tpl.revision}) + ' · ' + dc.kindName(tpl.kind)"></span>
           <span class="badge" :class="'ds-' + (doc ? doc.status : 'draft')" x-text="$t('documents.status.' + (doc ? doc.status : 'draft'))"></span>
-          <a href="/help.html#documents" class="muted" style="font-size:.85rem" x-text="$t('documents.fill.how')">How do I fill this?</a>
+          <a href="/help.html#documents" class="muted fs-sm" x-text="$t('documents.fill.how')">How do I fill this?</a>
         </p>
       </div>
     </div>
@@ -45,14 +45,18 @@
 
     <div class="grid grid-main">
       <form @submit.prevent novalidate>
-        <div class="card" style="margin-bottom:1rem">
+        <div class="card mb-1">
           <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+          <div class="info-note row between" x-show="restored" x-cloak>
+            <span x-text="$t('form.draft_restored')"></span>
+            <button type="button" class="btn small ghost" @click="discardDraft()" x-text="$t('form.draft_discard')"></button>
+          </div>
           <div class="field" :class="{'has-error': errs.title}">
             <label for="v_title"><span x-text="$t('documents.fill.doc_title')">Subject</span> <span class="req">*</span></label>
             <input type="text" id="v_title" x-model="f.title" maxlength="200" :placeholder="$t('documents.fill.doc_title_ph')">
             <p class="error" x-show="errs.title" x-text="errs.title"></p>
           </div>
-          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:0 1rem">
+          <div class="grid gap-0-1 grid-fit-13">
             <div class="field" :class="{'has-error': errs.doc_date}">
               <label for="v_doc_date"><span x-text="$t('documents.fill.doc_date')">Document date</span> <span class="req">*</span></label>
               <input type="date" id="v_doc_date" x-model="f.doc_date" :max="today">
@@ -84,8 +88,8 @@
               <!-- a sum: worked out for you -->
               <template x-if="b.type === 'field' && b.f.type === 'sum'">
                 <div class="field">
-                  <label><span x-text="dc.label(b.f)"></span> <span class="muted" style="font-weight:400" x-text="'· ' + $t('documents.fill.calculated')"></span></label>
-                  <div class="readonly-box num" style="text-align:right;font-weight:700" x-text="dc.money(sums[b.f.name])"></div>
+                  <label><span x-text="dc.label(b.f)"></span> <span class="muted fw-400" x-text="'· ' + $t('documents.fill.calculated')"></span></label>
+                  <div class="readonly-box num text-right fw-700" x-text="dc.money(sums[b.f.name])"></div>
                   <p class="baht-text" x-text="dc.bahtText(sums[b.f.name])"></p>
                 </div>
               </template>
@@ -103,7 +107,7 @@
                               <template x-if="r.cells[c.key]">
                                 <div x-data="{get f() { return r.cells[c.key]; }}" :class="{'has-error': errs[f.name]}">
                                   <!--# include virtual="/partials/documents-input.html" -->
-                                  <p class="error" style="font-size:.8rem;color:var(--danger);margin:.15rem 0 0" x-show="errs[f.name]" x-text="errs[f.name]"></p>
+                                  <p class="error fs-08 text-danger m-0 mt-015" x-show="errs[f.name]" x-text="errs[f.name]"></p>
                                 </div>
                               </template>
                             </td>
@@ -119,19 +123,20 @@
           <p class="muted" x-show="!blocks.length" x-text="$t('documents.fill.no_fields')">This form has nothing to fill in.</p>
         </div>
 
-        <div class="card" style="margin-top:1rem" x-show="needsReview" x-cloak>
-          <div class="field" style="margin:0">
+        <div class="card mt-1" x-show="needsReview" x-cloak>
+          <div class="field m-0">
             <label for="v_note" x-text="$t('documents.fill.note')">Note to the reviewers (optional)</label>
             <textarea id="v_note" rows="2" x-model="note" maxlength="2000" :placeholder="$t('documents.fill.note_ph')"></textarea>
           </div>
         </div>
 
         <div class="sticky-actions">
-          <p class="muted" style="margin:0 0 .5rem" x-text="sendHint"></p>
+          <p class="muted m-0 mb-05" x-text="sendHint"></p>
           <div class="btn-row">
             <button type="button" class="btn secondary" :disabled="!!busy" @click="save(false)" x-text="busy === 'draft' ? $t('common.saving') : $t('documents.fill.save_draft')"></button>
             <button type="button" class="btn" :disabled="!!busy" @click="save(true)" x-text="busy === 'send' ? $t('common.saving') : $t('documents.fill.save_send')"></button>
             <a class="btn ghost" :href="doc ? '/documents/doc.html?no=' + encodeURIComponent(doc.number) : '/documents/new.html'" @click="leaving = true" x-text="$t('common.cancel')">Cancel</a>
+            <span class="saved-note ok" x-show="draftSaved" x-cloak role="status"><svg class="icon"><use href="#i-check"/></svg><span x-text="$t('form.draft_saved')"></span></span>
           </div>
         </div>
       </form>
@@ -139,7 +144,7 @@
       <aside class="stack">
         <section class="card">
           <h3><span x-text="$t('documents.fill.auto_title')">Filled in for you</span>
-            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.fill.auto_tip')"></span> <a href="/help.html#documents" style="color:#5eead4" x-text="$t('documents.read_guide')"></a></div></details></h3>
+            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.fill.auto_tip')"></span> <a class="code-hl" href="/help.html#documents" x-text="$t('documents.read_guide')"></a></div></details></h3>
           <dl class="kv">
             <dt x-text="$t('documents.doc.number')">Number</dt><dd x-text="doc ? doc.number : $t('documents.fill.number_pending')"></dd>
             <dt x-text="$t('documents.doc.requester')">Requester</dt><dd x-text="doc ? doc.requester.name : (me ? me.display_name : '')"></dd>
@@ -147,7 +152,7 @@
             <dt x-text="$t('documents.fill.signature')">Your signature</dt>
             <dd><span x-show="me && me.has_signature" x-text="$t('documents.fill.signature_yes')"></span><span x-show="me && !me.has_signature" class="muted" x-text="$t('documents.fill.signature_no')"></span></dd>
           </dl>
-          <p class="muted" style="margin:.6rem 0 0;font-size:.88rem" x-text="$t('documents.fill.auto_text')"></p>
+          <p class="muted m-0 mt-06 fs-088" x-text="$t('documents.fill.auto_text')"></p>
         </section>
       </aside>
     </div>

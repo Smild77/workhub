@@ -12,15 +12,15 @@
           <button type="button" class="btn danger small" @click="removeStep(i)" :aria-label="$t('review.builder.remove_step')" :title="$t('review.builder.remove_step')">×</button>
         </div>
       </div>
-      <div class="field" style="margin-bottom:.6rem">
+      <div class="field mb-06">
         <label :for="'rule-' + i"><span x-text="$t('review.builder.rule')">Who must approve</span>
-          <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.builder.rule_tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></label>
+          <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.builder.rule_tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></label>
         <select :id="'rule-' + i" @change="s.rule = $event.target.value">
           <option value="all" :selected="s.rule === 'all'" x-text="$t('review.rule.all_long')">Everyone in this step must approve</option>
           <option value="any" :selected="s.rule === 'any'" x-text="$t('review.rule.any_long')">Any one of them is enough</option>
         </select>
       </div>
-      <div class="field" style="margin-bottom:.6rem" @click.outside="s.open = false" @keydown.escape="s.open = false">
+      <div class="field mb-06" @click.outside="s.open = false" @keydown.escape="s.open = false">
         <label :for="'ppl-' + i" x-text="$t('review.builder.people')">People</label>
         <div class="chips" x-show="s.people.length || s.group" x-cloak>
           <template x-for="p in s.people" :key="p.id"><span class="chip"><span x-text="p.name"></span><button type="button" @click="removePerson(s, p)" :aria-label="$t('review.builder.remove_person', {name: p.name})">×</button></span></template>
@@ -32,7 +32,7 @@
           <li class="none" x-show="!s.results.length && !s.searching" x-text="$t('review.builder.no_people')">Nobody found.</li>
         </ul>
       </div>
-      <div class="field" style="margin-bottom:0" x-show="groups.length" x-cloak>
+      <div class="field mb-0" x-show="groups.length" x-cloak>
         <label :for="'grp-' + i" x-text="$t('review.builder.group')">Or a whole group</label>
         <select :id="'grp-' + i" @change="pickGroup(s, $event.target.value)">
           <option value="" :selected="!s.group" x-text="$t('review.builder.no_group')">- No group -</option>
@@ -43,7 +43,7 @@
     </div>
   </template>
   <p class="muted" x-show="!steps.length" x-cloak x-text="$t('review.builder.empty')">No steps yet. Add the first one.</p>
-  <p class="error" style="color:var(--danger);margin:.25rem 0 .5rem" x-show="stepsError" x-text="stepsError"></p>
+  <p class="error text-danger m-0 mt-025 mb-05" x-show="stepsError" x-text="stepsError"></p>
   <button type="button" class="btn secondary small" :disabled="steps.length >= maxSteps" @click="addStep()"><svg class="icon"><use href="#i-plus"/></svg><span x-text="$t('review.builder.add_step')">Add a step</span></button>
   <small class="muted" x-show="steps.length >= maxSteps" x-text="$t('review.builder.max', {n: maxSteps})"></small>
 </div>

@@ -23,6 +23,9 @@ function documentsFillPage() {
     leaving: false,
     saved: "", // JSON of what was last saved / loaded, to know about unsaved changes
     today: dc.todayIso(),
+    draft: null,
+    restored: false,
+    draftSaved: false,
 
     init: function () {
       var self = this;
@@ -77,6 +80,7 @@ function documentsFillPage() {
           if (!d && self.tpl.status !== "active") { self.notFound = true; return; }
           self.fill(d);
           self.ready = true;
+          self.startDraft();
         },
         function (err) {
           self.loading = false;
@@ -110,6 +114,31 @@ function documentsFillPage() {
         self.changesNote = asked ? asked.note : "";
       }
       self.saved = self.snapshot();
+    },
+
+    // Unsent input is kept on this device (key per template / document) and offered again after a reload.
+    startDraft: function () {
+      var self = this;
+      if (self.draft) return;
+      self.draft = formDraft("wh-draft:documents:" + (self.no ? "doc:" + self.no : "tpl:" + self.templateId));
+      var old = self.draft.read();
+      if (old && old.f && old.values && JSON.stringify([old.f, old.values]) !== self.saved) {
+        self.f = Object.assign(self.f, old.f);
+        self.values = Object.assign(self.values, old.values);
+        self.note = old.note || "";
+        self.restored = true;
+      }
+      self.$watch(function () { return self.snapshot() + "|" + self.note; }, function () {
+        self.draftSaved = false;
+        if (!self.dirty) { self.draft.clear(); return; }
+        self.draft.schedule({ f: self.f, values: self.values, note: self.note }, function () { self.draftSaved = true; });
+      });
+    },
+    discardDraft: function () {
+      this.draft.clear();
+      this.restored = false;
+      this.draftSaved = false;
+      this.fill(this.doc);
     },
 
     // A number is tidied when the person leaves the input; a money amount gets its 2 decimals.
@@ -149,6 +178,7 @@ function documentsFillPage() {
         self.doc = d;
         self.no = d.number;
         self.saved = self.snapshot();
+        if (self.draft) self.draft.clear();
         history.replaceState(null, "", location.pathname + "?no=" + encodeURIComponent(d.number));
         if (!send) return d;
         return api.post("/documents/documents/" + encodeURIComponent(d.number) + "/submit", { updated_at: d.updated_at, note: self.note.trim() });

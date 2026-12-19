@@ -11,7 +11,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card notfound-box" x-show="notFound" x-cloak>
     <h2 x-text="$t('review.notfound.title')">We cannot find this request</h2>
@@ -23,15 +23,15 @@
   <template x-if="t">
   <div>
     <div class="page-head">
-      <div style="min-width:0">
-        <h1 style="overflow-wrap:anywhere" x-text="t.title"></h1>
-        <p class="sub row" style="gap:.35rem">
+      <div class="minw-0">
+        <h1 class="wrap-any" x-text="t.title"></h1>
+        <p class="sub row gap-035">
           <span x-text="t.number"></span>
           <span class="badge" :class="'rs-' + t.status" x-text="$t('review.status.' + t.status)"></span>
           <span class="badge overdue" x-show="t.is_overdue" x-text="$t('review.overdue')"></span>
           <span class="badge" x-show="t.version > 1" x-text="$t('review.version_n', {n: t.version})"></span>
           <span class="badge turn" x-show="t.my_turn" x-text="$t('review.your_turn')"></span>
-          <a href="/help.html#review" class="muted" style="font-size:.85rem" x-text="$t('review.what_status')">What does this status mean?</a>
+          <a href="/help.html#review" class="muted fs-sm" x-text="$t('review.what_status')">What does this status mean?</a>
         </p>
       </div>
     </div>
@@ -41,12 +41,12 @@
         <!-- Where it stands + what I can do -->
         <section class="card" :class="{attention: can('decide') || can('resubmit')}">
           <h2 x-text="$t('review.next.title')">Where it stands</h2>
-          <p style="margin-bottom:.75rem" :class="{'stuck-note': t.status === 'in_review' && rv.isOld(t)}" x-text="nextText"></p>
+          <p class="mb-075" :class="{'stuck-note': t.status === 'in_review' && rv.isOld(t)}" x-text="nextText"></p>
 
           <!-- Decide -->
           <form x-show="can('decide') && options.length" x-cloak @submit.prevent novalidate>
             <h3 x-text="$t('review.decide.title')">Your decision</h3>
-            <p class="help muted" style="margin:0 0 .6rem" x-text="$t('review.decide.version', {n: t.version})"></p>
+            <p class="help muted m-0 mb-06" x-text="$t('review.decide.version', {n: t.version})"></p>
             <div class="radio-row" x-show="options.length > 1" x-cloak role="radiogroup" :aria-label="$t('review.decide.as')">
               <template x-for="o in options" :key="o.assignment_id">
                 <label :class="{on: turn === o.assignment_id}"><input type="radio" name="turn" :value="o.assignment_id" :checked="turn === o.assignment_id" @change="turn = o.assignment_id">
@@ -56,18 +56,18 @@
             <p class="muted" x-show="options.length === 1 && options[0].on_behalf_of" x-cloak x-text="options.length === 1 && options[0].on_behalf_of ? $t('review.decide.for_other', {name: options[0].on_behalf_of.name}) : ''"></p>
             <div class="field" :class="{'has-error': dErrs.comment}">
               <label for="d_comment"><span x-text="$t('review.decide.comment')">Comment</span>
-                <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.decide.comment_tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></label>
+                <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.decide.comment_tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></label>
               <textarea id="d_comment" rows="3" x-model="comment" :placeholder="$t('review.decide.comment_ph')"></textarea>
               <p class="error" x-show="dErrs.comment" x-text="dErrs.comment"></p>
             </div>
-            <p class="error" style="color:var(--danger)" x-show="dErrs.other" x-text="dErrs.other"></p>
+            <p class="error text-danger" x-show="dErrs.other" x-text="dErrs.other"></p>
             <div class="decide-btns" x-show="confirm !== 'reject'">
               <button type="button" class="btn success" :disabled="busy" @click="decide('approve')" x-text="$t('review.decision.approve')"></button>
               <button type="button" class="btn secondary" :disabled="busy" @click="decide('changes')" x-text="$t('review.decision.changes')"></button>
               <button type="button" class="btn danger" :disabled="busy" @click="decide('reject')" x-text="$t('review.decision.reject')"></button>
             </div>
-            <div class="note-box action-note" x-show="confirm === 'reject'" x-cloak style="background:var(--danger-soft);border:1px solid #fecaca;border-radius:8px;padding:.75rem">
-              <p style="margin:0 0 .5rem"><b x-text="$t('review.decision.reject_confirm')"></b></p>
+            <div class="note-box action-note note-danger" x-show="confirm === 'reject'" x-cloak>
+              <p class="m-0 mb-05"><b x-text="$t('review.decision.reject_confirm')"></b></p>
               <div class="btn-row">
                 <button type="button" class="btn danger" :disabled="busy" @click="decide('reject', true)" x-text="$t('review.decision.reject_yes')"></button>
                 <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')"></button>
@@ -78,7 +78,7 @@
           <!-- Resubmit -->
           <form x-show="can('resubmit')" x-cloak @submit.prevent="resubmit()" novalidate>
             <h3 x-text="$t('review.resubmit.title')">Send a new version</h3>
-            <p class="help muted" style="margin:0 0 .6rem" x-text="$t('review.resubmit.help', {n: t.version + 1, step: stoppedStepName})"></p>
+            <p class="help muted m-0 mb-06" x-text="$t('review.resubmit.help', {n: t.version + 1, step: stoppedStepName})"></p>
             <div class="field" :class="{'has-error': rErrs.note}">
               <label for="r_note" x-text="$t('review.resubmit.note')">What did you change?</label>
               <textarea id="r_note" rows="3" x-model="rNote" :placeholder="$t('review.resubmit.note_ph')"></textarea>
@@ -92,17 +92,17 @@
               </ul>
               <p class="error" x-show="rErrs.files" x-text="rErrs.files"></p>
             </div>
-            <p class="error" style="color:var(--danger)" x-show="rErrs.other" x-text="rErrs.other"></p>
+            <p class="error text-danger" x-show="rErrs.other" x-text="rErrs.other"></p>
             <button class="btn" type="submit" :disabled="busy" x-text="$t('review.resubmit.send')"></button>
           </form>
 
           <!-- Cancel -->
           <div x-show="can('cancel')" x-cloak :class="{'action-sep': (can('decide') && options.length) || can('resubmit')}">
             <button type="button" class="btn ghost small" x-show="confirm !== 'cancel'" @click="confirm = 'cancel'" x-text="$t('review.cancel.button')"></button>
-            <div class="note-box" x-show="confirm === 'cancel'" x-cloak style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.75rem">
-              <p style="margin:0 0 .5rem"><b x-text="$t('review.cancel.confirm')"></b></p>
+            <div class="note-box" x-show="confirm === 'cancel'" x-cloak>
+              <p class="m-0 mb-05"><b x-text="$t('review.cancel.confirm')"></b></p>
               <div class="field">
-                <label for="c_note" class="muted" style="font-weight:500" x-text="$t('review.cancel.note')">Reason (optional)</label>
+                <label for="c_note" class="muted fw-500" x-text="$t('review.cancel.note')">Reason (optional)</label>
                 <textarea id="c_note" rows="2" x-model="cancelNote"></textarea>
               </div>
               <div class="btn-row">
@@ -118,14 +118,14 @@
           <h2 x-text="$t('review.detail.title')">Details</h2>
           <p class="prewrap" x-show="t.description" x-text="t.description"></p>
           <p class="muted" x-show="!t.description" x-text="$t('review.detail.no_description')">No extra details.</p>
-          <p x-show="t.source" x-cloak style="margin:0"><span class="muted" x-text="$t('review.detail.source')"></span>
+          <p class="m-0" x-show="t.source" x-cloak><span class="muted" x-text="$t('review.detail.source')"></span>
             <a :href="t.source ? safeUrl(t.source.url) : '#'" x-text="t.source ? (t.source.label || t.source.module) : ''"></a></p>
         </section>
 
         <!-- Progress -->
         <section class="card">
           <h2><span x-text="$t('review.progress.title')">Progress</span>
-            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.progress.tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></h2>
+            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.progress.tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></h2>
           <ol class="rv-steps">
             <template x-for="s in t.steps" :key="s.order">
               <li class="rv-step" :class="stepState(s)">
@@ -140,23 +140,23 @@
                     <template x-for="a in s.assignments" :key="a.id">
                       <li class="rv-rev" :class="{dim: a.decision === 'not_needed'}">
                         <span class="rv-ico" :class="a.decision" :title="$t('review.decision_state.' + a.decision)" x-text="decisionMark(a.decision)"></span>
-                        <div style="min-width:0">
+                        <div class="minw-0">
                           <div>
                             <span class="who" x-text="whoText(a)"></span>
                             <span class="muted" x-text="'· ' + $t('review.decision_state.' + a.decision)"></span>
-                            <button type="button" class="btn ghost small" style="min-height:0;padding:0 .4rem" x-show="can('replace') && a.decision === 'pending' && (s.status === 'active' || s.status === 'waiting')" @click="openReplace(a)" x-text="$t('review.replace.button')"></button>
+                            <button type="button" class="btn ghost small tight-a" x-show="can('replace') && a.decision === 'pending' && (s.status === 'active' || s.status === 'waiting')" @click="openReplace(a)" x-text="$t('review.replace.button')"></button>
                           </div>
                           <div class="meta" x-show="a.decided_at" x-text="a.decided_at ? $fmt.datetime(a.decided_at) + ' · ' + $t('review.saw_version', {n: a.version_seen}) + (a.version_seen < t.version ? ' · ' + $t('review.older_version') : '') : ''"></div>
                           <div class="rv-comment" x-show="a.comment" x-text="a.comment"></div>
-                          <div class="note-box" x-show="replaceFor === a.id" x-cloak style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:.6rem;margin-top:.4rem">
-                            <label :for="'rp-' + a.id" style="font-weight:600;display:block;margin-bottom:.25rem" x-text="$t('review.replace.label', {name: a.reviewer.name})"></label>
+                          <div class="note-box note-plain mt-04" x-show="replaceFor === a.id" x-cloak>
+                            <label class="fw-600 d-block mb-025" :for="'rp-' + a.id" x-text="$t('review.replace.label', {name: a.reviewer.name})"></label>
                             <input type="search" :id="'rp-' + a.id" x-model="replaceQ" @input.debounce.300ms="searchReplace()" :placeholder="$t('review.builder.people_ph')" autocomplete="off">
                             <ul class="picker-list" x-show="replaceResults.length || (replaceSearched && !replacing)" x-cloak>
                               <template x-for="p in replaceResults" :key="p.id"><li><button type="button" :disabled="busy" @click="replaceWith(a, p)"><span x-text="p.name"></span> <small class="muted" x-text="p.username"></small></button></li></template>
                               <li class="none" x-show="!replaceResults.length" x-text="$t('review.builder.no_people')"></li>
                             </ul>
-                            <p class="error" style="color:var(--danger);margin:.3rem 0 0" x-show="replaceError" x-text="replaceError"></p>
-                            <button type="button" class="btn ghost small" style="margin-top:.3rem" @click="replaceFor = 0" x-text="$t('common.cancel')"></button>
+                            <p class="error text-danger m-0 mt-03" x-show="replaceError" x-text="replaceError"></p>
+                            <button type="button" class="btn ghost small mt-03" @click="replaceFor = 0" x-text="$t('common.cancel')"></button>
                           </div>
                         </div>
                       </li>
@@ -173,10 +173,10 @@
           <h2 x-text="$t('review.versions.title')">Versions and files</h2>
           <template x-for="v in t.versions" :key="v.version">
             <div class="rv-version">
-              <h3 style="margin-bottom:.15rem"><span x-text="$t('review.version_n', {n: v.version})"></span>
-                <small class="muted" style="font-weight:400" x-text="'· ' + $fmt.datetime(v.created_at)"></small>
+              <h3 class="mb-015"><span x-text="$t('review.version_n', {n: v.version})"></span>
+                <small class="muted fw-400" x-text="'· ' + $fmt.datetime(v.created_at)"></small>
                 <span class="badge count" x-show="v.version === t.version" x-text="$t('review.versions.latest')"></span></h3>
-              <p class="prewrap" style="margin:.2rem 0 .5rem" x-show="v.note" x-text="v.note"></p>
+              <p class="prewrap m-0 mt-02 mb-05" x-show="v.note" x-text="v.note"></p>
               <p class="muted" x-show="!v.files.length" x-text="$t('review.versions.no_files')"></p>
               <div x-show="v.files.length" x-data="{get fl() { return v.files; }}"><!--# include virtual="/partials/reviews-files.html" --></div>
             </div>
@@ -195,12 +195,12 @@
                 </div>
                 <div class="ev-time" x-text="$fmt.datetime(e.created_at) + ' · ' + $fmt.ago(e.created_at)"></div>
                 <div class="ev-note" x-show="e.note" x-text="e.note"></div>
-                <div x-show="eventFiles(e).length" x-data="{get fl() { return eventFiles(e); }}" style="margin-top:.4rem"><!--# include virtual="/partials/reviews-files.html" --></div>
+                <div class="mt-04" x-show="eventFiles(e).length" x-data="{get fl() { return eventFiles(e); }}"><!--# include virtual="/partials/reviews-files.html" --></div>
               </li>
             </template>
           </ul>
 
-          <form x-show="can('comment')" x-cloak style="margin-top:1rem" @submit.prevent="sendComment()" novalidate>
+          <form class="mt-1" x-show="can('comment')" x-cloak @submit.prevent="sendComment()" novalidate>
             <div class="form-errors" x-show="cGeneral.length" x-cloak role="alert"><template x-for="m in cGeneral" :key="m"><div x-text="m"></div></template></div>
             <div class="field" :class="{'has-error': cErrs.text}">
               <label for="c_text" x-text="$t('review.comment.label')">Comment</label>

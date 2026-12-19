@@ -17,10 +17,10 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <a class="btn small secondary" style="margin-left:.5rem" :href="'/maintenance/ticket.html?no=' + encodeURIComponent(no)" data-i18n="maintenance.complete.back">Back to the request</a>
+    <a class="btn small secondary ml-1" :href="'/maintenance/ticket.html?no=' + encodeURIComponent(no)" data-i18n="maintenance.complete.back">Back to the request</a>
   </div>
 
-  <form class="card" style="max-width:720px" x-show="t && !error" x-cloak @submit.prevent="submit()" novalidate>
+  <form class="card maxw-720" x-show="t && !error" x-cloak @submit.prevent="submit()" novalidate>
     <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
     <div class="field" :class="{'has-error': errs.cause}">
       <label for="c_cause" data-i18n="maintenance.complete.cause">Cause</label>

@@ -15,9 +15,11 @@
     <button type="button" class="btn secondary" x-show="$store.bell.count > 0" x-cloak :disabled="busy" @click="readAll()" data-i18n="notifications.read_all">Mark all read</button>
   </div>
 
+  <div class="info-note" x-show="noModules" x-cloak data-i18n="notifications.no_modules">Your account cannot open any module yet.</div>
+
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
   <section class="card flush">
@@ -41,7 +43,10 @@
         </li>
       </template>
     </ul>
-    <p class="empty" x-show="!loading && !error && !items.length" x-cloak data-i18n="notifications.empty">No notifications yet.</p>
+    <div class="empty-state" x-show="!loading && !error && !items.length" x-cloak>
+      <svg class="icon empty-ico"><use href="#i-bell"/></svg>
+      <p data-i18n="notifications.empty">No notifications yet.</p>
+    </div>
     <div class="pager" x-show="pages > 1" x-cloak>
       <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
       <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>

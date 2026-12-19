@@ -153,6 +153,15 @@ function documentsTemplatePage() {
       self.general = r.general.concat(Object.keys(r.fields).filter(function (k) { return k !== "name" && k !== "amount_field"; }).map(function (k) { return k + ": " + r.fields[k]; }));
     },
 
+    // Retiring asks in the shared dialog; activating keeps its in-page panel (it shows the unsaved warning).
+    retire: function () {
+      var self = this;
+      if (self.busy) return;
+      confirmDialog({ title: i18n.t("documents.tpl.confirm_retire"), message: i18n.t("documents.tpl.retire_help"), confirm: i18n.t("documents.tpl.retire_yes") }).then(function (ok) {
+        if (ok) self.act("retire");
+      });
+    },
+
     act: function (what) {
       var self = this;
       if (self.busy) return;

@@ -37,7 +37,7 @@
           <button class="btn secondary small" type="submit" :disabled="dept.busy" x-text="dept.busy ? $t('common.saving') : $t('profile.department_save')">Save department</button>
         </form>
         <hr>
-        <div class="field" style="margin:0">
+        <div class="field m-0">
           <label for="pf_lang" data-i18n="profile.language">Language</label>
           <select id="pf_lang" :value="$store.i18n.lang" @change="i18n.setLanguage($event.target.value)">
             <option value="th">ไทย (TH)</option>
@@ -107,7 +107,7 @@
           <button type="button" class="btn small secondary" @click="tok.created = ''" data-i18n="common.close">Close</button>
         </div>
 
-        <form class="grid-form" @submit.prevent="createToken()" novalidate style="margin-bottom:1rem">
+        <form class="grid-form mb-1" @submit.prevent="createToken()" novalidate>
           <div class="field">
             <label for="tk_name" data-i18n="profile.token_name">Name</label>
             <input type="text" id="tk_name" x-model="tok.name" maxlength="80" :placeholder="$t('profile.token_name_ph')">

@@ -89,17 +89,19 @@ function profilePage() {
 
     removeSignature: function () {
       var self = this, sig = self.sig;
-      if (!window.confirm(i18n.t("profile.signature_remove_confirm"))) return;
-      sig.busy = true;
-      sig.error = "";
-      api.del("/me/signature").then(
-        function () {
-          sig.busy = false;
-          self.me.has_signature = false;
-          Alpine.store("toast").show(i18n.t("profile.signature_removed"));
-        },
-        function (err) { sig.busy = false; sig.error = errorText(err); }
-      );
+      confirmDialog({ message: i18n.t("profile.signature_remove_confirm"), confirm: i18n.t("profile.signature_remove") }).then(function (ok) {
+        if (!ok) return;
+        sig.busy = true;
+        sig.error = "";
+        api.del("/me/signature").then(
+          function () {
+            sig.busy = false;
+            self.me.has_signature = false;
+            Alpine.store("toast").show(i18n.t("profile.signature_removed"));
+          },
+          function (err) { sig.busy = false; sig.error = errorText(err); }
+        );
+      });
     },
 
     // ----- tokens
@@ -143,12 +145,14 @@ function profilePage() {
 
     revokeToken: function (k) {
       var self = this;
-      if (!window.confirm(i18n.t("profile.token_revoke_confirm", { name: k.name }))) return;
-      self.tok.busy = true;
-      api.del("/me/tokens/" + k.id).then(
-        function () { self.tok.busy = false; return self.loadTokens(); },
-        function (err) { self.tok.busy = false; self.tok.error = errorText(err); }
-      );
+      confirmDialog({ message: i18n.t("profile.token_revoke_confirm", { name: k.name }), confirm: i18n.t("profile.token_revoke") }).then(function (ok) {
+        if (!ok) return;
+        self.tok.busy = true;
+        api.del("/me/tokens/" + k.id).then(
+          function () { self.tok.busy = false; Alpine.store("toast").show(i18n.t("profile.token_revoked")); return self.loadTokens(); },
+          function (err) { self.tok.busy = false; self.tok.error = errorText(err); }
+        );
+      });
     },
   };
 }

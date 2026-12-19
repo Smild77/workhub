@@ -15,7 +15,7 @@
       <span x-text="$t('maintenance.board.updated', {time: clock})"></span>
     </div>
   </div>
-  <p style="color:#fca5a5" x-show="error" x-cloak role="alert" x-text="error"></p>
+  <p class="code-danger" x-show="error" x-cloak role="alert" x-text="error"></p>
   <div class="board-cols" x-show="data" x-cloak>
     <template x-for="col in columns" :key="col.key">
       <section class="board-col">
@@ -33,8 +33,8 @@
             </div>
           </div>
         </template>
-        <p style="color:#64748b" x-show="!col.items.length" x-text="$t('maintenance.board.none')">None</p>
-        <p style="color:#94a3b8" x-show="col.items.length > MAX" x-text="$t('maintenance.board.more', {n: col.items.length - MAX})"></p>
+        <p class="code-muted" x-show="!col.items.length" x-text="$t('maintenance.board.none')">None</p>
+        <p class="code-muted" x-show="col.items.length> MAX" x-text="$t('maintenance.board.more', {n: col.items.length - MAX})"></p>
       </section>
     </template>
   </div>

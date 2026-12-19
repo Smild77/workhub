@@ -104,6 +104,8 @@ function reviewDelegationsPage() {
     cancel: function (d) {
       var self = this;
       if (self.busy) return;
+      confirmDialog({ message: i18n.t("review.delegations.cancel_confirm"), confirm: i18n.t("review.delegations.cancel"), cancel: i18n.t("review.cancel.no") }).then(function (ok) { if (ok) doCancel(); });
+      function doCancel() {
       self.busy = true;
       api.post("/reviews/delegations/" + d.id + "/cancel").then(
         function () {
@@ -117,6 +119,7 @@ function reviewDelegationsPage() {
           self.load();
         }
       );
+      }
     },
   };
 }

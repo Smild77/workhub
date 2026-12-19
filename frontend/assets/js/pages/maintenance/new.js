@@ -14,6 +14,9 @@ function maintNewPage() {
     notice: "",
     ready: false,
     busy: false,
+    draft: null,
+    restored: false,
+    draftSaved: false,
 
     get rows() { return this.recent; },
     get machineInfo() {
@@ -37,8 +40,31 @@ function maintNewPage() {
             else self.notice = i18n.t("maintenance.form.machine_unknown", { code: p.machine });
           }
           self.ready = true;
+          self.startDraft(!!p.machine);
         });
       }).catch(function (err) { self.loadError = errorText(err); });
+    },
+
+    // What was typed is kept on this device until the request is sent (phones lose tabs).
+    startDraft: function (fromQr) {
+      var self = this;
+      self.draft = formDraft("wh-draft:maintenance:new");
+      var old = self.draft.read();
+      if (old && !fromQr && (old.title || old.description || old.location)) {
+        self.f = Object.assign(self.f, old);
+        self.restored = true;
+      }
+      self.$watch(function () { return JSON.stringify(self.f); }, function () {
+        self.draftSaved = false;
+        if (!self.f.title && !self.f.description) { self.draft.clear(); return; }
+        self.draft.schedule(self.f, function () { self.draftSaved = true; });
+      });
+    },
+    discardDraft: function () {
+      this.draft.clear();
+      this.restored = false;
+      this.draftSaved = false;
+      this.f = { machine: this.f.machine, location: "", title: "", description: "", priority: 2, due_date: "" };
     },
 
     loadForEdit: function () {
@@ -106,6 +132,7 @@ function maintNewPage() {
       }
       request.then(
         function (t) {
+          if (self.draft) self.draft.clear();
           location.href = "/maintenance/ticket.html?no=" + encodeURIComponent(t.number) + (self.editNo ? "&saved=1" : "&created=1");
         },
         function (err) {

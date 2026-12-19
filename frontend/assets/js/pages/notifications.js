@@ -8,6 +8,8 @@ function notificationsPage() {
     busy: false,
     error: "",
 
+    noModules: new URLSearchParams(location.search).get("note") === "no_modules",
+
     init: function () {
       var self = this;
       Alpine.store("me").load().then(function (me) {

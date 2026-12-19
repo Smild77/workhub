@@ -10,7 +10,7 @@
   <div class="page-head">
     <div>
       <h1><span data-i18n="documents.new.title">New document</span>
-        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.new.tip')"></span> <a href="/help.html#documents" style="color:#5eead4" x-text="$t('documents.read_guide')"></a></div></details></h1>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.new.tip')"></span> <a class="code-hl" href="/help.html#documents" x-text="$t('documents.read_guide')"></a></div></details></h1>
       <p class="sub" data-i18n="documents.new.sub">Pick a category, then the form you want to fill.</p>
     </div>
   </div>
@@ -18,27 +18,27 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card flush" x-show="loading" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
 
   <div x-show="ready" x-cloak>
     <p class="empty card" x-show="!groups.length" x-text="$t('documents.new.none')">No form is available yet.</p>
     <div x-show="groups.length">
-      <h2 style="font-size:1rem" data-i18n="documents.new.pick_category">1. Category</h2>
+      <h2 class="fs-base" data-i18n="documents.new.pick_category">1. Category</h2>
       <div class="chip-row" role="group" :aria-label="$t('documents.new.pick_category')">
         <template x-for="g in groups" :key="g.category.id">
           <button type="button" :class="{on: g.category.id === current}" @click="pick(g.category.id)" x-text="g.category.name"></button>
         </template>
       </div>
-      <p class="muted" style="margin:-.2rem 0 .8rem" x-text="reviewHint"></p>
+      <p class="muted m-0 mt-n02 mb-08" x-text="reviewHint"></p>
 
-      <h2 style="font-size:1rem" data-i18n="documents.new.pick_form">2. Form</h2>
+      <h2 class="fs-base" data-i18n="documents.new.pick_form">2. Form</h2>
       <div class="tpl-card-grid">
         <template x-for="tpl in templates" :key="tpl.id">
           <a class="tpl-card" :href="'/documents/fill.html?template=' + tpl.id">
             <span class="kind-ico big" :class="tpl.kind" :title="dc.kindName(tpl.kind)" x-text="tpl.kind === 'xlsx' ? 'X' : 'W'"></span>
-            <span style="min-width:0">
+            <span class="minw-0">
               <b x-text="tpl.name"></b>
               <span class="muted" x-text="tpl.code + ' · ' + $t('documents.rev_n', {n: tpl.revision}) + ' · ' + dc.kindName(tpl.kind)"></span>
             </span>

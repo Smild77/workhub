@@ -19,14 +19,14 @@
   </div>
   <!--# include virtual="/partials/maintenance-nav.html" -->
 
-  <form class="row" style="margin-bottom:1rem" @submit.prevent="apply()">
-    <input type="search" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('maintenance.machines.search_ph')" :aria-label="$t('maintenance.filter.search')" style="max-width:360px">
-    <label class="row" style="gap:.3rem;font-size:.9rem"><input type="checkbox" x-model="inactive" @change="apply()"> <span data-i18n="maintenance.machines.show_inactive">Show retired machines</span></label>
+  <form class="row mb-1" @submit.prevent="apply()">
+    <input class="maxw-360" type="search" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('maintenance.machines.search_ph')" :aria-label="$t('maintenance.filter.search')">
+    <label class="row gap-03 fs-09"><input type="checkbox" x-model="inactive" @change="apply()"> <span data-i18n="maintenance.machines.show_inactive">Show retired machines</span></label>
   </form>
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
   <section class="card flush">

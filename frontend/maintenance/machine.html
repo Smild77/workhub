@@ -11,7 +11,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="init()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="init()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card flush" x-show="!m && !error" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
 
@@ -30,7 +30,7 @@
 
     <div class="grid grid-main">
       <div class="stack">
-        <div class="kpis" style="grid-template-columns:repeat(2,1fr);margin:0">
+        <div class="kpis kpis-2 m-0">
           <div class="kpi"><div class="label" x-text="$t('maintenance.machine.total')">All repair requests</div><div class="value" x-text="m.stats.total"></div></div>
           <div class="kpi"><div class="label" x-text="$t('maintenance.machine.last_90')">Last 90 days</div><div class="value" x-text="m.stats.last_90"></div></div>
           <div class="kpi" :class="{warn: m.stats.active}"><div class="label" x-text="$t('maintenance.machine.active')">Not closed</div><div class="value" x-text="m.stats.active"></div></div>
@@ -51,14 +51,14 @@
         </section>
       </div>
       <aside class="stack">
-        <section class="card" style="text-align:center">
+        <section class="card text-center">
           <h3><span x-text="$t('maintenance.machine.qr_title')">Repair QR code</span>
             <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.machine.qr_tip')"></div></details></h3>
-          <div class="qr" style="margin:0 auto"><img :src="'/api/maintenance/machines/' + encodeURIComponent(m.code) + '/qr.svg'" :alt="$t('maintenance.machine.qr_title')" style="width:100%;height:100%;display:block"></div>
-          <p style="margin:.5rem 0 0;font-size:.8rem;word-break:break-all" class="muted" x-text="m.report_url"></p>
-          <a class="btn secondary small" style="margin-top:.5rem" x-show="can('edit')" :href="'/maintenance/qr-sheet.html?code=' + encodeURIComponent(m.code)" x-text="$t('maintenance.machine.print_qr')">Print QR</a>
+          <div class="qr mx-auto"><img class="fill-box" :src="'/api/maintenance/machines/' + encodeURIComponent(m.code) + '/qr.svg'" :alt="$t('maintenance.machine.qr_title')"></div>
+          <p class="muted m-0 mt-05 fs-08 break-all" x-text="m.report_url"></p>
+          <a class="btn secondary small mt-05" x-show="can('edit')" :href="'/maintenance/qr-sheet.html?code=' + encodeURIComponent(m.code)" x-text="$t('maintenance.machine.print_qr')">Print QR</a>
         </section>
-        <section class="card" x-show="m.note"><h3 x-text="$t('maintenance.machine.note')">Note</h3><p class="prewrap" style="margin:0" x-text="m.note"></p></section>
+        <section class="card" x-show="m.note"><h3 x-text="$t('maintenance.machine.note')">Note</h3><p class="prewrap m-0" x-text="m.note"></p></section>
       </aside>
     </div>
   </div>

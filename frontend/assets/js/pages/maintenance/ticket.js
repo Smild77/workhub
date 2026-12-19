@@ -123,6 +123,16 @@ function maintTicketPage() {
       if (self.busy) return;
       self.noteError = "";
       if (self.needsNote(key) && !(note || "").trim()) { self.noteError = i18n.t("errors.note_required"); return; }
+      if (key === "cancel") {
+        return confirmDialog({ title: i18n.t("maintenance.cancel_confirm"), confirm: i18n.t("maintenance.confirm_action", { label: i18n.t("maintenance.action.cancel") }) }).then(function (ok) {
+          if (ok) self.send(key, note);
+        });
+      }
+      return self.send(key, note);
+    },
+
+    send: function (key, note) {
+      var self = this;
       self.busy = true;
       api.post(self.url() + "/actions/" + key, self.needsNote(key) ? { note: note.trim() } : {}).then(
         function (t) {

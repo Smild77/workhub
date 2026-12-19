@@ -16,14 +16,14 @@
   </div>
 
   <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
-  <div class="card" x-show="notice" x-cloak style="margin-bottom:1rem;max-width:720px"><span x-text="notice"></span></div>
+  <div class="card mb-1 maxw-720" x-show="notice" x-cloak><span x-text="notice"></span></div>
 
   <!-- Machine from the QR sticker -->
-  <div class="card" x-show="machineInfo" x-cloak style="margin-bottom:1rem;max-width:720px">
+  <div class="card mb-1 maxw-720" x-show="machineInfo" x-cloak>
     <div class="row between">
       <div>
         <small class="muted" data-i18n="maintenance.form.reporting_machine">Reporting a repair for</small>
-        <div style="font-weight:700;font-size:1.1rem" x-text="machineInfo ? machineInfo.code + ' · ' + machineInfo.name : ''"></div>
+        <div class="fw-700 fs-11" x-text="machineInfo ? machineInfo.code + ' · ' + machineInfo.name : ''"></div>
         <small class="muted" x-show="machineInfo && machineInfo.location" x-text="machineInfo ? machineInfo.location : ''"></small>
       </div>
       <a class="btn ghost small" :href="machineInfo ? '/maintenance/machine.html?code=' + encodeURIComponent(machineInfo.code) : '#'" data-i18n="maintenance.form.machine_history">Machine history</a>
@@ -31,14 +31,18 @@
     <template x-if="recent.length">
       <div>
         <hr>
-        <p style="margin:0 0 .3rem"><b x-text="$t('maintenance.form.recent_open')">This machine already has open requests.</b> <span x-text="$t('maintenance.form.recent_hint')">If it is the same problem, add a comment to the existing one instead.</span></p>
+        <p class="m-0 mb-03"><b x-text="$t('maintenance.form.recent_open')">This machine already has open requests.</b> <span x-text="$t('maintenance.form.recent_hint')">If it is the same problem, add a comment to the existing one instead.</span></p>
         <!--# include virtual="/partials/ticket-rows.html" -->
       </div>
     </template>
   </div>
 
-  <form class="card" style="max-width:720px" @submit.prevent="submit()" novalidate x-show="ready" x-cloak>
+  <form class="card maxw-720" @submit.prevent="submit()" novalidate x-show="ready" x-cloak>
     <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+    <div class="info-note row between" x-show="restored" x-cloak>
+      <span x-text="$t('form.draft_restored')"></span>
+      <button type="button" class="btn small ghost" @click="discardDraft()" x-text="$t('form.draft_discard')"></button>
+    </div>
 
     <div class="field" :class="{'has-error': errs.machine}">
       <label for="n_machine"><span data-i18n="maintenance.form.machine">Machine</span>
@@ -65,7 +69,7 @@
       <textarea id="n_desc" rows="4" x-model="f.description" :placeholder="$t('maintenance.form.description_ph')"></textarea>
       <p class="error" x-show="errs.description" x-text="errs.description"></p>
     </div>
-    <div class="grid grid-2" style="gap:0 1rem">
+    <div class="grid grid-2 gap-0-1">
       <div class="field" :class="{'has-error': errs.priority}">
         <label for="n_priority"><span data-i18n="maintenance.form.priority">Priority</span>
           <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.form.priority_tip')"></div></details></label>
@@ -89,9 +93,10 @@
       <p class="help" x-show="picked.length" x-text="picked.join(', ')"></p>
       <p class="error" x-show="errs.files" x-text="errs.files"></p>
     </div>
-    <div class="btn-row">
+    <div class="btn-row sticky-actions">
       <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : (editNo ? $t('common.save') : $t('maintenance.form.submit'))"></button>
       <a class="btn ghost" :href="editNo ? '/maintenance/ticket.html?no=' + encodeURIComponent(editNo) : '/maintenance/'" data-i18n="common.cancel">Cancel</a>
+      <span class="saved-note ok" x-show="draftSaved" x-cloak role="status"><svg class="icon"><use href="#i-check"/></svg><span x-text="$t('form.draft_saved')"></span></span>
     </div>
   </form>
 </main>

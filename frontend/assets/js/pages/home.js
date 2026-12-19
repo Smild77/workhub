@@ -10,7 +10,13 @@ function homePage() {
     init: function () {
       var self = this;
       Alpine.store("me").load().then(function (me) {
-        if (me) self.loadWork();
+        if (!me) return;
+        // Accounts that cannot do anything on "My work" (no module at all, or view-only like the TV
+        // account) go straight to a page they can use.
+        var open = me.modules.filter(function (m) { return m.ready && m.path; });
+        if (!open.length) { location.replace("/notifications.html?note=no_modules"); return; }
+        if (!open.some(function (m) { return m.level >= 2; })) { location.replace(open[0].path); return; }
+        self.loadWork();
       }, function (err) { self.loading = false; self.error = errorText(err); });
     },
 
@@ -20,10 +26,17 @@ function homePage() {
     get total() {
       return this.sections.reduce(function (sum, s) { return sum + (s.tone !== "info" ? s.count : 0); }, 0);
     },
-    get canReport() { return Alpine.store("me").level("maintenance") >= 2; },
-    get reportUrl() {
-      var m = this.modules.filter(function (x) { return x.key === "maintenance"; })[0];
-      return m && m.path ? m.path + "new.html" : "#";
+    get readyModules() { return this.modules.filter(function (m) { return m.ready && m.path; }); },
+    // Boxes with something in them (empty boxes are noise; one friendly card shows when all are empty).
+    get visibleSections() { return this.sections.filter(function (s) { return s.items.length || s.count > 0; }); },
+    // "New ..." buttons for what this person may start (USE level or more).
+    get quick() {
+      var me = Alpine.store("me");
+      var out = [];
+      if (me.level("maintenance") >= 2) out.push({ key: "repair", label: "home.report_repair", url: "/maintenance/new.html" });
+      if (me.level("review") >= 2) out.push({ key: "review", label: "home.new_review", url: "/reviews/new.html" });
+      if (me.level("documents") >= 2) out.push({ key: "form", label: "home.fill_form", url: "/documents/new.html" });
+      return out;
     },
 
     loadWork: function () {

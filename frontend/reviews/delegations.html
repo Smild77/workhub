@@ -10,7 +10,7 @@
   <div class="page-head">
     <div>
       <h1><span x-text="$t('review.delegations.title')">Delegations</span>
-        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.delegations.tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></h1>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.delegations.tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></h1>
       <p class="sub" x-text="$t('review.delegations.sub')">Going away? Let somebody else decide for you while you are gone.</p>
     </div>
   </div>
@@ -18,7 +18,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
   <div class="grid grid-2">
@@ -50,7 +50,7 @@
           <p class="error" x-show="errs.delegate_id" x-text="errs.delegate_id"></p>
         </div>
 
-        <div class="grid grid-2" style="gap:0 1rem">
+        <div class="grid grid-2 gap-0-1">
           <div class="field" :class="{'has-error': errs.start_date}">
             <label for="d_start"><span x-text="$t('review.delegations.start')">From</span> <span class="req">*</span></label>
             <input type="date" id="d_start" x-model="f.start_date">
@@ -79,7 +79,7 @@
           <button type="button" :class="{active: scope === 'all'}" @click="setScope('all')" x-text="$t('review.delegations.scope_all')"></button>
         </div>
       </div>
-      <label class="row" style="gap:.4rem"><input type="checkbox" :checked="past" @change="past = $event.target.checked; load()"> <span x-text="$t('review.delegations.show_past')">Show finished and cancelled</span></label>
+      <label class="row gap-04"><input type="checkbox" :checked="past" @change="past = $event.target.checked; load()"> <span x-text="$t('review.delegations.show_past')">Show finished and cancelled</span></label>
 
       <template x-for="g in groups" :key="g.key">
         <div class="card flush" x-show="g.items.length || g.always" x-cloak>

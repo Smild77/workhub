@@ -129,25 +129,33 @@ function documentsDocPage() {
     cancel: function () {
       var self = this;
       if (self.busy) return;
-      self.busy = true;
-      api.post(self.url() + "/cancel", { note: self.note.trim() }).then(
-        function (d) {
-          self.busy = false;
-          self.render(d);
-          Alpine.store("toast").show(i18n.t("documents.toast.cancelled"));
-        },
-        function (err) { self.failed(err); }
-      );
+      confirmDialog({ title: i18n.t("documents.doc.confirm_cancel"), message: i18n.t("documents.doc.cancel_help"), confirm: i18n.t("documents.doc.cancel_yes"), cancel: i18n.t("documents.doc.cancel_no") }).then(function (ok) {
+        if (!ok) return;
+        self.busy = true;
+        api.post(self.url() + "/cancel", { note: self.note.trim() }).then(
+          function (d) {
+            self.busy = false;
+            self.confirm = "";
+            self.render(d);
+            Alpine.store("toast").show(i18n.t("documents.toast.cancelled"));
+          },
+          function (err) { self.failed(err); }
+        );
+      });
     },
 
+    // Delete a draft: asks in a dialog, then goes to the list with a toast there.
     remove: function () {
       var self = this;
       if (self.busy) return;
-      self.busy = true;
-      api.del(self.url()).then(
-        function () { location.href = "/documents/"; },
-        function (err) { self.failed(err); }
-      );
+      confirmDialog({ title: i18n.t("documents.doc.confirm_delete"), message: i18n.t("documents.doc.delete_help"), confirm: i18n.t("documents.doc.delete_yes") }).then(function (ok) {
+        if (!ok) return;
+        self.busy = true;
+        api.del(self.url()).then(
+          function () { storage.set("wh-flash", "documents.toast.deleted"); location.href = "/documents/"; },
+          function (err) { self.failed(err); }
+        );
+      });
     },
   };
 }

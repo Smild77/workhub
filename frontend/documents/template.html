@@ -11,7 +11,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card notfound-box" x-show="notFound" x-cloak>
     <h2 x-text="$t('documents.tpl.notfound')">We cannot find this template</h2>
@@ -22,15 +22,15 @@
   <template x-if="tpl">
   <div>
     <div class="page-head">
-      <div style="min-width:0">
-        <h1 style="overflow-wrap:anywhere"><span x-text="tpl.name"></span></h1>
-        <p class="sub row" style="gap:.4rem">
+      <div class="minw-0">
+        <h1 class="wrap-any"><span x-text="tpl.name"></span></h1>
+        <p class="sub row gap-04">
           <span class="kind-ico" :class="tpl.kind" x-text="tpl.kind === 'xlsx' ? 'X' : 'W'"></span>
           <b x-text="tpl.code"></b>
           <span class="badge count" x-text="$t('documents.rev_n', {n: tpl.revision})"></span>
           <span class="badge" :class="'ts-' + tpl.status" x-text="$t('documents.templates.status.' + tpl.status)"></span>
           <span x-text="tpl.category.name"></span>
-          <a href="/help.html#documents-templates" class="muted" style="font-size:.85rem" x-text="$t('documents.tpl.how')">How do these settings work?</a>
+          <a href="/help.html#documents-templates" class="muted fs-sm" x-text="$t('documents.tpl.how')">How do these settings work?</a>
         </p>
       </div>
     </div>
@@ -38,24 +38,16 @@
     <div class="doc-actions">
       <button type="button" class="btn secondary" :disabled="busy" @click="downloadSource()" x-text="$t('documents.tpl.source')">Download the source file</button>
       <button type="button" class="btn success" x-show="tpl.status === 'draft'" :disabled="busy" @click="confirm = 'activate'" x-text="$t('documents.tpl.activate')">Activate</button>
-      <button type="button" class="btn danger" x-show="tpl.status === 'active'" :disabled="busy" @click="confirm = 'retire'" x-text="$t('documents.tpl.retire')">Retire</button>
+      <button type="button" class="btn danger" x-show="tpl.status === 'active'" :disabled="busy" @click="retire()" x-text="$t('documents.tpl.retire')">Retire</button>
       <a class="btn secondary" href="#test" @click="openTest()" x-text="$t('documents.tpl.test')">Test fill</a>
     </div>
 
-    <section class="card attention" x-show="confirm === 'activate'" x-cloak style="margin-bottom:1rem">
+    <section class="card attention mb-1" x-show="confirm === 'activate'" x-cloak>
       <h3 x-text="$t('documents.tpl.confirm_activate')">Activate this revision?</h3>
       <p x-text="$t('documents.tpl.activate_help', {rev: tpl.revision})"></p>
       <p class="warn-note" x-show="dirty" x-text="$t('documents.tpl.activate_unsaved')"></p>
       <div class="btn-row">
         <button type="button" class="btn success" :disabled="busy || dirty" @click="act('activate')" x-text="$t('documents.tpl.activate_yes')">Yes, activate</button>
-        <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')">Cancel</button>
-      </div>
-    </section>
-    <section class="card danger" x-show="confirm === 'retire'" x-cloak style="margin-bottom:1rem">
-      <h3 x-text="$t('documents.tpl.confirm_retire')">Retire this revision?</h3>
-      <p x-text="$t('documents.tpl.retire_help')"></p>
-      <div class="btn-row">
-        <button type="button" class="btn danger" :disabled="busy" @click="act('retire')" x-text="$t('documents.tpl.retire_yes')">Yes, retire</button>
         <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')">Cancel</button>
       </div>
     </section>
@@ -69,9 +61,9 @@
     </div>
 
     <form @submit.prevent="save()" novalidate>
-      <div class="card" style="margin-bottom:1rem">
+      <div class="card mb-1">
         <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:0 1rem">
+        <div class="grid gap-0-1 grid-fit-16">
           <div class="field" :class="{'has-error': errs.name}">
             <label for="t_name" x-text="$t('documents.templates.name')">Form name</label>
             <input type="text" id="t_name" x-model="name" maxlength="120">
@@ -131,13 +123,13 @@
       </div>
     </form>
 
-    <section class="card" id="test" style="margin-top:1rem">
+    <section class="card mt-1" id="test">
       <h2 x-text="$t('documents.tpl.test_title')">Test fill</h2>
       <p class="muted" x-text="$t('documents.tpl.test_help')"></p>
       <button type="button" class="btn secondary" x-show="!testOpen" @click="openTest()" x-text="$t('documents.tpl.test_open')">Open the test form</button>
       <form x-show="testOpen" x-cloak @submit.prevent="runTest()" novalidate>
         <div class="form-errors" x-show="testGeneral.length" x-cloak role="alert"><template x-for="m in testGeneral" :key="m"><div x-text="m"></div></template></div>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:0 1rem">
+        <div class="grid gap-0-1 grid-fit-15">
           <template x-for="f in testFields" :key="f.name">
             <div class="field" :class="{'has-error': errs[f.name]}">
               <label :for="'v_' + f.name" x-show="f.type !== 'check'" x-text="dc.label(f) + ' (' + f.name + ')'"></label>

@@ -11,22 +11,22 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
   <div class="card flush" x-show="loading" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
 
   <template x-if="t">
   <div>
     <div class="page-head">
-      <div style="min-width:0">
-        <h1 style="overflow-wrap:anywhere" x-text="t.title"></h1>
-        <p class="sub row" style="gap:.35rem">
+      <div class="minw-0">
+        <h1 class="wrap-any" x-text="t.title"></h1>
+        <p class="sub row gap-035">
           <span x-text="t.number"></span>
           <span class="badge" :class="'s-' + t.status" x-text="$t('maintenance.status.' + t.status)"></span>
           <span class="badge" :class="'p-' + t.priority" x-show="t.priority >= 3" x-text="$t('maintenance.priority.' + t.priority)"></span>
           <span class="badge overdue" x-show="t.is_overdue" x-text="$t('maintenance.overdue')"></span>
           <span class="badge" x-show="t.reopen_count" :title="$t('maintenance.reopened_hint')" x-text="$t('maintenance.reopened', {n: t.reopen_count})"></span>
-          <a href="/help.html#status" class="muted" style="font-size:.85rem" x-text="$t('maintenance.what_status')">What does this status mean?</a>
+          <a href="/help.html#status" class="muted fs-sm" x-text="$t('maintenance.what_status')">What does this status mean?</a>
         </p>
       </div>
       <a class="btn secondary small" x-show="can('edit')" :href="'/maintenance/new.html?edit=' + encodeURIComponent(t.number)" x-text="$t('maintenance.edit_ticket')">Edit request</a>
@@ -40,26 +40,26 @@
       <div class="stack">
         <section class="card" :class="{attention: actionKeys.length}">
           <h2 x-text="$t('maintenance.next.title')">Next step</h2>
-          <p style="margin-bottom:.75rem" x-text="nextText"></p>
+          <p class="mb-075" x-text="nextText"></p>
           <div class="actions" x-show="actionKeys.length" x-cloak>
             <template x-for="k in actionKeys" :key="k">
               <div>
                 <template x-if="k === 'complete'">
                   <div>
                     <a class="btn success block" :href="'/maintenance/complete.html?no=' + encodeURIComponent(t.number)" x-text="$t('maintenance.action.complete')"></a>
-                    <p class="help muted" style="margin:.25rem 0 0;font-size:.85rem" x-text="$t('maintenance.action_hint.complete')"></p>
+                    <p class="help muted m-0 mt-025 fs-sm" x-text="$t('maintenance.action_hint.complete')"></p>
                   </div>
                 </template>
                 <template x-if="!needsNote(k) && k !== 'complete'">
                   <div>
                     <button type="button" class="btn block" :class="btnStyle(k)" :disabled="busy" @click="run(k)" x-text="$t('maintenance.action.' + k)"></button>
-                    <p class="help muted" style="margin:.25rem 0 0;font-size:.85rem" x-show="hasHint(k)" x-text="hasHint(k) ? $t('maintenance.action_hint.' + k) : ''"></p>
+                    <p class="help muted m-0 mt-025 fs-sm" x-show="hasHint(k)" x-text="hasHint(k) ? $t('maintenance.action_hint.' + k) : ''"></p>
                   </div>
                 </template>
                 <template x-if="needsNote(k)">
                   <div class="action-note">
                     <button type="button" class="btn block" :class="btnStyle(k)" @click="toggleNote(k)" x-text="$t('maintenance.action.' + k)"></button>
-                    <form class="note-box" style="margin-top:.5rem" x-show="openNote === k" x-cloak @submit.prevent="run(k, noteText)" novalidate>
+                    <form class="note-box mt-05" x-show="openNote === k" x-cloak @submit.prevent="run(k, noteText)" novalidate>
                       <div class="field" :class="{'has-error': noteError}">
                         <label :for="'note-' + k"><span x-text="$t('maintenance.note_label.' + k)"></span> <span class="req">*</span></label>
                         <textarea :id="'note-' + k" rows="2" x-model="noteText"></textarea>
@@ -94,7 +94,7 @@
             <dt x-text="$t('maintenance.report_card.done_at')">Repaired on</dt><dd x-text="t.done_at ? $fmt.datetime(t.done_at) : '-'"></dd>
           </dl>
           <template x-if="filesAfter.length">
-            <div style="margin-top:.75rem"><h3 x-text="$t('maintenance.files.after')">Photos after repair</h3>
+            <div class="mt-075"><h3 x-text="$t('maintenance.files.after')">Photos after repair</h3>
               <div x-data="{get fl() { return filesAfter; }}"><!--# include virtual="/partials/files-grid.html" --></div></div>
           </template>
         </section>
@@ -119,7 +119,7 @@
               <div x-data="{get fl() { return filesOther; }}"><!--# include virtual="/partials/files-grid.html" --></div></div>
           </template>
 
-          <form x-show="can('comment')" x-cloak style="margin-top:1rem" @submit.prevent="sendComment()" novalidate>
+          <form class="mt-1" x-show="can('comment')" x-cloak @submit.prevent="sendComment()" novalidate>
             <div class="form-errors" x-show="cGeneral.length" x-cloak role="alert"><template x-for="m in cGeneral" :key="m"><div x-text="m"></div></template></div>
             <div class="field" :class="{'has-error': cErrs.text}">
               <label for="c_text" x-text="$t('maintenance.comment.label')">Comment</label>
@@ -159,7 +159,7 @@
             <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.assign.tip')"></div></details></h3>
           <form @submit.prevent="assign()">
             <div class="field">
-              <label class="muted" for="a_sel" style="font-weight:500" x-text="$t('maintenance.assign.label')">Assign to</label>
+              <label class="muted fw-500" for="a_sel" x-text="$t('maintenance.assign.label')">Assign to</label>
               <select id="a_sel" @change="assignId = $event.target.value">
                 <option value="" :selected="assignId === ''" x-text="$t('maintenance.assign.nobody')">- Nobody yet -</option>
                 <template x-for="p in people" :key="p.id"><option :value="p.id" :selected="String(p.id) === String(assignId)" x-text="p.name"></option></template>

@@ -10,7 +10,7 @@
   <div class="page-head">
     <div>
       <h1><span data-i18n="review.title">Document review</span>
-        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.index.tip')"></span> <a href="/help.html#review" style="color:#5eead4" x-text="$t('review.read_guide')"></a></div></details></h1>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.index.tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></h1>
       <p class="sub" data-i18n="review.index.sub">Send a document through reviewers step by step, and see who it is waiting on.</p>
     </div>
     <a class="btn hide-sm" x-show="canSubmit" x-cloak href="/reviews/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.new_request">New request</span></a>
@@ -19,7 +19,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="reload()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="reload()" x-text="$t('common.retry')"></button>
   </div>
 
   <div class="kpis k5">
@@ -38,7 +38,7 @@
         </template>
       </nav>
 
-      <form class="filters rv" @submit.prevent="apply()" style="margin-bottom:.75rem">
+      <form class="filters rv mb-075" @submit.prevent="apply()">
         <div class="field"><label for="f_q" data-i18n="review.filter.search">Search</label>
           <input type="search" id="f_q" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('review.filter.search_ph')"></div>
         <div class="field"><label for="f_status" data-i18n="review.filter.status">Status</label>
@@ -58,7 +58,11 @@
       <div x-show="rows.length" x-cloak :class="{dim: loading}">
         <!--# include virtual="/partials/reviews-rows.html" -->
       </div>
-      <p class="empty" x-show="!loading && !error && !rows.length" x-cloak x-text="$t('review.empty.' + box)">Nothing here.</p>
+      <div class="empty-state" x-show="!loading && !error && !rows.length" x-cloak>
+        <svg class="icon empty-ico"><use href="#i-inbox"/></svg>
+        <p x-text="$t('review.empty.' + box)">Nothing here.</p>
+        <a class="btn" x-show="canSubmit" href="/reviews/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.new_request">New request</span></a>
+      </div>
       <div class="pager" x-show="pages > 1" x-cloak>
         <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
         <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>

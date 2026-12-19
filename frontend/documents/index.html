@@ -10,7 +10,7 @@
   <div class="page-head">
     <div>
       <h1><span data-i18n="documents.title">Document forms</span>
-        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.tip')"></span> <a href="/help.html#documents" style="color:#5eead4" x-text="$t('documents.read_guide')"></a></div></details></h1>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.tip')"></span> <a class="code-hl" href="/help.html#documents" x-text="$t('documents.read_guide')"></a></div></details></h1>
       <p class="sub" data-i18n="documents.sub">Fill the company forms on the web, download them as Word or Excel, and keep them by day.</p>
     </div>
     <a class="btn hide-sm" x-show="canCreate" x-cloak href="/documents/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="documents.new_document">New document</span></a>
@@ -19,7 +19,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="reload()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="reload()" x-text="$t('common.retry')"></button>
   </div>
 
   <div class="kpis k5">
@@ -46,7 +46,7 @@
       <div class="field"><label for="f_to" data-i18n="documents.filter.to">To</label><input type="date" id="f_to" x-model="to" :max="today" @change="apply()"></div>
     </div>
 
-    <form class="filters dc" @submit.prevent="apply()" style="margin-bottom:.75rem">
+    <form class="filters dc mb-075" @submit.prevent="apply()">
       <div class="field"><label for="f_q" data-i18n="documents.filter.search">Search</label>
         <input type="search" id="f_q" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('documents.filter.search_ph')"></div>
       <div class="field"><label for="f_cat" data-i18n="documents.filter.category">Category</label>
@@ -95,7 +95,11 @@
         </div>
       </template>
     </div>
-    <p class="empty" x-show="!loading && !error && !rows.length" x-cloak x-text="filtered ? $t('documents.empty_filtered') : $t('documents.empty')">Nothing here.</p>
+    <div class="empty-state" x-show="!loading && !error && !rows.length" x-cloak>
+      <svg class="icon empty-ico"><use href="#i-inbox"/></svg>
+      <p x-text="filtered ? $t('documents.empty_filtered') : $t('documents.empty')">Nothing here.</p>
+      <a class="btn" x-show="canCreate && !filtered" href="/documents/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="documents.new_document">New document</span></a>
+    </div>
     <div class="pager" x-show="pages > 1" x-cloak>
       <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
       <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>

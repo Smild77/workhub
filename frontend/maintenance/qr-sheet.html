@@ -19,9 +19,9 @@
     <template x-for="c in cards" :key="c.code">
       <div class="qr-card">
         <div class="cta" x-text="$t('maintenance.qr.scan')">Scan to report a repair</div>
-        <div class="qr"><img :src="'/api/maintenance/machines/' + encodeURIComponent(c.code) + '/qr.svg'" :alt="c.code" style="width:100%;height:100%;display:block"></div>
+        <div class="qr"><img class="fill-box" :src="'/api/maintenance/machines/' + encodeURIComponent(c.code) + '/qr.svg'" :alt="c.code"></div>
         <div class="code" x-text="c.code"></div>
-        <div style="font-size:.85rem" x-text="c.name"></div>
+        <div class="fs-sm" x-text="c.name"></div>
       </div>
     </template>
   </div>

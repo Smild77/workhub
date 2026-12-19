@@ -45,7 +45,7 @@
     </tbody>
   </table>
   </div>
-  <p style="margin-top:.75rem"><b>สิทธิ์ของคุณตอนนี้:</b>
+  <p class="mt-075"><b>สิทธิ์ของคุณตอนนี้:</b>
     <template x-for="m in modules" :key="m.key"><span><span class="badge" :class="'level-' + m.level" x-text="$t('modules.' + m.key) + ': ' + $t('levels.' + m.level)"></span> </span></template>
   </p>
   <p class="muted">ไม่เห็นหมวดที่ต้องใช้? แจ้งหัวหน้าหรือผู้ดูแลระบบให้เพิ่มสิทธิ์</p>
@@ -80,7 +80,7 @@
     </tbody>
   </table>
   </div>
-  <p style="margin-top:.75rem" class="muted">ทำไมต้องให้ผู้แจ้งตรวจรับ? เพื่อให้ "เสร็จ" หมายถึงใช้งานได้จริง ไม่ใช่แค่ช่างคิดว่าเสร็จ ถ้ายังไม่หาย กด "ส่งกลับ" พร้อมบอกว่ายังเป็นอะไร งานจะกลับไปที่ช่างคนเดิม</p>
+  <p class="muted mt-075">ทำไมต้องให้ผู้แจ้งตรวจรับ? เพื่อให้ "เสร็จ" หมายถึงใช้งานได้จริง ไม่ใช่แค่ช่างคิดว่าเสร็จ ถ้ายังไม่หาย กด "ส่งกลับ" พร้อมบอกว่ายังเป็นอะไร งานจะกลับไปที่ช่างคนเดิม</p>
 </section>
 
 <section class="card help-section" id="technician">
@@ -239,7 +239,7 @@
     </tbody>
   </table>
   </div>
-  <p style="margin-top:.75rem"><b>Your access right now:</b>
+  <p class="mt-075"><b>Your access right now:</b>
     <template x-for="m in modules" :key="m.key"><span><span class="badge" :class="'level-' + m.level" x-text="$t('modules.' + m.key) + ': ' + $t('levels.' + m.level)"></span> </span></template>
   </p>
   <p class="muted">Cannot see a module you need? Ask your supervisor or the administrator to add access.</p>
@@ -274,7 +274,7 @@
     </tbody>
   </table>
   </div>
-  <p style="margin-top:.75rem" class="muted">Why does the reporter have to check? So that "done" means it really works, not just that the technician thinks so. If it is still not fixed, press "Send back" and say what is still wrong. The job goes back to the same technician.</p>
+  <p class="muted mt-075">Why does the reporter have to check? So that "done" means it really works, not just that the technician thinks so. If it is still not fixed, press "Send back" and say what is still wrong. The job goes back to the same technician.</p>
 </section>
 
 <section class="card help-section" id="technician-en">
@@ -407,9 +407,9 @@
 </div>
 
 <aside>
-  <div class="card" style="position:sticky; top:110px">
+  <div class="card sticky-side">
     <h3 data-i18n="help.toc">Contents</h3>
-    <ol style="padding-left:1.1rem; margin:0" data-lang="th">
+    <ol class="pl-11 m-0" data-lang="th">
       <li><a href="#start">เริ่มต้นใช้งาน</a></li>
       <li><a href="#permissions">สิทธิ์การใช้งาน</a></li>
       <li><a href="#report">แจ้งซ่อม</a></li>
@@ -421,7 +421,7 @@
       <li><a href="#faq">คำถามที่พบบ่อย</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin">สำหรับผู้ดูแลระบบ</a></li>
     </ol>
-    <ol style="padding-left:1.1rem; margin:0" data-lang="en">
+    <ol class="pl-11 m-0" data-lang="en">
       <li><a href="#start-en">Getting started</a></li>
       <li><a href="#permissions-en">Access levels</a></li>
       <li><a href="#report-en">Reporting a repair</a></li>

@@ -10,7 +10,7 @@
   <div class="page-head">
     <div>
       <h1><span data-i18n="documents.templates.title">Form templates</span>
-        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.templates.tip')"></span> <a href="/help.html#documents-templates" style="color:#5eead4" x-text="$t('documents.read_guide')"></a></div></details></h1>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.templates.tip')"></span> <a class="code-hl" href="/help.html#documents-templates" x-text="$t('documents.read_guide')"></a></div></details></h1>
       <p class="sub" data-i18n="documents.templates.sub">Word and Excel forms with {{ name }} placeholders. A change is a new revision; old documents keep theirs.</p>
     </div>
   </div>
@@ -18,7 +18,7 @@
 
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
-    <button type="button" class="btn small secondary" style="margin-left:.5rem" @click="load()" x-text="$t('common.retry')"></button>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
   <div class="grid grid-main" x-show="ready" x-cloak>
@@ -32,7 +32,7 @@
             <ul class="err-list">
               <template x-for="(e, i) in importErrors" :key="i"><li><span class="where" x-show="importCode(e)" x-text="importCode(e) + ': '"></span><span x-text="e.message"></span></li></template>
             </ul>
-            <p style="margin:.5rem 0 0" x-text="$t('documents.templates.import_fix')"></p>
+            <p class="m-0 mt-05" x-text="$t('documents.templates.import_fix')"></p>
           </div>
           <div class="field" :class="{'has-error': errs.category_id}">
             <label for="u_cat"><span x-text="$t('documents.templates.category')">Category</span> <span class="req">*</span></label>
@@ -42,10 +42,10 @@
             </select>
             <p class="error" x-show="errs.category_id" x-text="errs.category_id"></p>
           </div>
-          <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0 1rem">
+          <div class="grid gap-0-1 grid-fit-12">
             <div class="field" :class="{'has-error': errs.code}">
               <label for="u_code"><span x-text="$t('documents.templates.code')">Form code</span> <span class="req">*</span></label>
-              <input type="text" id="u_code" x-model="form.code" maxlength="20" :readonly="!!form.revOf" placeholder="FN-01" style="text-transform:uppercase">
+              <input class="upper" type="text" id="u_code" x-model="form.code" maxlength="20" :readonly="!!form.revOf" placeholder="FN-01">
               <p class="help" x-text="form.revOf ? $t('documents.templates.code_rev_help') : $t('documents.templates.code_help')"></p>
               <p class="error" x-show="errs.code" x-text="errs.code"></p>
             </div>
@@ -73,8 +73,8 @@
         <section class="card">
           <h2><span x-text="g.category.name"></span> <small class="muted" x-text="g.category.prefix"></small></h2>
           <template x-for="c in g.codes" :key="c.code">
-            <div style="margin-bottom:1rem">
-              <div class="row" style="gap:.5rem;margin-bottom:.1rem">
+            <div class="mb-1">
+              <div class="row gap-05 mb-01">
                 <span class="kind-ico" :class="c.latest.kind" x-text="c.latest.kind === 'xlsx' ? 'X' : 'W'"></span>
                 <b x-text="c.code"></b><span x-text="c.latest.name"></span>
                 <button type="button" class="btn ghost small" @click="newRev(c, g.category)" x-text="$t('documents.templates.new_rev')">New revision</button>
@@ -110,7 +110,7 @@
 {{ purpose:longtext }}
 {{ amount_1:money }}   {{ total:sum(amount) }}
 {{ pay_method:select(เงินสด|โอน) }}</div>
-        <p style="margin:.6rem 0 0"><a href="/help.html#documents-templates" x-text="$t('documents.templates.syntax_more')">All types and rules in the guide</a></p>
+        <p class="m-0 mt-06"><a href="/help.html#documents-templates" x-text="$t('documents.templates.syntax_more')">All types and rules in the guide</a></p>
       </section>
     </aside>
   </div>
