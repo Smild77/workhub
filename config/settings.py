@@ -13,6 +13,11 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Release number lives in the VERSION file (bump it with each release, see CHANGELOG.md).
+# WORKHUB_BUILD is the git commit, passed in by start.sh / update.sh; both show on the health page.
+WORKHUB_VERSION = (BASE_DIR / "VERSION").read_text(encoding="utf-8").strip()
+WORKHUB_BUILD = os.environ.get("WORKHUB_BUILD", "")
+
 
 def env_bool(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}

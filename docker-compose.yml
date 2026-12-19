@@ -10,7 +10,7 @@ x-web-common: &web-common
   build:
     context: .
     args:
-      WORKHUB_VERSION: ${WORKHUB_VERSION:-dev}
+      WORKHUB_BUILD: ${WORKHUB_BUILD:-dev}
   image: workhub:latest
   restart: unless-stopped
   env_file: .env

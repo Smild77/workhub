@@ -43,9 +43,9 @@ fi
 
 mkdir -p backups   # mounted read-only into the containers (health page checks the last backup)
 
-# Shown on the health page
-WORKHUB_VERSION="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
-export WORKHUB_VERSION
+# The release number is in VERSION; the git commit is shown next to it on the health page.
+WORKHUB_BUILD="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
+export WORKHUB_BUILD
 
 docker compose up -d --build
 
@@ -72,7 +72,7 @@ https_port="${https_port:-443}"
 suffix=""
 [ "$https_port" = "443" ] || suffix=":$https_port"
 echo
-echo "พร้อมใช้งาน (เวอร์ชัน $WORKHUB_VERSION)"
+echo "พร้อมใช้งาน (เวอร์ชัน $(cat VERSION) · $WORKHUB_BUILD)"
 for h in $(env_get DJANGO_ALLOWED_HOSTS | tr ',' ' '); do
   echo "  https://$h$suffix"
 done

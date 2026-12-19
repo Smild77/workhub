@@ -101,7 +101,8 @@ def health(request):
     jobs_ok = not any(j["last_status"] == JobRun.ERROR for j in job_list)
     return {
         "ok": bool(db["ok"] and backup["ok"] and jobs_ok),
-        "version": os.environ.get("WORKHUB_VERSION", "dev"),
+        "version": settings.WORKHUB_VERSION,
+        "build": settings.WORKHUB_BUILD,
         "database": db,
         "disk": _disk(),
         "backup": backup,

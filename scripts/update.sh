@@ -12,9 +12,9 @@ cd "$(dirname "$0")/.."
 
 git pull --ff-only
 
-# The git commit is shown on the health page, so you can tell which version runs.
-WORKHUB_VERSION="$(git rev-parse --short HEAD)"
-export WORKHUB_VERSION
+# The release number is in VERSION; the git commit is shown next to it on the health page.
+WORKHUB_BUILD="$(git rev-parse --short HEAD)"
+export WORKHUB_BUILD
 
 mkdir -p backups
 docker compose up -d --build
@@ -33,4 +33,4 @@ if [ "$ready" != "1" ]; then
   exit 1
 fi
 
-echo "อัปเดตเสร็จแล้ว เวอร์ชัน $WORKHUB_VERSION"
+echo "อัปเดตเสร็จแล้ว เวอร์ชัน $(cat VERSION) · $WORKHUB_BUILD"

@@ -34,8 +34,11 @@ class HealthTests(TestCase):
         r = self.client.get("/api/health")
         self.assertEqual(r.status_code, 200)
         data = r.json()
-        for key in ("ok", "version", "database", "disk", "backup", "jobs"):
+        for key in ("ok", "version", "build", "database", "disk", "backup", "jobs"):
             self.assertIn(key, data)
+        from pathlib import Path
+        from django.conf import settings
+        self.assertEqual(data["version"], (Path(settings.BASE_DIR) / "VERSION").read_text().strip())
         self.assertTrue(data["database"]["ok"])
         for key in ("path", "free_gb", "total_gb", "free_percent"):
             self.assertIn(key, data["disk"])

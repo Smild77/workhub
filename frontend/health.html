@@ -28,7 +28,7 @@
       <dl class="kv">
         <dt data-i18n="health.status">Status</dt>
         <dd><span class="badge" :class="data && data.ok ? 's-closed' : 'overdue'" x-text="data && data.ok ? $t('health.ok') : $t('health.problem')"></span></dd>
-        <dt data-i18n="health.version">Version</dt><dd x-text="data && data.version"></dd>
+        <dt data-i18n="health.version">Version</dt><dd x-text="data && (data.version + (data.build ? ' · ' + data.build : ''))"></dd>
         <dt data-i18n="health.database">Database</dt>
         <dd><span class="badge" :class="data && data.database.ok ? 's-closed' : 'overdue'" x-text="data && data.database.ok ? $t('health.ok') : $t('health.problem')"></span></dd>
       </dl>

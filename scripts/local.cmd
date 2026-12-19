@@ -50,6 +50,8 @@ if errorlevel 1 exit /b 1
 call "%VPY%" manage.py seed_demo
 
 echo.
+set /p WH_VER=<VERSION
+echo [WorkHub] Version %WH_VER%
 echo [WorkHub] Open http://127.0.0.1:8000/   all demo accounts incl. admin: password demo1234
 echo [WorkHub] Press Ctrl+C to stop.
 call "%VPY%" manage.py runserver 127.0.0.1:8000
