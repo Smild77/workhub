@@ -132,11 +132,23 @@ export DJANGO_DEBUG=1                                 # Windows: set DJANGO_DEBU
 python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver
-python manage.py test                                 # เทสต์ทั้งหมด
+python manage.py test                                 # เทสต์ทั้งหมด (เพิ่ม --parallel 4 ให้เร็วขึ้นได้)
 python manage.py run_jobs --list                      # ดูงานตามเวลา (--force ชื่องาน = สั่งรันทันที)
 ```
 
 ถ้าไม่ตั้ง `DATABASE_URL` จะใช้ SQLite (`db.sqlite3`) ส่วนตอนใช้จริงใน Docker ใช้ PostgreSQL 16
+
+### เทสต์ในเบราว์เซอร์ (e2e) และ CI
+
+`tests/e2e/` เปิดเบราว์เซอร์จริง (Playwright) ไล่เส้นทางหลักของแต่ละหมวด: แจ้งซ่อม (แจ้ง → รับงาน → ซ่อมเสร็จ → ตรวจรับ), รีวิว (ส่ง → อนุมัติครบทุกขั้น), ฟอร์มเอกสาร (กรอก → ส่ง → อนุมัติ → ดาวน์โหลดแล้วเปิดไฟล์ Word) เทสต์สตาร์ท `runserver` เองบนพอร์ตว่างพร้อมฐานข้อมูล SQLite ใหม่ที่ใส่ `seed_demo` ไม่แตะข้อมูลจริง
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+playwright install chromium            # ครั้งเดียว (Linux เปล่าๆ: playwright install --with-deps chromium)
+pytest tests/e2e                       # ถ้า Chromium ของ Playwright เปิดไม่ได้: E2E_CHROME_PATH=/usr/bin/google-chrome pytest tests/e2e
+```
+
+GitHub Actions (`.github/workflows/test.yml`) รันทุก push/PR: งาน `unit` ตรวจว่าไม่มี model ที่ลืมทำ migration แล้วรัน `manage.py test` บน PostgreSQL 16, งาน `e2e` รันเทสต์เบราว์เซอร์ข้างบน
 
 ### โครงสร้างโค้ด
 
@@ -171,7 +183,8 @@ documents/       หมวดฟอร์มเอกสาร (สเปกใ�
 templates/       มีแค่ 500.html (หน้าเว็บจริงอยู่ใน frontend/)
 scripts/         start / update / backup / restore / make-certs / entrypoint
 deploy/          nginx.conf และใบรับรอง HTTPS (deploy/certs ไม่ขึ้น git)
-frontend/        หน้าเว็บใหม่ (HTML + Alpine.js) nginx เป็นคนส่ง
+frontend/        หน้าเว็บ (HTML + Alpine.js) nginx เป็นคนส่ง
+tests/e2e/       เทสต์เบราว์เซอร์ (Playwright + pytest)
 ```
 
 ### เพิ่มหมวดใหม่ (เช่น รีวิวเอกสาร)

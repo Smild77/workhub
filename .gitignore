@@ -14,3 +14,4 @@ venv/
 # HTTPS certificates and keys made by scripts/make-certs.sh (keep the README)
 deploy/certs/*
 !deploy/certs/README.md
+.pytest_cache/

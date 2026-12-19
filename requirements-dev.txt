@@ -1,0 +1,5 @@
+# Tools for developing/testing WorkHub (not needed on the server).
+#   pip install -r requirements.txt -r requirements-dev.txt
+#   playwright install chromium          (Linux CI: playwright install --with-deps chromium)
+pytest==9.1.1
+playwright==1.63.0
