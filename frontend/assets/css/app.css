@@ -977,3 +977,7 @@ dialog.wh-dialog::backdrop { background: var(--scrim); }
 .note-box.note-danger { background: var(--danger-soft); border-color: var(--danger-line); }
 .note-box.note-plain { background: var(--surface); padding: 0.6rem; }
 .is-loading-box { opacity: 0.55; }
+@media (max-width: 899px) {
+  .board-head, .board-kpis { flex-wrap: wrap; gap: 0.5rem 1rem; }
+  .board-cols { grid-template-columns: minmax(0, 1fr); }
+}
