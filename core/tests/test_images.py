@@ -1,18 +1,16 @@
 import io
-import shutil
-import tempfile
 
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from PIL import Image
 
 from core import services
 from core.images import MAX_SIDE, shrink_image
+from core.testing import IsolatedStorageMixin
 
 from .test_core import make_user
 
-TEMP_MEDIA = tempfile.mkdtemp()
 
 
 def image_bytes(size=(3000, 2000), fmt="JPEG", mode="RGB", noise=True, exif_orientation=None):
@@ -120,13 +118,7 @@ class ShrinkImageTests(TestCase):
         self.assertIs(shrink_image(f), f)
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class SaveAttachmentsShrinkTests(TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
-
+class SaveAttachmentsShrinkTests(IsolatedStorageMixin, TestCase):
     def setUp(self):
         self.user = make_user("u")
         self.parent = Group.objects.create(name="parent")

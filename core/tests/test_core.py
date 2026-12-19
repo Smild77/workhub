@@ -1,5 +1,3 @@
-import shutil
-import tempfile
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -8,10 +6,10 @@ from django.test import Client, TestCase, override_settings
 
 from core import permissions, services
 from core.models import Attachment, AuditLog, Level, ModuleAccess, Notification
+from core.testing import IsolatedStorageMixin
 
 User = get_user_model()
 
-TEMP_MEDIA = tempfile.mkdtemp()
 
 
 def make_user(username, *groups, **extra):
@@ -66,13 +64,7 @@ class NumberingTests(TestCase):
         self.assertTrue(other.startswith("FM-") and other.endswith("-0001"))
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class AttachmentTests(TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
-
+class AttachmentTests(IsolatedStorageMixin, TestCase):
     def setUp(self):
         self.owner = make_user("owner", grant("users", "maintenance", Level.USE))
         # Any saved object works as the parent; use a Group for simplicity.

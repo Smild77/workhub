@@ -1,6 +1,4 @@
 import json
-import shutil
-import tempfile
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
@@ -10,9 +8,9 @@ from django.test import Client, TestCase, override_settings
 
 from core import services
 from core.models import ApiToken, Level, ModuleAccess, Notification, Profile
+from core.testing import IsolatedStorageMixin
 
 User = get_user_model()
-TEMP_MEDIA = tempfile.mkdtemp()
 
 
 def make_user(username="alice", password="pw-123456-xyz", **extra):
@@ -305,13 +303,7 @@ class NotificationApiTests(ApiTestCase):
         self.assertEqual(r.json()["url"], "")
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class FileApiTests(ApiTestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
-
+class FileApiTests(IsolatedStorageMixin, ApiTestCase):
     def setUp(self):
         super().setUp()
         self.owner = make_user()
@@ -347,14 +339,8 @@ class FileApiTests(ApiTestCase):
         Profile.for_user(self.owner)  # exists, no image yet
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class FileObjectHookTests(ApiTestCase):
+class FileObjectHookTests(IsolatedStorageMixin, ApiTestCase):
     """A module can add a per-object check to /api/files/{id} (ModuleSpec.can_view_object)."""
-
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
 
     def setUp(self):
         super().setUp()

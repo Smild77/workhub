@@ -1,16 +1,14 @@
-import tempfile
-
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.test import TestCase
 
 from core.models import Level, ModuleAccess, Notification
+from core.testing import IsolatedStorageMixin
 from maintenance import services
 from maintenance.models import MODULE, Machine, Ticket
 
 User = get_user_model()
-TEMP_MEDIA = tempfile.mkdtemp()
 PASSWORD = "pw-123456-xyz"
 
 
@@ -20,7 +18,7 @@ def group(name, level):
     return g
 
 
-class Base(TestCase):
+class Base(IsolatedStorageMixin, TestCase):
     def setUp(self):
         cache.clear()
         prod = group("ฝ่ายผลิต", Level.USE)

@@ -1,22 +1,14 @@
 import io
-import shutil
 
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from core.models import Attachment
+from core.testing import IsolatedStorageMixin
 from reviews.models import ReviewDelegate, ReviewRequest, ReviewRoute
 
-from .base import TEMP_MEDIA
 
-
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class SeedDemoTests(TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
-
+class SeedDemoTests(IsolatedStorageMixin, TestCase):
     def seed(self, *args):
         call_command("seed_demo", *args, stdout=io.StringIO())
 

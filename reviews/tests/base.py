@@ -1,20 +1,18 @@
-import shutil
-import tempfile
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.utils import timezone
 
 from core.models import Level, ModuleAccess, Notification
+from core.testing import IsolatedStorageMixin
 from reviews import services
 from reviews.models import MODULE, ReviewRequest
 
 User = get_user_model()
-TEMP_MEDIA = tempfile.mkdtemp()
 PASSWORD = "pw-123456-xyz"
 
 
@@ -29,8 +27,7 @@ def pdf(name="doc.pdf", data=b"%PDF-1.4 test"):
     return SimpleUploadedFile(name, data, content_type="application/pdf")
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class Base(TestCase):
+class Base(IsolatedStorageMixin, TestCase):
     """Cast:
       submitter, submitter2   USE   (production)
       other                   USE   (not involved in anything)
@@ -41,11 +38,6 @@ class Base(TestCase):
       nobody                  no review access at all
     Route "ซื้อ": sup (all) -> accounting group (any) -> mgr (all)
     """
-
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
 
     def setUp(self):
         cache.clear()

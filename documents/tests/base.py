@@ -1,5 +1,3 @@
-import shutil
-import tempfile
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -7,10 +5,11 @@ from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.utils import timezone
 
 from core.models import Level, ModuleAccess, Notification, Profile
+from core.testing import IsolatedStorageMixin
 from documents import examples, services
 from documents.models import Category, Document
 from reviews import services as review_services
@@ -19,7 +18,6 @@ from reviews.models import ReviewRequest
 from .files import png_bytes
 
 User = get_user_model()
-TEMP_MEDIA = tempfile.mkdtemp()
 PASSWORD = "pw-123456-xyz"
 
 
@@ -35,8 +33,7 @@ def upload(name, data):
     return SimpleUploadedFile(name, data, content_type="application/octet-stream")
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class Base(TestCase):
+class Base(IsolatedStorageMixin, TestCase):
     """Cast (documents level / review level):
       maker, maker2   USE / USE      write documents
       other           USE / USE      not involved in anything
@@ -50,11 +47,6 @@ class Base(TestCase):
     Category FN (review route "ซื้อ": sup -> accounting group (any) -> mgr), category GN (no review).
     Template FN-01 = the expense example (Word, active), GN-01 = the memo example (Word, active).
     """
-
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
 
     def setUp(self):
         cache.clear()

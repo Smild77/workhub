@@ -1,6 +1,5 @@
 import io
 import json
-import shutil
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -10,10 +9,11 @@ from django.utils import timezone
 from PIL import Image
 
 from core.models import AuditLog, Notification
+from core.testing import IsolatedStorageMixin
 from maintenance import services
 from maintenance.models import Machine, Ticket
 
-from .base import PASSWORD, TEMP_MEDIA, Base
+from .base import PASSWORD, Base
 
 S = Ticket.Status
 API = "/api/maintenance"
@@ -88,12 +88,8 @@ class ApiBase(Base):
         return r.json()["actions"]
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class ApiCase(ApiBase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
+    pass
 
 
 class AccessTests(ApiCase):

@@ -1,15 +1,12 @@
 import io
-import shutil
-import tempfile
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
 from PIL import Image
 
 from core.models import Profile
 from core.tests.test_api import ApiTestCase, make_user
+from core.testing import IsolatedStorageMixin
 
-MEDIA = tempfile.mkdtemp()
 
 
 def png_bytes(size=(4, 4)):
@@ -18,13 +15,7 @@ def png_bytes(size=(4, 4)):
     return buf.getvalue()
 
 
-@override_settings(MEDIA_ROOT=MEDIA)
-class SignatureApiTests(ApiTestCase):
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(MEDIA, ignore_errors=True)
-
+class SignatureApiTests(IsolatedStorageMixin, ApiTestCase):
     def upload(self, name="sig.png", data=None, content_type="image/png"):
         token = self.csrf()
         f = SimpleUploadedFile(name, png_bytes() if data is None else data, content_type=content_type)
