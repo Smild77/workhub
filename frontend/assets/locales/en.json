@@ -200,6 +200,7 @@
     "invalid_choice": "Invalid choice",
     "invalid_file_type": "This file type is not supported",
     "file_too_large": "The file is too large",
+    "image_too_large": "The picture has too many pixels (max 40 megapixels). Reduce it and try again.",
     "invalid_input": "The data sent is not valid",
     "validation": "Some data is not valid. Please check and try again",
     "too_long": "This text is too long",

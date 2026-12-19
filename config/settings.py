@@ -157,7 +157,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = (WORKHUB_MAX_UPLOAD_MB + 5) * 1024 * 1024
 # Files are shown inline from our own domain, so NEVER allow types a browser can
 # execute (html, htm, svg, xml, js, xhtml...). core/tests checks this.
 WORKHUB_ALLOWED_UPLOAD_EXTENSIONS = [
-    "jpg", "jpeg", "png", "gif", "webp", "heic",
+    "jpg", "jpeg", "png", "gif", "webp",  # no heic: nothing here can read or convert it
     "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "txt",
     "zip", "mp4", "mov",
 ]

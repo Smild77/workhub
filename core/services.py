@@ -15,7 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .images import shrink_image
+from .images import check_upload, shrink_image
 from .models import Attachment, AuditLog, DocumentCounter, Notification, SystemSetting
 
 # --- Notifications -------------------------------------------------------------
@@ -147,7 +147,7 @@ def next_document_number(prefix: str, when=None, digits: int = 4) -> str:
 
 
 def validate_upload(f) -> None:
-    """Raise ValidationError(code "invalid_file_type" / "file_too_large", field "files")."""
+    """Raise ValidationError(code "invalid_file_type" / "file_too_large" / "image_too_large", field "files")."""
     ext = os.path.splitext(f.name)[1].lower().lstrip(".")
     allowed = settings.WORKHUB_ALLOWED_UPLOAD_EXTENSIONS
     if ext not in allowed:
@@ -163,6 +163,7 @@ def validate_upload(f) -> None:
             code="file_too_large",
             params={"field": "files"},
         )
+    check_upload(f)  # image_too_large
 
 
 def save_attachments(obj, files, module: str, user, kind: str = "") -> list[Attachment]:

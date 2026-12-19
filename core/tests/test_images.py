@@ -79,6 +79,42 @@ class ShrinkImageTests(TestCase):
         self.assertIs(shrink_image(f), f)
         self.assertEqual(f.tell(), 0)
 
+    def test_huge_pixel_count_is_refused_before_decoding(self):
+        from django.core.exceptions import ValidationError
+
+        for size in ((7000, 6000), (11000, 10000)):  # 42 MP, and 110 MP (Pillow's own bomb limit)
+            buf = io.BytesIO()
+            Image.new("L", size).save(buf, "PNG")
+            self.assertLess(len(buf.getvalue()), 2 * 1024 * 1024)  # tiny file, huge picture
+            with self.assertRaises(ValidationError) as cm:
+                shrink_image(upload("bomb.png", buf.getvalue(), "image/png"))
+            self.assertEqual((cm.exception.code, cm.exception.params["field"]), ("image_too_large", "files"))
+            with self.assertRaises(ValidationError):
+                services.validate_upload(upload("bomb.png", buf.getvalue(), "image/png"))
+
+    def test_exif_is_removed_even_from_small_pictures(self):
+        exif = Image.Exif()
+        exif[0x0112] = 1
+        exif[0x010F] = "SecretCam"  # Make
+        gps = exif.get_ifd(0x8825)
+        gps[1], gps[2] = "N", (13.0, 45.0, 0.0)
+        buf = io.BytesIO()
+        Image.new("RGB", (400, 300), (200, 30, 30)).save(buf, "JPEG", exif=exif)
+        f = upload("small.jpg", buf.getvalue())
+        self.assertTrue(Image.open(io.BytesIO(buf.getvalue())).getexif())  # test picture really has EXIF
+        out = shrink_image(f)
+        img = Image.open(out)
+        self.assertEqual((img.size, img.format), ((400, 300), "JPEG"))
+        self.assertFalse(img.getexif())
+        self.assertNotIn(b"SecretCam", out.read() if hasattr(out, "read") else b"")
+
+    def test_heic_is_not_accepted(self):
+        from django.core.exceptions import ValidationError
+
+        with self.assertRaises(ValidationError) as cm:
+            services.validate_upload(upload("IMG_1.HEIC", b"x", "image/heic"))
+        self.assertEqual(cm.exception.code, "invalid_file_type")
+
     def test_non_images_pass_through(self):
         f = upload("a.pdf", b"%PDF-1.4", "application/pdf")
         self.assertIs(shrink_image(f), f)
