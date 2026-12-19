@@ -76,3 +76,44 @@ def docx_text(data: bytes) -> str:
         out.extend(p.text for p in section.header.paragraphs)
         out.extend(p.text for p in section.footer.paragraphs)
     return "\n".join(out)
+
+
+def docx_with_footnote(body_paragraphs, footnote_text, sections=2):
+    """A .docx with `sections` sections and a footnotes part that holds `footnote_text`."""
+    import docx
+    from docx.enum.section import WD_SECTION
+
+    d = docx.Document()
+    for i, text in enumerate(body_paragraphs):
+        d.add_paragraph(text)
+        if i < sections - 1:
+            d.add_section(WD_SECTION.NEW_PAGE)
+    while len(d.sections) < sections:
+        d.add_section(WD_SECTION.NEW_PAGE)
+    buf = io.BytesIO()
+    d.save(buf)
+    src = zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+    out = io.BytesIO()
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    footnotes = (
+        f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="{ns}">'
+        f'<w:footnote w:id="1"><w:p><w:r><w:t>{footnote_text}</w:t></w:r></w:p></w:footnote></w:footnotes>'
+    )
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "[Content_Types].xml":
+                data = data.replace(
+                    b"</Types>",
+                    b'<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-'
+                    b'officedocument.wordprocessingml.footnotes+xml"/></Types>',
+                )
+            elif item.filename == "word/_rels/document.xml.rels":
+                data = data.replace(
+                    b"</Relationships>",
+                    b'<Relationship Id="rIdFn1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+                    b'relationships/footnotes" Target="footnotes.xml"/></Relationships>',
+                )
+            zf.writestr(item, data)
+        zf.writestr("word/footnotes.xml", footnotes)
+    return out.getvalue()

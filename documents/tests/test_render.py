@@ -11,7 +11,7 @@ from documents import examples
 from documents.templating.parse import parse_template
 from documents.templating.render import RenderError, render
 
-from .files import docx_bytes, docx_text, png_bytes, xlsx_bytes
+from .files import docx_bytes, docx_with_footnote, docx_text, png_bytes, xlsx_bytes
 
 DOCX_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX_CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -56,6 +56,16 @@ def render_word(paragraphs, values, sys=None, **kw):
 
 
 class RenderWordTests(SimpleTestCase):
+    def test_values_are_never_evaluated_as_template_code_even_with_footnotes_in_many_sections(self):
+        import zipfile
+
+        data = docx_with_footnote(["a", "b", "c"], "ref {{ pay_to }}", sections=3)
+        out, _, _ = render(template(data, "docx"), {"pay_to": "{{ 7*7 }} and {% if 1 %}"}, system(title="{{ 7*7 }}"))
+        with zipfile.ZipFile(io.BytesIO(out)) as zf:
+            xml = zf.read("word/footnotes.xml").decode()
+        self.assertNotIn("49", xml)
+        self.assertEqual(xml.replace("\u200b", "").count("{{ 7*7 }} and {% if 1 %}"), 1)
+
     def test_values_with_markup_are_text(self):
         out = render_word(["จ่ายให้ {{ pay_to }}"], {"pay_to": 'บริษัท A & B <script>alert("x")</script>'})
         self.assertIn('จ่ายให้ บริษัท A & B <script>alert("x")</script>', docx_text(out))

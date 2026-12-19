@@ -17,6 +17,7 @@ import re
 import jinja2
 from jinja2.sandbox import SandboxedEnvironment
 
+from .parse import FOOTNOTES_CONTENT_TYPE
 from .syntax import STATEMENT_MARKS, TAG
 from .values import Resolved, clean_data, resolve
 
@@ -29,6 +30,15 @@ CONTENT_TYPES = {
 SIGN_HEIGHT_CM = 1.2
 SIGN_HEIGHT_PX = 45  # 1.2 cm at 96 dpi
 SINGLE_TAG = re.compile(r"^\{\{([^{}]*)\}\}$")
+
+
+_OPENERS = re.compile(r"\{(?=[{%#])")
+
+
+def neutralise(text: str) -> str:
+    """Break up '{{', '{%' and '{#' (zero-width space between the two characters) so a
+    value can never be read as template code, whatever renders it later."""
+    return _OPENERS.sub("{\u200b", text)
 
 
 class RenderError(Exception):
@@ -51,6 +61,27 @@ def _word_class():
             if any(mark in src for mark in STATEMENT_MARKS):  # import refuses these; never run one
                 raise RenderError("The template contains code, which is not allowed")
             return TAG.sub(lambda m: "{{ " + _tag_name(m.group(1)) + " }}", src)  # drop ":type"
+
+        def render_footnotes(self, context, jinja_env=None):
+            # docxtpl loops over every section and then over all package parts, so a
+            # document with N sections renders footnotes.xml N times; the 2nd pass would
+            # treat already filled-in values as template code. Render each part once.
+            from docxtpl import DocxTemplate
+
+            seen: set = set()
+            parts = []
+            for section in self.docx.sections:
+                for part in section.part.package.parts:
+                    if part.partname not in seen:
+                        seen.add(part.partname)
+                        parts.append(part)
+            if jinja_env is None:
+                jinja_env = jinja2.Environment()
+            for part in parts:
+                if part.content_type == FOOTNOTES_CONTENT_TYPE:
+                    blob = part.blob.decode("utf-8") if isinstance(part.blob, bytes) else part.blob
+                    xml = DocxTemplate.render_xml_part(self, self.patch_xml(blob), part, context, jinja_env)
+                    part._blob = xml.encode("utf-8")
 
     return WorkHubDocx
 
@@ -149,6 +180,7 @@ def render_excel(source: bytes, resolved: Resolved) -> bytes:
 def render(template, values: dict, system: dict) -> tuple[bytes, str, str]:
     clean, _ = clean_data(template.fields, values, enforce_required=False)
     resolved = resolve(template.fields, clean, system)
+    resolved.display = {k: neutralise(v) if isinstance(v, str) else v for k, v in resolved.display.items()}
     source = template.read_source()
     data = render_word(source, resolved) if template.kind == "docx" else render_excel(source, resolved)
     filename = f"{system.get('doc_number') or 'document'}.{template.kind}"
