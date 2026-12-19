@@ -141,6 +141,28 @@ class RunJobsCommandTests(JobTestCase):
         call_command("run_jobs", "--force", "a", stdout=out)
         self.assertIn("a: ok", out.getvalue())
 
+    def test_loop_refreshes_database_connections_around_every_round(self):
+        import os
+        import signal
+        from unittest import mock
+
+        calls = []
+
+        def fake_round(self_, force):
+            calls.append("round")
+            os.kill(os.getpid(), signal.SIGTERM)  # the loop stops after this round
+
+        old = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT)}
+        try:
+            with mock.patch("core.management.commands.run_jobs.close_old_connections", side_effect=lambda: calls.append("close")), mock.patch(
+                "core.management.commands.run_jobs.Command._round", fake_round
+            ):
+                call_command("run_jobs", "--loop", "--interval", "1", stdout=StringIO())
+        finally:
+            for sig, handler in old.items():
+                signal.signal(sig, handler)
+        self.assertEqual(calls, ["close", "round", "close"])
+
     def test_force_unknown_name(self):
         with self.assertRaises(CommandError):
             call_command("run_jobs", "--force", "nope")

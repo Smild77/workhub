@@ -11,6 +11,7 @@ import signal
 import threading
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import close_old_connections
 
 from core import jobs
 from core.models import JobRun
@@ -44,10 +45,15 @@ class Command(BaseCommand):
             signal.signal(sig, lambda *_: stop.set())
         self.stdout.write(f"Scheduler started, checking every {opts['interval']} s")
         while not stop.is_set():
+            # Drop connections that died (database restarted) so the round starts on a fresh one;
+            # a long-running process outside the request cycle must do this itself.
+            close_old_connections()
             try:
                 self._round(force)
             except Exception as exc:  # noqa: BLE001 - e.g. database restarting; try again next round
                 self.stderr.write(f"Round failed: {exc}")
+            finally:
+                close_old_connections()
             force = []  # --force only applies to the first round
             stop.wait(opts["interval"])
         self.stdout.write("Scheduler stopped")
