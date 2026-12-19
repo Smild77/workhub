@@ -94,6 +94,28 @@ class AuthTests(ApiTestCase):
         self.assertEqual(r.json()["code"], "too_many_attempts")
         self.assertIn("Retry-After", r)
 
+    @override_settings(WORKHUB_LOGIN_MAX_FAILURES=3)
+    def test_lockout_not_bypassed_by_rotating_forwarded_for(self):
+        make_user()
+        for i in range(3):
+            r = self.post("/api/auth/login", {"username": "alice", "password": "bad"}, HTTP_X_FORWARDED_FOR=f"10.0.0.{i}")
+            self.assertEqual(r.status_code, 400)
+        r = self.post("/api/auth/login", {"username": "alice", "password": "bad"}, HTTP_X_FORWARDED_FOR="10.0.0.99")
+        self.assertEqual(r.status_code, 429)
+
+    @override_settings(WORKHUB_LOGIN_MAX_FAILURES=3, WORKHUB_TRUSTED_PROXIES=1)
+    def test_lockout_with_trusted_proxy_uses_rightmost_entry(self):
+        make_user()
+        for i in range(3):  # client-supplied leftmost value changes, proxy-appended one doesn't
+            r = self.post(
+                "/api/auth/login", {"username": "alice", "password": "bad"}, HTTP_X_FORWARDED_FOR=f"1.2.3.{i}, 192.0.2.7"
+            )
+            self.assertEqual(r.status_code, 400)
+        r = self.post(
+            "/api/auth/login", {"username": "alice", "password": "bad"}, HTTP_X_FORWARDED_FOR="9.9.9.9, 192.0.2.7"
+        )
+        self.assertEqual(r.status_code, 429)
+
     def test_inactive_user_cannot_login(self):
         make_user(is_active=False)
         self.assertEqual(self.login().status_code, 400)

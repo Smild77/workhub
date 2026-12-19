@@ -170,6 +170,9 @@ WORKHUB_TECHNICIAN_GROUP = os.environ.get("WORKHUB_TECHNICIAN_GROUP", "ช่า
 WORKHUB_DOC_YEAR = os.environ.get("WORKHUB_DOC_YEAR", "be").strip().lower()
 
 # Login rate limit: this many failures per username+IP within the window -> 429.
+# How many reverse proxies sit in front of Django and append to X-Forwarded-For.
+# 0 = ignore the header, use REMOTE_ADDR. 1 = docker-compose nginx.
+WORKHUB_TRUSTED_PROXIES = int(os.environ.get("WORKHUB_TRUSTED_PROXIES", "0"))
 WORKHUB_LOGIN_MAX_FAILURES = int(os.environ.get("WORKHUB_LOGIN_MAX_FAILURES", "5"))
 WORKHUB_LOGIN_LOCK_SECONDS = int(os.environ.get("WORKHUB_LOGIN_LOCK_SECONDS", "900"))
 

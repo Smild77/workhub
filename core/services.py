@@ -75,10 +75,16 @@ def unread_count(user) -> int:
 def client_ip(request) -> str | None:
     if request is None:
         return None
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    remote = request.META.get("REMOTE_ADDR")
+    n = int(getattr(settings, "WORKHUB_TRUSTED_PROXIES", 0) or 0)
+    if n <= 0:
+        return remote
+    # Only the entries appended by our own proxies can be trusted: take the
+    # Nth one from the right. Anything the client put in front is ignored.
+    parts = [p.strip() for p in (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",") if p.strip()]
+    if len(parts) >= n:
+        return parts[-n]
+    return remote
 
 
 def audit(actor, module: str, action: str, message: str, obj=None, request=None) -> AuditLog:

@@ -18,6 +18,7 @@ x-web-common: &web-common
     DATABASE_URL: postgres://workhub:${POSTGRES_PASSWORD}@db:5432/workhub
     WORKHUB_MEDIA_ROOT: /app/media
     WORKHUB_CACHE_DIR: /app/cache
+    WORKHUB_TRUSTED_PROXIES: "1"    # nginx sets X-Forwarded-For to the real client address
     WORKHUB_X_ACCEL: "1"            # nginx sends the files after Django checks permission
     WORKHUB_SERVE_FRONTEND: "0"     # nginx serves frontend/
     DJANGO_SECURE_COOKIES: "1"      # HTTPS only
