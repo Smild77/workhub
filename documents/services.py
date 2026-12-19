@@ -132,23 +132,43 @@ def _check_stamp(doc: Document, updated_at) -> None:
 # --- Who can see / do what ----------------------------------------------------------------------------
 
 
-def can_view(user, doc: Document) -> bool:
+class ViewScope:
+    """What a list needs to ask `can_view` for many documents with a constant number of
+    queries: the user's categories (via groups) and the reviews they may open, looked up once."""
+
+    def __init__(self, user, docs):
+        self.categories = set(
+            Category.objects.filter(groups__in=user.groups.all()).values_list("pk", flat=True)
+        ) if level_of(user) >= Level.VIEW else set()
+        reviews = {d.review_id: d.review for d in docs if d.review_id}
+        self.reviews = review_services.visible_review_ids(user, list(reviews.values()))
+
+
+def can_view(user, doc: Document, scope: ViewScope | None = None) -> bool:
     level = level_of(user)
     if level < Level.VIEW:
         return False
     if level >= Level.MANAGE or user.pk in (doc.requester_id, doc.created_by_id):
         return True
     # Other people's drafts are private to their maker (and MANAGE): group members see a document once it is sent.
-    if doc.status != S.DRAFT and doc.category.groups.filter(pk__in=user.groups.values("pk")).exists():
-        return True
-    return bool(doc.review_id and review_services.can_view(user, doc.review))
+    if doc.status != S.DRAFT:
+        if scope is not None:
+            if doc.category_id in scope.categories:
+                return True
+        elif doc.category.groups.filter(pk__in=user.groups.values("pk")).exists():
+            return True
+    if not doc.review_id:
+        return False
+    if scope is not None:
+        return doc.review_id in scope.reviews
+    return review_services.can_view(user, doc.review)
 
 
 def _is_creator(user, doc: Document) -> bool:
     return doc.created_by_id == user.pk and level_of(user) >= Level.USE
 
 
-def action_keys(user, doc: Document) -> list[str]:
+def action_keys(user, doc: Document, scope: ViewScope | None = None) -> list[str]:
     """What this user may do with the document right now (for the UI buttons)."""
     keys = []
     creator = _is_creator(user, doc)
@@ -158,7 +178,7 @@ def action_keys(user, doc: Document) -> list[str]:
         keys.append("cancel")
     if creator and doc.status == S.DRAFT and doc.submitted_at is None and doc.review_id is None:
         keys.append("delete")
-    if can_view(user, doc):
+    if can_view(user, doc, scope):
         keys.append("download")
     return keys
 

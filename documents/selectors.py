@@ -126,12 +126,27 @@ def _template_ref(t: FormTemplate) -> dict:
     return {"id": t.pk, "code": t.code, "name": t.name, "revision": t.revision, "kind": t.kind}
 
 
-def document_item(doc: Document, user, *, with_waiting: bool = False) -> dict:
-    """One row of a list. `with_waiting` (lists only, it costs a few queries per row): who an
-    in-review document is waiting on, taken from its review."""
+def document_items(docs: list[Document], user) -> list[dict]:
+    """The rows of a list page, in a constant number of queries however many rows there are:
+    the reviews (with steps and assignments) and the user's view scope are loaded once."""
+    review_ids = {d.review_id for d in docs if d.review_id}
+    reviews = {r.pk: r for r in review_selectors.request_queryset().filter(pk__in=review_ids)} if review_ids else {}
+    for d in docs:
+        if d.review_id and d.review_id in reviews:
+            d.review = reviews[d.review_id]  # same review, now with its steps and assignments
+    scope = services.ViewScope(user, docs)
+    return [document_item(d, user, with_waiting=True, scope=scope, prefetched=True) for d in docs]
+
+
+def document_item(
+    doc: Document, user, *, with_waiting: bool = False, scope: services.ViewScope | None = None, prefetched: bool = False
+) -> dict:
+    """One row of a list. `with_waiting`: who an in-review document is waiting on, taken from its
+    review (`prefetched`: the review already has its steps and assignments, see `document_items`;
+    otherwise it costs a few queries per row)."""
     waiting = None
     if with_waiting and doc.status == S.IN_REVIEW and doc.review_id:
-        summary = review_summary(doc.review)
+        summary = review_summary(doc.review, fetch=not prefetched)
         waiting = {
             "current_step": summary["current_step"],
             "waiting_on": summary["waiting_on"],
@@ -152,14 +167,15 @@ def document_item(doc: Document, user, *, with_waiting: bool = False) -> dict:
         "created_at": doc.created_at,
         "updated_at": doc.updated_at,
         "submitted_at": doc.submitted_at,
-        "actions": services.action_keys(user, doc),
+        "actions": services.action_keys(user, doc, scope),
     }
 
 
-def review_summary(review: ReviewRequest | None) -> dict | None:
+def review_summary(review: ReviewRequest | None, fetch: bool = True) -> dict | None:
     if review is None:
         return None
-    review = review_selectors.get_request(review.number)  # with steps and assignments
+    if fetch:
+        review = review_selectors.get_request(review.number)  # with steps and assignments
     active = next((s for s in review_services.ordered_steps(review) if s.status == "active"), None)
     waiting = review.status == ReviewRequest.Status.IN_REVIEW and active is not None
     return {

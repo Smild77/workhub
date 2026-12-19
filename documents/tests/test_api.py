@@ -561,3 +561,36 @@ class IntegrationWithCoreTests(ApiBase):
         d = self.create(data={"amount_1": "1234567.891"})
         self.assertEqual((d["amount"], d["data"]["amount_1"]), ("1234567.89", "1234567.89"))
         self.assertEqual(Document.objects.get(number=d["number"]).amount, Decimal("1234567.89"))
+
+
+class ListQueryCountTests(ApiBase):
+    """GET /documents costs the same number of queries for 5 rows as for 25 (no N+1)."""
+
+    def _make(self, n):
+        for i in range(n):
+            self.submit(self.draft(self.maker if i % 2 else self.maker2, title=f"เอกสาร {i}"), user=self.maker if i % 2 else self.maker2)
+
+    def _count(self, user, **params):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.login(user)
+        self.get("/documents", scope="all", size=100)  # warm caches (content types, sessions...)
+        with CaptureQueriesContext(connection) as ctx:
+            r = self.get("/documents", scope="all", size=100, **params)
+        self.assertEqual(r.status_code, 200, r.content)
+        return len(ctx), r.json()
+
+    def test_query_count_is_constant(self):
+        for who in ("acc1", "sup", "viewer"):
+            Document.objects.all().delete()
+            self._make(5)
+            user = getattr(self, who)
+            small, body5 = self._count(user)
+            self._make(20)
+            big, body25 = self._count(user)
+            if who != "viewer":  # a plain viewer sees nothing of other people's documents
+                self.assertEqual((len(body5["items"]), len(body25["items"])), (5, 25), who)
+                self.assertTrue(any(i["waiting"] for i in body25["items"]))
+                self.assertTrue(all("download" in i["actions"] for i in body25["items"]))
+            self.assertEqual(small, big, f"{who}: {small} queries for 5 rows, {big} for 25")

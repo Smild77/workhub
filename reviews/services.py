@@ -199,6 +199,26 @@ def can_view(user, review: ReviewRequest) -> bool:
     return ReviewAssignment.objects.filter(step__request=review, reviewer_id__in=ids).exists()
 
 
+def visible_review_ids(user, reviews) -> set[int]:
+    """The pks among `reviews` that `can_view` would allow, in a constant number of queries
+    (for lists: `can_view` costs queries per review)."""
+    level = get_level(user, MODULE)
+    if level < Level.VIEW:
+        return set()
+    if level >= Level.MANAGE:
+        return {r.pk for r in reviews}
+    mine = {r.pk for r in reviews if r.submitter_id == user.pk}
+    rest = [r.pk for r in reviews if r.pk not in mine]
+    if rest:
+        ids = {user.pk} | owner_ids(user)
+        mine |= set(
+            ReviewAssignment.objects.filter(step__request_id__in=rest, reviewer_id__in=ids).values_list(
+                "step__request_id", flat=True
+            )
+        )
+    return mine
+
+
 def _turn_pairs(user, review: ReviewRequest, owners: set[int] | None = None):
     """[(assignment, owner_or_None)]: every decision `user` could make right now."""
     if review.status != S.IN_REVIEW or review.submitter_id == user.pk:

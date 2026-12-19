@@ -90,7 +90,9 @@ def list_documents(
         status=status,
         q=q,
     )
-    return paginate(qs, page, size, lambda d: selectors.document_item(d, request.user, with_waiting=True))
+    result = paginate(qs, page, size)
+    result["items"] = selectors.document_items(result["items"], request.user)
+    return result
 
 
 @router.post("/documents", response={201: DocumentDetail})
