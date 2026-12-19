@@ -106,6 +106,7 @@
 - ห้ามมีรหัสผ่าน/คีย์/IP เซิร์ฟเวอร์ในโค้ด ทุกอย่างมาจาก `.env`
 - ห้าม commit ข้อมูลจริง ไฟล์ฐานข้อมูล backup, `.exe`, `__pycache__`
 - ไฟล์แนบเปิดผ่าน `/api/files/{id}` ที่เช็กสิทธิ์เสมอ
+- API token ใช้ได้กับ endpoint ทั่วไปเท่านั้น: `/me/tokens*`, `/auth/password`, `/me/signature` (POST/DELETE) ต้องใช้ session (`auth=session_auth`) ไม่ให้ token ออก token ใหม่หรือเปลี่ยนรหัสผ่าน
 - login ผิดเกินกำหนด → 429 ชั่วคราว (IP อ่านจาก `REMOTE_ADDR`; ถ้าอยู่หลัง proxy ตั้ง `WORKHUB_TRUSTED_PROXIES=N` แล้วใช้รายการที่ N จากขวาของ `X-Forwarded-For` — nginx ตั้งค่านี้เป็น `$remote_addr` ไม่ต่อท้ายค่าที่ client ส่งมา)
 - ใช้ HTTPS แม้อยู่ในวงแลน
 

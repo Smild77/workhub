@@ -139,6 +139,17 @@ class AuthTests(ApiTestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(self.client.get("/api/me").status_code, 200)  # still logged in
 
+    @override_settings(WORKHUB_LOGIN_MAX_FAILURES=3)
+    def test_change_password_wrong_old_password_is_rate_limited(self):
+        make_user()
+        self.login()
+        for _ in range(3):
+            r = self.post("/api/auth/password", {"old_password": "wrong", "new_password": "a-much-better-pass-9"})
+            self.assertEqual(r.json()["code"], "wrong_password")
+        r = self.post("/api/auth/password", {"old_password": "pw-123456-xyz", "new_password": "a-much-better-pass-9"})
+        self.assertEqual(r.status_code, 429)
+        self.assertEqual(r.json()["code"], "too_many_attempts")
+
     def test_schema_error_shape(self):
         r = self.post("/api/auth/login", {"username": "x"})  # password missing
         self.assertEqual(r.status_code, 422)
@@ -165,6 +176,28 @@ class TokenTests(ApiTestCase):
         token_id = r.json()["id"]
         self.client.delete(f"/api/me/tokens/{token_id}", HTTP_X_CSRFTOKEN=self.csrf())
         self.assertEqual(bearer.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {raw}").status_code, 401)
+
+    def test_token_cannot_manage_tokens_password_or_signature(self):
+        make_user()
+        self.login()
+        raw = self.post("/api/me/tokens", {"name": "s"}).json()["token"]
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {raw}", "content_type": "application/json"}
+        bearer = Client()
+        self.assertEqual(bearer.get("/api/me/tokens", HTTP_AUTHORIZATION=auth["HTTP_AUTHORIZATION"]).status_code, 401)
+        self.assertEqual(bearer.post("/api/me/tokens", json.dumps({"name": "child"}), **auth).status_code, 401)
+        self.assertEqual(bearer.delete("/api/me/tokens/1", HTTP_AUTHORIZATION=auth["HTTP_AUTHORIZATION"]).status_code, 401)
+        body = json.dumps({"old_password": "pw-123456-xyz", "new_password": "a-much-better-pass-9"})
+        self.assertEqual(bearer.post("/api/auth/password", body, **auth).status_code, 401)
+        self.assertEqual(bearer.delete("/api/me/signature", HTTP_AUTHORIZATION=auth["HTTP_AUTHORIZATION"]).status_code, 401)
+        self.assertEqual(bearer.post("/api/me/signature", HTTP_AUTHORIZATION=auth["HTTP_AUTHORIZATION"]).status_code, 401)
+        self.assertEqual(ApiToken.objects.count(), 1)
+
+    def test_token_days_are_bounded(self):
+        make_user()
+        self.login()
+        for days in (0, -1, 10**9, 3651):
+            self.assertEqual(self.post("/api/me/tokens", {"name": "x", "days": days}).status_code, 422, days)
+        self.assertEqual(self.post("/api/me/tokens", {"name": "x", "days": 3650}).status_code, 200)
 
     def test_bad_token(self):
         self.assertEqual(Client().get("/api/me", HTTP_AUTHORIZATION="Bearer wh_nope").status_code, 401)

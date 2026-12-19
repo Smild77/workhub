@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from ninja import Schema
+from ninja import Field, Schema
 
 
 class LoginIn(Schema):
@@ -88,7 +88,7 @@ class GoOut(Schema):
 
 class TokenIn(Schema):
     name: str
-    days: int | None = None  # None = never expires
+    days: int | None = Field(None, ge=1, le=3650)  # None = never expires
 
 
 class TokenOut(Schema):

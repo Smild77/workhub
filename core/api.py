@@ -24,6 +24,7 @@ from ninja.utils import check_csrf
 
 from . import registry
 from .api_utils import paginate
+from .auth import session_auth
 from .errors import AppError, TooManyAttempts
 from .models import ApiToken, Attachment, AuditLog, Level, Notification, Profile
 from .permissions import get_level, has_level
@@ -94,12 +95,18 @@ def logout_view(request):
     return {"ok": True}
 
 
-@router.post("/auth/password", response=OkOut)
+@router.post("/auth/password", response=OkOut, auth=session_auth)  # never with an API token
 def change_password(request, payload: PasswordChangeIn):
     user = request.user
+    key = _attempt_key(request, user.get_username())  # same counter as login
+    failures = cache.get(key, 0)
+    if failures >= settings.WORKHUB_LOGIN_MAX_FAILURES:
+        raise TooManyAttempts(settings.WORKHUB_LOGIN_LOCK_SECONDS)
     if not user.check_password(payload.old_password):
+        cache.set(key, failures + 1, settings.WORKHUB_LOGIN_LOCK_SECONDS)
         raise ValidationError("Old password is wrong", code="wrong_password", params={"field": "old_password"})
     password_validation.validate_password(payload.new_password, user)  # raises ValidationError(code=...)
+    cache.delete(key)
     user.set_password(payload.new_password)
     user.save(update_fields=["password"])
     update_session_auth_hash(request, user)
@@ -206,7 +213,7 @@ SIGNATURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 SIGNATURE_MAX_BYTES = 1024 * 1024  # 1 MB
 
 
-@router.post("/me/signature", response=OkOut)
+@router.post("/me/signature", response=OkOut, auth=session_auth)
 def upload_signature(request, file: UploadedFile = File(...)):
     ext = os.path.splitext(file.name or "")[1].lower()
     if ext not in SIGNATURE_EXTENSIONS:
@@ -227,7 +234,7 @@ def upload_signature(request, file: UploadedFile = File(...)):
     return {"ok": True}
 
 
-@router.delete("/me/signature", response=OkOut)
+@router.delete("/me/signature", response=OkOut, auth=session_auth)
 def delete_signature(request):
     profile = Profile.for_user(request.user)
     if profile.signature:
@@ -334,12 +341,12 @@ def _token(t: ApiToken) -> dict:
     }
 
 
-@router.get("/me/tokens", response=list[TokenOut])
+@router.get("/me/tokens", response=list[TokenOut], auth=session_auth)
 def list_tokens(request):
     return [_token(t) for t in ApiToken.objects.filter(user=request.user)]
 
 
-@router.post("/me/tokens", response=TokenCreatedOut)
+@router.post("/me/tokens", response=TokenCreatedOut, auth=session_auth)
 def create_token(request, payload: TokenIn):
     name = payload.name.strip()
     if not name:
@@ -350,7 +357,7 @@ def create_token(request, payload: TokenIn):
     return {**_token(token), "token": raw}
 
 
-@router.delete("/me/tokens/{token_id}", response=OkOut)
+@router.delete("/me/tokens/{token_id}", response=OkOut, auth=session_auth)
 def revoke_token(request, token_id: int):
     token = get_object_or_404(ApiToken, pk=token_id, user=request.user)
     token.revoked = True
