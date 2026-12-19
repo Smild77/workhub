@@ -90,7 +90,10 @@ def on_validation(request, exc):
 def on_schema_error(request, exc):
     errors = []
     for e in exc.errors:
-        loc = [str(p) for p in e.get("loc", []) if p not in ("body", "payload", "query", "path")]
+        loc = [str(p) for p in e.get("loc", [])]
+        # "body.payload.x", "form.x", "file.x" -> "x" (the frontend looks the input up by field name)
+        while loc and loc[0] in ("body", "payload", "query", "path", "form", "file"):
+            loc.pop(0)
         errors.append({"field": ".".join(loc) or None, "code": e.get("type", "invalid"), "message": e.get("msg", "")})
     return _error(request, 422, "invalid_input", "Invalid input", errors)
 

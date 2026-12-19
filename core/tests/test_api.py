@@ -224,6 +224,44 @@ class MeTests(ApiTestCase):
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.json()["code"], "invalid_choice")
 
+    def test_theme(self):
+        make_user()
+        self.login()
+        self.assertEqual(self.client.get("/api/me").json()["theme"], "system")
+        for value in ("dark", "light", "system"):
+            self.assertEqual(self.put("/api/me/theme", {"theme": value}).status_code, 200)
+            self.assertEqual(self.client.get("/api/me").json()["theme"], value)
+        r = self.put("/api/me/theme", {"theme": "blue"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["code"], "invalid_choice")
+        self.assertEqual(self.client.get("/api/me").json()["theme"], "system")
+
+    def test_theme_needs_login(self):
+        self.assertEqual(self.put("/api/me/theme", {"theme": "dark"}).status_code, 401)
+
+    def test_public_config_and_accent_validation(self):
+        r = self.client.get("/api/config")  # no login needed (the login page uses it)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(set(r.json()), {"site_name", "accent"})
+        from config.settings import DEFAULT_ACCENT, _accent
+
+        self.assertEqual(_accent("#B3F"), "#bb33ff" if _accent("#bb33ff") != DEFAULT_ACCENT else DEFAULT_ACCENT)
+        self.assertEqual(_accent(" #1B5E20 "), "#1b5e20")
+        self.assertEqual(_accent("#1b5e20"), "#1b5e20")
+        self.assertEqual(_accent("nonsense"), DEFAULT_ACCENT)
+        self.assertEqual(_accent(""), DEFAULT_ACCENT)
+        self.assertEqual(_accent("#ffeb3b"), DEFAULT_ACCENT)  # too light for white button text
+
+    def test_multipart_422_names_the_field_without_a_prefix(self):
+        u = make_user()
+        grant(u, "maintenance", Level.USE)
+        self.login()
+        r = self.client.post("/api/maintenance/tickets", {"title": "x", "priority": "abc"}, HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual(r.status_code, 422)
+        fields = [e["field"] for e in r.json()["errors"]]
+        self.assertIn("priority", fields)
+        self.assertFalse([f for f in fields if f and f.startswith(("form.", "body.", "file."))], fields)
+
     def test_my_work_lists_maintenance_sections(self):
         u = make_user()
         grant(u, "maintenance", Level.USE)

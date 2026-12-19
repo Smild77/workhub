@@ -34,6 +34,8 @@ from .schemas import (
     DepartmentIn,
     GoOut,
     LanguageIn,
+    ConfigOut,
+    ThemeIn,
     LoginIn,
     MeOut,
     NotificationPage,
@@ -65,6 +67,12 @@ def csrf(request):
     """Sets the csrftoken cookie. The frontend calls this once before login."""
     get_token(request)  # marks the cookie to be (re)sent by CsrfViewMiddleware
     return {"ok": True}
+
+
+@router.get("/config", auth=None, response=ConfigOut)
+def public_config(request):
+    """Branding for every page including the login page (no secrets here)."""
+    return {"site_name": settings.WORKHUB_SITE_NAME, "accent": settings.WORKHUB_ACCENT}
 
 
 @router.post("/auth/login", auth=None, response=MeOut)
@@ -140,6 +148,7 @@ def _me(user) -> dict:
         "email": user.email,
         "is_staff": user.is_staff,
         "language": profile.language,
+        "theme": profile.theme,
         "groups": list(user.groups.values_list("name", flat=True)),
         "has_signature": bool(profile.signature),
         "department": profile.department,
@@ -160,6 +169,16 @@ def set_language(request, payload: LanguageIn):
     profile = Profile.for_user(request.user)
     profile.language = payload.language
     profile.save(update_fields=["language"])
+    return {"ok": True}
+
+
+@router.put("/me/theme", response=OkOut)
+def set_theme(request, payload: ThemeIn):
+    if payload.theme not in Profile.Theme.values:
+        raise ValidationError("Unknown theme", code="invalid_choice", params={"field": "theme"})
+    profile = Profile.for_user(request.user)
+    profile.theme = payload.theme
+    profile.save(update_fields=["theme"])
     return {"ok": True}
 
 

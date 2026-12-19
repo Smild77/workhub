@@ -18,6 +18,15 @@ class LanguageIn(Schema):
     language: str
 
 
+class ThemeIn(Schema):
+    theme: str
+
+
+class ConfigOut(Schema):
+    site_name: str
+    accent: str
+
+
 class DepartmentIn(Schema):
     department: str = ""
 
@@ -39,6 +48,7 @@ class MeOut(Schema):
     email: str
     is_staff: bool
     language: str
+    theme: str
     groups: list[str]
     has_signature: bool
     department: str

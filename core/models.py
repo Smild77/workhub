@@ -202,10 +202,16 @@ class Profile(models.Model):
         TH = "th", "ไทย"
         EN = "en", "English"
 
+    class Theme(models.TextChoices):
+        SYSTEM = "system", "ตามระบบ"
+        LIGHT = "light", "สว่าง"
+        DARK = "dark", "มืด"
+
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     language = models.CharField("ภาษา", max_length=5, choices=Language.choices, default=Language.TH)
     # Only the owner and staff can fetch this file (see core.api). It appears on
     # printed documents that the person approved.
+    theme = models.CharField("ธีม", max_length=10, choices=Theme.choices, default=Theme.SYSTEM)
     signature = models.ImageField("ลายเซ็น", upload_to=signature_upload_to, blank=True)
     # Printed on forms ("แผนก" of the requester); the person edits it on the profile page.
     department = models.CharField("แผนก", max_length=100, blank=True)
