@@ -1,6 +1,7 @@
 """
 python manage.py seed_demo            # add demo groups, users, machines, tickets, review requests
 python manage.py seed_demo --reset    # wipe tickets/machines/review requests/notifications first
+                                      # (only with DJANGO_DEBUG=1, or add --i-know on purpose)
 
 For trying the system only. Every demo user gets the same password, printed at
 the end. Do not run this on the real server.
@@ -10,7 +11,8 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -107,10 +109,19 @@ class Command(BaseCommand):
     help = "Create demo data for trying WorkHub (groups, users, machines, repair tickets, review requests)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--reset", action="store_true", help="delete tickets, machines, review requests and notifications first")
+        parser.add_argument("--reset", action="store_true", help="delete tickets, machines, review requests, documents, notifications and the audit log first")
+        parser.add_argument("--i-know", dest="i_know", action="store_true", help="allow --reset when DEBUG is off (real server): it erases the audit log")
+
+    def handle(self, *args, reset=False, i_know=False, **options):
+        if reset and not (settings.DEBUG or i_know):
+            raise CommandError(
+                "--reset deletes tickets, review requests, documents and the whole audit log. "
+                "It only runs with DJANGO_DEBUG=1, or add --i-know if you really mean it on this server."
+            )
+        self._seed(reset)
 
     @transaction.atomic
-    def handle(self, *args, reset=False, **options):
+    def _seed(self, reset):
         User = get_user_model()
         if reset:
             TicketEvent.objects.all().delete()

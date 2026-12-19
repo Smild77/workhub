@@ -13,7 +13,7 @@ class SeedDemoTests(IsolatedStorageMixin, TestCase):
         call_command("seed_demo", *args, stdout=io.StringIO())
 
     def test_seed_creates_every_state_and_reset_starts_over(self):
-        self.seed("--reset")
+        self.seed("--reset", "--i-know")
         states = sorted(ReviewRequest.objects.values_list("status", flat=True))
         self.assertEqual(
             sorted(set(states)), ["approved", "cancelled", "changes", "in_review", "rejected"]
@@ -25,7 +25,7 @@ class SeedDemoTests(IsolatedStorageMixin, TestCase):
         count = ReviewRequest.objects.count()
         self.seed()  # already there: nothing is added
         self.assertEqual(ReviewRequest.objects.count(), count)
-        self.seed("--reset")  # wipes and rebuilds without clashes
+        self.seed("--reset", "--i-know")  # wipes and rebuilds without clashes
         self.assertEqual(ReviewRequest.objects.count(), count)
         self.assertEqual(ReviewRoute.objects.count(), 2)
         self.assertEqual(ReviewRequest.objects.order_by("id").first().number[-4:], "0001")

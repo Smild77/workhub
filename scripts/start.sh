@@ -87,6 +87,9 @@ if [ "$ready" != "1" ]; then
 fi
 
 if [ "${1:-}" = "--demo" ]; then
+  # Adds demo accounts that all share the password demo1234 (admin included) and sample data.
+  # Not --reset: nothing existing is deleted. (seed_demo --reset refuses to run here without --i-know.)
+  echo "คำเตือน: --demo สร้างบัญชีตัวอย่าง (admin และอื่นๆ) ที่ใช้รหัสผ่าน demo1234 ใช้ทดลองเท่านั้น ห้ามใช้กับข้อมูลจริง — ลบบัญชีเหล่านี้หรือเปลี่ยนรหัสผ่านก่อนใช้งานจริง"
   docker compose exec -T web python manage.py seed_demo
 fi
 
