@@ -24,6 +24,7 @@ Errors (English message, code, params["field"]):
     name_taken                               field name      route name already used
     comment_required                         field comment   changes / reject without a reason
     choose_on_behalf                         field on_behalf_of   delegate for several people
+    decide_own_first                         field on_behalf_of   you also have your own turn in this step
     already_decided                          field decision  this person already voted in the step
     resubmit_empty                           field note      resubmit with neither note nor file
     comment_empty                            field text
@@ -211,16 +212,13 @@ def _turn_pairs(user, review: ReviewRequest, owners: set[int] | None = None):
     if any(a.decided_by_id == user.pk for a in assignments):
         return []  # one person, one vote per step
     owners = owner_ids(user) if owners is None else owners
-    pairs = []
-    for a in assignments:
-        if a.decision != D.PENDING:
-            continue
-        if a.reviewer_id == user.pk:
-            pairs.append((a, None))
-        elif a.reviewer_id in owners:
-            pairs.append((a, a.reviewer))
-    pairs.sort(key=lambda p: p[1] is not None)  # own first
-    return pairs
+    pending = [a for a in assignments if a.decision == D.PENDING]
+    own = [a for a in pending if a.reviewer_id == user.pk]
+    if own:
+        # Own slot first: deciding for someone else would use up the one vote and
+        # leave this slot undecidable (deadlock in an "all" step).
+        return [(own[0], None)]
+    return [(a, a.reviewer) for a in pending if a.reviewer_id in owners]
 
 
 def turn_options(user, review: ReviewRequest, owners: set[int] | None = None) -> list[dict]:
@@ -554,6 +552,8 @@ def decide(user, review: ReviewRequest, *, decision, comment="", version, on_beh
     if on_behalf_of and on_behalf_of != user.pk:
         if on_behalf_of not in owners:
             raise PermissionDenied("forbidden")
+        if own is not None:
+            raise _invalid("Decide your own turn first", "decide_own_first", "on_behalf_of")
         target = next((a for a in delegable if a.reviewer_id == on_behalf_of), None)
     elif own is not None:
         target = own

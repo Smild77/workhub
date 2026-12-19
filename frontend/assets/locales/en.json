@@ -227,6 +227,7 @@
     "name_taken": "This name is already in use",
     "comment_required": "Please give a reason or say what to change",
     "choose_on_behalf": "Choose whom you are deciding for",
+    "decide_own_first": "You have your own turn in this step: decide it as yourself (one vote per person)",
     "already_decided": "You already decided in this step. One person, one vote per step.",
     "resubmit_empty": "Say what you changed, or attach at least one new file",
     "reviewer_in_step": "This person is already a reviewer in this step",

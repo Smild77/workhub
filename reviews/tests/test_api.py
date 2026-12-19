@@ -415,6 +415,19 @@ class DecideApiTests(ApiBase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assert_error(self.post(p, {"decision": "approve", "version": 1, "on_behalf_of": self.acc2.pk}), 400, "already_decided", "decision")
 
+    def test_reviewer_who_is_also_a_delegate_cannot_deadlock_an_all_step(self):
+        review = self.custom([{"name": "A", "rule": "all", "reviewer_ids": [self.acc1.pk, self.acc2.pk]}])
+        self.delegate(self.acc1, self.acc2)  # acc2 is acc1's delegate and a reviewer himself
+        d = self.detail(self.acc2, review)
+        p = f"/requests/{review.number}/decide"
+        self.assertEqual([o["on_behalf_of"] for o in d["turn_options"]], [None])
+        self.assert_error(self.post(p, {"decision": "approve", "version": 1, "on_behalf_of": self.acc1.pk}), 400, "decide_own_first", "on_behalf_of")
+        self.assertEqual(self.post(p, {"decision": "approve", "version": 1}).status_code, 200)
+        self.login(self.acc1)
+        self.assertEqual(self.post(p, {"decision": "approve", "version": 1}).status_code, 200)
+        review.refresh_from_db()
+        self.assertEqual(review.status, "approved")
+
     def test_resubmit(self):
         review = self.submit()
         self.decide(self.sup, review, "changes")

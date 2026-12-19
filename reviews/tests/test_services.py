@@ -476,12 +476,17 @@ class DelegateDecisionTests(Base):
     def test_own_and_delegated_assignments_in_the_same_step(self):
         review = self.custom([{"name": "A", "rule": "all", "reviewer_ids": [self.acc1.pk, self.acc2.pk]}])
         self.delegate(self.acc2, self.acc1)
-        self.assertEqual(len(services.turn_options(self.acc1, review)), 2)
+        self.assertEqual(len(services.turn_options(self.acc1, review)), 1)  # own turn only
+        with self.assertRaises(ValidationError) as cm:
+            self.decide(self.acc1, review, on_behalf_of=self.acc2.pk)
+        self.assertEqual(code_of(cm), ("decide_own_first", "on_behalf_of"))
         self.decide(self.acc1, review)  # no on_behalf_of: his own
         self.assertEqual(self.decisions(review, 1), {"acc1": "approved", "acc2": "pending"})
         with self.assertRaises(ValidationError) as cm:
             self.decide(self.acc1, review, on_behalf_of=self.acc2.pk)
         self.assertEqual(code_of(cm), ("already_decided", "decision"))
+        self.decide(self.acc2, review)  # acc2 can still decide for himself: no deadlock
+        self.assertEqual(self.reload(review).status, S.APPROVED)
 
     def test_on_behalf_of_somebody_you_do_not_stand_in_for(self):
         review = self.submit()

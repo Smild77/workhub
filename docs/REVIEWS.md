@@ -74,9 +74,9 @@ ReviewDelegate                                      ช่วงวันที�
 - `decision` ∈ `approve` | `changes` | `reject`; `changes` และ `reject` ต้องมี comment → error `comment_required` (field `comment`)
 - เรื่องต้อง `in_review` และ `version` ต้องเท่ากับ `request.version` ไม่งั้น → `Conflict("status_changed")` (409) — กันกรณีผู้ส่งเพิ่งส่งเวอร์ชันใหม่ระหว่างที่ผู้รีวิวเปิดหน้าค้างไว้
 - หาว่า user ตัดสินแทนใคร (ในขั้นที่ active เท่านั้น):
-  - ถ้า `on_behalf_of` ว่าง และ user มี assignment pending ของตัวเอง → ใช้อันนั้น
-  - ถ้า `on_behalf_of` = id ของ reviewer ที่ user เป็นคนทำแทนที่มีผลวันนี้ และ assignment นั้น pending → ใช้อันนั้น
-  - ถ้า `on_behalf_of` ว่าง ไม่มีของตัวเอง แต่ทำแทนได้ **คนเดียว** → ใช้อันนั้น; ได้หลายคน → error `choose_on_behalf`
+  - ถ้า user มี assignment pending **ของตัวเอง** ในขั้นนี้ → ตัดสินได้เฉพาะอันนั้นก่อน (ส่ง `on_behalf_of` เป็นคนอื่นไม่ได้ → error `decide_own_first`, field `on_behalf_of`; กัน deadlock ในขั้น `all` เพราะ 1 คน 1 เสียง) และ `turn_options` / `decide` ในหน้าเว็บจะเสนอเฉพาะอันของตัวเอง; ตัดสินของตัวเองแล้วจึงไม่ทำแทนใครต่อในขั้นเดียวกันได้ (หนึ่งเสียง)
+  - ถ้า user ไม่มีของตัวเอง และ `on_behalf_of` = id ของ reviewer ที่ user เป็นคนทำแทนที่มีผลวันนี้ และ assignment นั้น pending → ใช้อันนั้น
+  - ถ้า `on_behalf_of` ว่าง (ไม่มีของตัวเอง) แต่ทำแทนได้ **คนเดียว** → ใช้อันนั้น; ได้หลายคน → error `choose_on_behalf`
   - ไม่เข้ากรณีใดเลย: ถ้า user ไม่เกี่ยวกับขั้นนี้เลย → `PermissionDenied`; ถ้าเคยเกี่ยวแต่ตัดสินไปแล้ว/ขั้นเปลี่ยน → `Conflict("status_changed")`
 - **หนึ่งคนหนึ่งเสียงต่อขั้น:** ถ้าในขั้นนี้มี assignment ที่ `decided_by = user` แล้ว → error `already_decided` (กันคนเดียวกดอนุมัติทั้งในนามตัวเองและในนามคนที่ตนทำแทน ในขั้นที่ต้องผ่านทุกคน)
 - **ห้ามรีวิวเรื่องตัวเอง:** user เป็นผู้ส่งเรื่องนี้ → `PermissionDenied` (เกิดได้กรณีผู้ส่งเป็นคนทำแทนของผู้รีวิว)
