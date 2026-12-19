@@ -89,12 +89,26 @@
 - ใช้คลาสจาก `assets/css/app.css` ที่มีอยู่ (`card`, `btn`, `badge`, `trow`, `kpi`, `tabs`, `field` ...) ก่อนเพิ่มใหม่
 - ออกแบบมือถือก่อน ตรวจที่กว้าง 390px และ 1366px
 - ลิงก์หน้ารายละเอียดใช้ query string: `/maintenance/ticket.html?no=MR-6912-0001`
+- **สีทุกสีอยู่ใน token** ของ `app.css` ห้ามเขียน hex/rgb ในกฎอื่น (มีเทสต์เช็ก) ดูหัวข้อ "ธีม (Theming)" ด้านล่าง ห้ามใช้ `style=""` ที่ตั้งสี/ระยะซ้ำๆ — ใช้คลาสช่วย (`mb-1`, `fs-sm` ...) หรือเพิ่มคลาสใหม่
+- **ห้ามใช้ `window.confirm/alert`** ใช้ `confirmDialog({title, message, confirm, cancel})` ใน `ui.js` (คืน Promise<boolean>, `<dialog>` แบบ modal, Esc ปิด, โฟกัสเริ่มที่ปุ่มยกเลิก) กับทุกการลบ/ยกเลิก/เพิกถอน
+- ฟอร์มยาวเก็บร่างในเครื่องด้วย `formDraft(key)` (ไม่เก็บไฟล์) และล้างเมื่อส่งสำเร็จ
+- มือถือ (< 720px): แถบบนเดียว + แถบเมนูล่าง (`.tabbar`) แสดงเฉพาะหมวดที่ `ready` และผู้ใช้มีสิทธิ์; แถบปุ่มของฟอร์มใช้ `.sticky-actions` (ติดเหนือแถบล่าง)
 
 ## 6. ภาษา
 
 - ภาษาเริ่มต้น `th` เก็บที่ `Profile.language` (ตามผู้ใช้ทุกเครื่อง) ปุ่ม `TH | EN` อยู่ใน header
 - ข้อมูลที่ผู้ใช้พิมพ์เองไม่แปล
 - ข้อความฝั่ง Django (admin, หน้าปริ้น) ใช้ gettext + `locale/th/` และ commit ไฟล์ `.mo` ไว้ด้วย
+
+### ธีม (Theming)
+
+- ผู้ใช้เลือกได้ 3 แบบ: ตามระบบ (ค่าเริ่ม) / สว่าง / มืด ปุ่มอยู่ที่แถบบนและหน้า login กดวนไปเรื่อยๆ ลำดับการเลือกค่า: `localStorage["wh-theme"]` → `Profile.theme` (จาก `/api/me`, `PUT /api/me/theme`) → ค่าของระบบปฏิบัติการ (`prefers-color-scheme`, ตามสดๆ ในโหมดตามระบบ)
+- `assets/js/theme.js` โหลดแบบ synchronous บนสุดของ `partials/head.html` (CSP ห้าม inline script) ตั้ง `<html data-theme="light|dark">` และ `<meta name="theme-color">` ก่อนวาดหน้าแรก จึงไม่กระพริบ ตอนพิมพ์ (`beforeprint`) บังคับเป็นสว่าง
+- `app.css` ส่วนบนสุดเป็นบล็อก token: ค่าคงที่ (`:root`), ชุดสว่าง (`:root, :root[data-theme=light]`), ชุดมืด (`:root[data-theme=dark], .board-body`) + สำเนาชุดมืดใน `@media (prefers-color-scheme: dark)` สำหรับกรณีไม่มี JS + สำเนาชุดสว่างใน `@media print` เทสต์ `ThemeCssTests` เช็กว่าสำเนาเหมือนกันทุกตัว และไม่มีสีตรงๆ นอกบล็อก token
+- กลุ่มสีสถานะใช้ชื่อเดียวกันทุกเฉด: `--success`, `--success-soft`, `--success-line`, `--success-solid` (ข้อความ / พื้นอ่อน / เส้นขอบ / พื้นเข้มสำหรับตัวหนังสือขาว) เช่นเดียวกับ `warn danger info violet indigo orange` ป้ายสถานะใช้ soft+text ทุกอัน ค่า contrast ต่ำสุดของทุกคลาส `.badge.*` ทั้งสองธีมคือ 4.98:1 (ต้อง ≥ 4.5)
+- **ต้องสว่างเสมอ:** QR (`.qr`, `.qr-card`) ดำบนขาว (`--paper`/`--ink`), ลายเซ็นมีพื้นขาว (`.sig-preview`, `.sig-img`), หน้าพิมพ์ (`print.css` และ `@media print`) **ต้องมืดเสมอ:** จอทีวี `.board-body` ใช้ชุดมืดเสมอ
+- **เปลี่ยนสีหลัก:** ตั้ง `WORKHUB_ACCENT=#rrggbb` ใน `.env` (ค่าเริ่ม indigo `#3f51b5`) ระบบตรวจว่ามี contrast กับตัวหนังสือขาว ≥ 5.5:1 ถ้าไม่ผ่านหรือรูปแบบผิดจะใช้ค่าเริ่ม ค่านี้และ `WORKHUB_SITE_NAME` ส่งผ่าน `GET /api/config` (ไม่ต้อง login เพื่อให้หน้า login ใช้ได้) แล้ว `ui.js` ตั้ง `--accent` บน `<html>` (เก็บสำเนาใน `localStorage["wh-accent"]` กันกระพริบ) สีกดค้าง สีอ่อน เส้นขอบ และเฉดสำหรับธีมมืดคำนวณใน CSS ด้วย `color-mix()` จาก `--accent` ตัวเดียว
+- เพิ่มสี/เฉดใหม่: เพิ่ม token ในทั้งชุดสว่างและชุดมืด (เทสต์จะฟ้องถ้าขาดฝั่งใดฝั่งหนึ่ง) แล้วใช้ `var(--ชื่อ)` เท่านั้น
 
 ## 7. เลขที่เอกสาร
 

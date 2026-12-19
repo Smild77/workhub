@@ -201,8 +201,8 @@ WORKHUB_BACKUP_DIR = Path(os.environ.get("WORKHUB_BACKUP_DIR", BASE_DIR / "backu
 WORKHUB_SITE_NAME = os.environ.get("WORKHUB_SITE_NAME", "WorkHub")
 
 # Accent colour of the UI (hex, #rgb or #rrggbb), e.g. the friend's company colour. Everything else
-# (hover, soft tints, dark-mode variant) is derived from it in CSS. Must keep 4.5:1 contrast with
-# white text (buttons); anything invalid or too light falls back to the default.
+# (hover, soft tints, dark-mode variant) is derived from it in CSS. It must keep 5.5:1 contrast with white
+# text (buttons; 5.5 so the tinted badges stay AA too). Anything invalid or too light falls back to the default.
 DEFAULT_ACCENT = "#3f51b5"
 
 
@@ -219,7 +219,7 @@ def _accent(raw: str) -> str:
 
     r, g, b = (lin(int(raw[i : i + 2], 16)) for i in (1, 3, 5))
     luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    return raw if 1.05 / (luminance + 0.05) >= 4.5 else DEFAULT_ACCENT
+    return raw if 1.05 / (luminance + 0.05) >= 5.5 else DEFAULT_ACCENT
 
 
 WORKHUB_ACCENT = _accent(os.environ.get("WORKHUB_ACCENT", ""))
