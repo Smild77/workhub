@@ -278,6 +278,7 @@ function reviewRequestPage() {
       if (!a) a = self.t.steps.reduce(function (acc, s) { return acc.concat(s.assignments); }, []).filter(function (x) { return x.id === self.replaceFor; })[0];
       var step = self.t.steps.filter(function (s) { return s.assignments.some(function (x) { return x.id === self.replaceFor; }); })[0];
       var taken = step ? step.assignments.map(function (x) { return x.reviewer.id; }) : [];
+      if (step) step.assignments.forEach(function (x) { if (x.decided_by) taken.push(x.decided_by.id); }); // already used their one vote
       taken.push(self.t.submitter.id);
       return api.get("/reviews/people", { q: self.replaceQ.trim() }).then(function (list) {
         self.replaceResults = list.filter(function (p) { return taken.indexOf(p.id) < 0; });

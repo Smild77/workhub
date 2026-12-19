@@ -636,6 +636,17 @@ class ReplaceReviewerTests(Base):
             services.replace_reviewer(self.manager, b, self.other)
 
 
+    def test_cannot_replace_with_somebody_who_already_voted_in_the_step(self):
+        review = self.custom([{"name": "A", "rule": "all", "reviewer_ids": [self.acc1.pk, self.acc2.pk]}])
+        self.delegate(self.acc1, self.sup)
+        self.decide(self.sup, review, on_behalf_of=self.acc1.pk)  # sup used his one vote for acc1
+        a2 = ReviewAssignment.objects.get(step__request=review, reviewer=self.acc2)
+        with self.assertRaises(ValidationError) as cm:
+            services.replace_reviewer(self.manager, a2, self.sup)  # his slot could never be decided
+        self.assertEqual(code_of(cm), ("reviewer_in_step", "user_id"))
+        self.assertEqual(self.decisions(review, 1), {"acc1": "approved", "acc2": "pending"})
+
+
 class CommentTests(Base):
     def test_involved_people_can_comment_and_the_right_ones_are_told(self):
         review = self.submit()

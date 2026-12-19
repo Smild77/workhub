@@ -753,6 +753,8 @@ def replace_reviewer(user, assignment: ReviewAssignment, new_user, http_request=
         raise _invalid("This person cannot review this request", "reviewer_not_allowed", "user_id")
     if step.assignments.filter(reviewer=new_user).exists():
         raise _invalid("This person is already a reviewer in this step", "reviewer_in_step", "user_id")
+    if step.assignments.filter(decided_by=new_user).exists():  # already used their one vote here: the new slot could never be decided
+        raise _invalid("This person already decided in this step", "reviewer_in_step", "user_id")
     old = assignment.reviewer
     assignment.reviewer = new_user
     assignment.last_reminded_at = None
