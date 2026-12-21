@@ -52,6 +52,7 @@ class MeOut(Schema):
     groups: list[str]
     has_signature: bool
     department: str
+    must_change_password: bool
     modules: list[ModuleOut]
     unread: int
 
@@ -143,3 +144,96 @@ class AuditPage(Schema):
     count: int
     page: int
     pages: int
+
+
+# --- User and group management (/api/admin, staff only) -------------------------------------
+
+
+class GroupRefOut(Schema):
+    id: int
+    name: str
+
+
+class AdminUserOut(Schema):
+    id: int
+    username: str
+    first_name: str
+    last_name: str
+    full_name: str
+    email: str
+    department: str
+    is_staff: bool
+    is_superuser: bool
+    is_active: bool
+    groups: list[GroupRefOut]
+    last_login: datetime | None
+    date_joined: datetime
+    must_change_password: bool
+    actions: list[str]
+
+
+class AdminUserPage(Schema):
+    items: list[AdminUserOut]
+    count: int
+    page: int
+    pages: int
+
+
+class AdminUserCreateIn(Schema):
+    username: str
+    first_name: str = ""
+    last_name: str = ""
+    email: str = ""
+    department: str = ""
+    group_ids: list[int] = []
+    password: str
+    must_change_password: bool = True
+    is_staff: bool = False
+
+
+class AdminUserPatchIn(Schema):
+    first_name: str | None = None
+    last_name: str | None = None
+    email: str | None = None
+    department: str | None = None
+    group_ids: list[int] | None = None
+    must_change_password: bool | None = None
+    is_staff: bool | None = None
+
+
+class AdminPasswordResetIn(Schema):
+    password: str
+    must_change_password: bool = True
+
+
+class AdminBatchGroupsIn(Schema):
+    user_ids: list[int] = Field(..., max_length=500)
+    add_group_ids: list[int] = []
+    remove_group_ids: list[int] = []
+
+
+class AdminBatchOut(Schema):
+    updated: int
+
+
+class AdminGroupOut(Schema):
+    id: int
+    name: str
+    member_count: int
+    levels: dict[str, int]  # module key -> Level (0 = no access)
+
+
+class AdminGroupIn(Schema):
+    name: str
+    levels: dict[str, int] = {}
+
+
+class AdminGroupPatchIn(Schema):
+    name: str | None = None
+    levels: dict[str, int] | None = None  # only the modules named here change
+
+
+class AdminModuleOut(Schema):
+    key: str
+    name: str
+    ready: bool

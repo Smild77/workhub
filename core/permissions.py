@@ -114,3 +114,20 @@ def user_ids_with_level(module: str, level: int) -> set[int]:
     ids = set(User.objects.filter(is_active=True, groups__id__in=group_ids).values_list("id", flat=True))
     ids |= set(User.objects.filter(is_active=True, is_superuser=True).values_list("id", flat=True))
     return ids
+
+
+def is_admin(user) -> bool:
+    """System administrator: an active user with Django's staff flag (or superuser)."""
+    return bool(user is not None and user.is_authenticated and user.is_active and (user.is_staff or user.is_superuser))
+
+
+def require_admin(func):
+    """Decorator for django-ninja operations that only system administrators may call (403 otherwise)."""
+
+    @wraps(func)
+    def wrapper(request, *args, **kwargs):
+        if not is_admin(request.user):
+            raise PermissionDenied("forbidden")
+        return func(request, *args, **kwargs)
+
+    return wrapper
