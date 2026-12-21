@@ -22,7 +22,7 @@ from django.db.models.functions import Lower
 
 from . import registry
 from .errors import Conflict
-from .models import Level, ModuleAccess, Profile
+from .models import ApiToken, Level, ModuleAccess, Profile
 from .services import audit
 
 User = get_user_model()
@@ -316,11 +316,14 @@ def reset_password(actor, user, password: str, must_change_password: bool = True
     Profile.objects.update_or_create(user=user, defaults={"must_change_password": bool(must_change_password)})
     if user.pk == actor.pk and request is not None:
         update_session_auth_hash(request, user)  # do not log the administrator out of their own session
+    # The account may be compromised: every API token of the person stops working too.
+    revoked = ApiToken.objects.filter(user=user, revoked=False).update(revoked=True)
     audit(
         actor,
         "core",
         "user_password_reset",
-        f"reset the password of {user.get_username()} (must change: {bool(must_change_password)})",
+        f"reset the password of {user.get_username()} (must change: {bool(must_change_password)}; "
+        f"revoked {revoked} API token(s))",
         obj=user,
         request=request,
     )

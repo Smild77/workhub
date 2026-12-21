@@ -316,6 +316,27 @@ class ResetPasswordTests(AdminBase):
         self.assertTrue(self.plain.check_password(GOOD))
         self.assertEqual(victim.get("/api/me").status_code, 401)  # the old session is dead
 
+    def test_reset_revokes_every_api_token(self):
+        t1, raw1 = ApiToken.issue(self.plain, "a")
+        t2, raw2 = ApiToken.issue(self.plain, "b")
+        other_token, other_raw = ApiToken.issue(self.staff, "not his")
+        for raw in (raw1, raw2):
+            self.assertEqual(self.client.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {raw}").status_code, 200)
+        self.as_("clerk")
+        self.post(f"/api/admin/users/{self.plain.pk}/reset-password", {"password": GOOD})
+        self.client.logout()
+        for raw in (raw1, raw2):
+            self.assertEqual(self.client.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {raw}").status_code, 401)
+        self.assertEqual(self.client.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {other_raw}").status_code, 200)
+        self.assertEqual(ApiToken.objects.filter(user=self.plain, revoked=False).count(), 0)
+        self.assertIn("revoked 2 API token(s)", AuditLog.objects.get(action="user_password_reset").message)
+
+    def test_own_password_change_keeps_tokens(self):
+        _, raw = ApiToken.issue(self.plain, "a")
+        self.as_("somchai")
+        self.post("/api/auth/password", {"old_password": "pw-123456-xyz", "new_password": GOOD})
+        self.assertEqual(self.client.get("/api/me", HTTP_AUTHORIZATION=f"Bearer {raw}").status_code, 200)
+
     def test_must_change_false(self):
         self.as_("clerk")
         r = self.post(f"/api/admin/users/{self.plain.pk}/reset-password", {"password": GOOD, "must_change_password": False})
