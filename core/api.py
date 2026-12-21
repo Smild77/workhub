@@ -150,6 +150,7 @@ def _me(user) -> dict:
         "last_name": user.last_name,
         "email": user.email,
         "is_staff": user.is_staff,
+        "is_superuser": user.is_superuser,
         "language": profile.language,
         "theme": profile.theme,
         "groups": list(user.groups.values_list("name", flat=True)),

@@ -47,6 +47,7 @@ class MeOut(Schema):
     last_name: str
     email: str
     is_staff: bool
+    is_superuser: bool
     language: str
     theme: str
     groups: list[str]
