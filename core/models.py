@@ -215,6 +215,9 @@ class Profile(models.Model):
     signature = models.ImageField("ลายเซ็น", upload_to=signature_upload_to, blank=True)
     # Printed on forms ("แผนก" of the requester); the person edits it on the profile page.
     department = models.CharField("แผนก", max_length=100, blank=True)
+    # Set when an administrator creates the account or resets the password: until the person
+    # picks their own password the API refuses everything else (see core.auth).
+    must_change_password = models.BooleanField("ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน", default=False)
 
     class Meta:
         verbose_name = "โปรไฟล์"
