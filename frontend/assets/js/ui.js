@@ -19,6 +19,11 @@
     return i18n.has(key) ? i18n.t(key) : e.message || e.code;
   };
 
+  // Send the browser to the forced password change page and back to where it was afterwards.
+  function goToPasswordChange() {
+    location.replace("/change-password.html?next=" + encodeURIComponent(location.pathname + location.search));
+  }
+
   window.storage = {
     get: function (key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } },
     set: function (key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ } },
@@ -65,6 +70,42 @@
       },
       clear: function () { clearTimeout(timer); storage.remove(key); },
     };
+  };
+
+  // ---- Passwords (admin screens) ---------------------------------------------------------------
+  // randomPassword(12): letters and digits without look-alikes (0 O 1 l I), always at least one of each.
+  window.randomPassword = function (length) {
+    length = length || 12;
+    var letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";
+    var digits = "23456789";
+    var all = letters + digits;
+    function pick(chars) {
+      var buf = new Uint32Array(1);
+      var limit = Math.floor(4294967296 / chars.length) * chars.length; // no modulo bias
+      do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+      return chars.charAt(buf[0] % chars.length);
+    }
+    var out;
+    do {
+      out = "";
+      for (var i = 0; i < length; i++) out += pick(all);
+    } while (!/[A-Za-z]/.test(out) || !/[0-9]/.test(out));
+    return out;
+  };
+
+  // copyText(text) -> Promise<boolean>. Uses the clipboard API; on plain http (intranet) falls back to selecting a textarea.
+  window.copyText = function (text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+    }
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return Promise.resolve(ok);
   };
 
   // ---- Confirm dialog -------------------------------------------------------------------------
@@ -119,6 +160,11 @@
   // Icon names (see the sprite in partials/header.html) for each module key.
   var MODULE_ICONS = { maintenance: "wrench", review: "review", documents: "forms" };
   window.moduleIcon = function (key) { return MODULE_ICONS[key] || "forms"; };
+  // Module label: our own translation when we have it, else the name the server gives (modules in the registry).
+  window.moduleName = function (m) {
+    var key = "modules." + m.key;
+    return i18n.has(key) ? i18n.t(key) : m.name || m.key;
+  };
 
   document.addEventListener("alpine:init", function () {
     // ---- Who am I -------------------------------------------------------------
@@ -134,6 +180,11 @@
             function (me) {
               self.data = me;
               self.loaded = true;
+              // An administrator set this password: choose your own before anything else.
+              if (me.must_change_password && location.pathname !== "/change-password.html") {
+                goToPasswordChange();
+                return new Promise(function () {}); // the page is leaving
+              }
               // The account language wins over what this browser remembered.
               if (window.whTheme) whTheme.fromProfile(me.theme);
               if (me.language && me.language !== i18n.lang) return i18n.setLanguage(me.language, { persist: false }).then(function () { return me; });

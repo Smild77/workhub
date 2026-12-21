@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="um.users.title">User management</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="adminUsersPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="um.users.title">User management</h1>
+      <p class="sub" data-i18n="um.users.sub">Create accounts, set groups and reset passwords.</p>
+    </div>
+  </div>
+  <!--# include virtual="/partials/settings-nav.html" -->
+
+  <div class="err-box" x-show="denied" x-cloak role="alert" data-i18n="um.staff_only">Only administrators can manage users.</div>
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div x-show="allowed" x-cloak>
+    <div class="btn-row mb-1">
+      <button type="button" class="btn" @click="openCreate()"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="um.btn.create">Create new user</span></button>
+      <button type="button" class="btn secondary" @click="openBatch()" :disabled="!selectedCount"><svg class="icon"><use href="#i-user"/></svg><span x-text="selectedCount ? $t('um.btn.batch_n', {n: selectedCount}) : $t('um.btn.batch')"></span></button>
+      <button type="button" class="btn secondary" @click="refresh()" :disabled="loading"><svg class="icon"><use href="#i-refresh"/></svg><span data-i18n="um.btn.refresh">Refresh</span></button>
+    </div>
+
+    <form class="card filters um mb-1" @submit.prevent="apply()">
+      <div class="field"><label for="um_group" data-i18n="um.filter.group">Group</label>
+        <select id="um_group" x-model="filters.group" @change="apply()">
+          <option value="" data-i18n="um.filter.all_groups">All groups</option>
+          <template x-for="g in groups" :key="g.id"><option :value="String(g.id)" x-text="g.name"></option></template>
+        </select></div>
+      <div class="field"><label for="um_status" data-i18n="um.filter.status">Status</label>
+        <select id="um_status" x-model="filters.status" @change="apply()">
+          <option value="all" data-i18n="um.filter.status_all">All</option>
+          <option value="active" data-i18n="um.status.active">Active</option>
+          <option value="inactive" data-i18n="um.status.inactive">Inactive</option>
+        </select></div>
+      <div class="field search"><label for="um_q" data-i18n="um.filter.search">Search</label>
+        <input type="search" id="um_q" x-model="filters.q" @input.debounce.400ms="apply()" :placeholder="$t('um.filter.search_ph')"></div>
+    </form>
+
+    <section class="card flush">
+      <div class="skeleton" x-show="loading && !items.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="table-wrap" x-show="items.length" x-cloak>
+        <table class="table cards">
+          <thead><tr>
+            <th class="col-check"><input type="checkbox" :checked="allSelected" @change="toggleAll($event.target.checked)" :aria-label="$t('um.select_all')"></th>
+            <th data-i18n="um.col.username">Username</th>
+            <th data-i18n="um.col.name">Name</th>
+            <th data-i18n="um.col.department">Department</th>
+            <th data-i18n="um.col.groups">Groups</th>
+            <th data-i18n="um.col.last_login">Last login</th>
+            <th data-i18n="um.col.status">Status</th>
+            <th data-i18n="um.col.actions">Actions</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="u in items" :key="u.id">
+              <tr :class="{'row-off': !u.is_active}">
+                <td class="col-check no-label"><input type="checkbox" :checked="!!selected[u.id]" @change="toggleOne(u, $event.target.checked)" :aria-label="$t('um.select_row', {name: u.username})"></td>
+                <td :data-label="$t('um.col.username')"><b x-text="u.username"></b>
+                  <span class="badge info ml-1" x-show="u.is_staff" x-text="$t('um.badge.staff')"></span></td>
+                <td :data-label="$t('um.col.name')"><span x-text="u.full_name || '-'"></span></td>
+                <td :data-label="$t('um.col.department')"><span x-text="u.department || '-'"></span></td>
+                <td :data-label="$t('um.col.groups')">
+                  <span class="chips m-0"><template x-for="g in u.groups" :key="g.id"><span class="chip group" x-text="g.name"></span></template></span>
+                  <span x-show="!u.groups.length">-</span></td>
+                <td :data-label="$t('um.col.last_login')"><span x-text="u.last_login ? $fmt.datetime(u.last_login) : $t('um.never')"></span></td>
+                <td :data-label="$t('um.col.status')">
+                  <span class="badge" :class="u.is_active ? 'rs-approved' : 'off'" x-text="u.is_active ? $t('um.status.active') : $t('um.status.inactive')"></span>
+                  <span class="badge turn" x-show="u.must_change_password" x-text="$t('um.badge.must_change')"></span></td>
+                <td class="no-label act"><div class="btn-row">
+                  <button type="button" class="btn small secondary" x-show="u.actions.includes('edit')" @click="openEdit(u)" x-text="$t('um.action.edit')"></button>
+                  <button type="button" class="btn small secondary" x-show="u.actions.includes('reset_password')" @click="openReset(u)" x-text="$t('um.action.reset_password')"></button>
+                  <button type="button" class="btn small danger" x-show="u.actions.includes('deactivate')" @click="deactivate(u)" x-text="$t('um.action.deactivate')"></button>
+                  <button type="button" class="btn small" x-show="u.actions.includes('activate')" @click="activate(u)" x-text="$t('um.action.activate')"></button>
+                </div></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <p class="empty" x-show="!loading && !error && !items.length" x-cloak data-i18n="um.empty">No users found.</p>
+      <div class="pager" x-show="pages > 1" x-cloak>
+        <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
+        <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+        <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / edit user -->
+  <dialog class="wh-dialog um-dialog" x-ref="userDlg" @close="form.open = false" aria-labelledby="um_form_title">
+    <form @submit.prevent="save()" novalidate>
+      <div class="wh-body">
+        <h2 id="um_form_title" x-text="form.id ? $t('um.dialog.edit_title') : $t('um.dialog.create_title')"></h2>
+        <div class="form-errors" x-show="form.general.length" x-cloak role="alert"><template x-for="m in form.general" :key="m"><div x-text="m"></div></template></div>
+        <div class="field" :class="{'has-error': form.errors.username}">
+          <label for="uf_username" data-i18n="um.field.username">Username</label>
+          <input type="text" id="uf_username" x-model="form.username" :disabled="!!form.id" maxlength="150" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <p class="help" x-show="!form.id" data-i18n="um.field.username_help">Letters, digits and @ . + - _ only. Cannot be changed later.</p>
+          <template x-for="m in form.errors.username || []" :key="m"><p class="error" x-text="m"></p></template>
+        </div>
+        <div class="grid-2c">
+          <div class="field" :class="{'has-error': form.errors.first_name}">
+            <label for="uf_first" data-i18n="um.field.first_name">First name</label>
+            <input type="text" id="uf_first" x-model="form.first_name" maxlength="150" autocomplete="off">
+            <template x-for="m in form.errors.first_name || []" :key="m"><p class="error" x-text="m"></p></template>
+          </div>
+          <div class="field" :class="{'has-error': form.errors.last_name}">
+            <label for="uf_last" data-i18n="um.field.last_name">Last name</label>
+            <input type="text" id="uf_last" x-model="form.last_name" maxlength="150" autocomplete="off">
+            <template x-for="m in form.errors.last_name || []" :key="m"><p class="error" x-text="m"></p></template>
+          </div>
+        </div>
+        <div class="grid-2c">
+          <div class="field" :class="{'has-error': form.errors.email}">
+            <label for="uf_email" data-i18n="um.field.email">Email</label>
+            <input type="email" id="uf_email" x-model="form.email" maxlength="254" autocomplete="off">
+            <template x-for="m in form.errors.email || []" :key="m"><p class="error" x-text="m"></p></template>
+          </div>
+          <div class="field" :class="{'has-error': form.errors.department}">
+            <label for="uf_dept" data-i18n="um.field.department">Department</label>
+            <input type="text" id="uf_dept" x-model="form.department" maxlength="100" autocomplete="off">
+            <template x-for="m in form.errors.department || []" :key="m"><p class="error" x-text="m"></p></template>
+          </div>
+        </div>
+        <div class="field" x-show="!form.id" :class="{'has-error': form.errors.password}">
+          <label for="uf_password" data-i18n="um.field.password">Initial password</label>
+          <div class="input-row">
+            <input type="text" id="uf_password" x-model="form.password" maxlength="128" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <button type="button" class="btn secondary" @click="generate(form)" data-i18n="um.generate">Generate</button>
+            <button type="button" class="btn secondary" @click="copy(form.password, form)" :disabled="!form.password" x-text="form.copied ? $t('common.copied') : $t('common.copy')"></button>
+          </div>
+          <p class="help" data-i18n="um.field.password_help">At least 8 characters, not only numbers, not a common password. Give it to the person yourself.</p>
+          <template x-for="m in form.errors.password || []" :key="m"><p class="error" x-text="m"></p></template>
+        </div>
+        <div class="field field-check">
+          <label><input type="checkbox" x-model="form.must_change_password"><span data-i18n="um.field.must_change">Must choose a new password at the next login</span></label>
+        </div>
+        <div class="field field-check" x-show="isSuperuser">
+          <label><input type="checkbox" x-model="form.is_staff"><span data-i18n="um.field.is_staff">System administrator (can manage users and groups)</span></label>
+        </div>
+        <div class="field" :class="{'has-error': form.errors.group_ids}">
+          <label id="uf_groups_label" data-i18n="um.field.groups">Groups</label>
+          <div class="check-list" role="group" aria-labelledby="uf_groups_label">
+            <template x-for="g in groups" :key="g.id">
+              <label class="check-item"><input type="checkbox" :checked="form.group_ids.includes(g.id)" @change="toggleGroup(form, g.id, $event.target.checked)"><span x-text="g.name"></span></label>
+            </template>
+            <p class="muted m-0" x-show="!groups.length" data-i18n="um.groups_none">No groups yet. Create them on the Groups tab.</p>
+          </div>
+          <template x-for="m in form.errors.group_ids || []" :key="m"><p class="error" x-text="m"></p></template>
+        </div>
+        <div class="preview-box">
+          <b data-i18n="um.preview.title">What this person can open</b>
+          <p class="muted fs-sm m-0" x-show="!preview.length" data-i18n="um.preview.none">Nothing yet. Pick at least one group.</p>
+          <ul class="preview-list" x-show="preview.length">
+            <template x-for="p in preview" :key="p.key"><li><span x-text="p.name"></span> <span class="badge" :class="'level-' + p.level" x-text="$t('levels.' + p.level)"></span></li></template>
+          </ul>
+          <p class="muted fs-sm m-0" x-show="isStaffForm" x-cloak data-i18n="um.preview.staff">Administrators also see the user and group pages.</p>
+        </div>
+      </div>
+      <div class="wh-actions">
+        <button type="button" class="btn secondary" @click="$refs.userDlg.close()" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" class="btn" :disabled="form.busy" x-text="form.busy ? $t('common.saving') : $t('common.save')"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Reset password -->
+  <dialog class="wh-dialog um-dialog" x-ref="resetDlg" @close="reset.open = false" aria-labelledby="um_reset_title">
+    <form @submit.prevent="submitReset()" novalidate>
+      <div class="wh-body">
+        <h2 id="um_reset_title" data-i18n="um.reset.title">Reset password</h2>
+        <p x-text="$t('um.reset.sub', {name: reset.user ? reset.user.username : ''})"></p>
+        <div class="form-errors" x-show="reset.general.length" x-cloak role="alert"><template x-for="m in reset.general" :key="m"><div x-text="m"></div></template></div>
+        <div class="token-box" x-show="reset.done" x-cloak>
+          <b data-i18n="um.reset.once">Password changed. Copy it now. It will not be shown again.</b>
+          <code x-text="reset.password"></code>
+          <button type="button" class="btn small" @click="copy(reset.password, reset)" x-text="reset.copied ? $t('common.copied') : $t('common.copy')"></button>
+        </div>
+        <div x-show="!reset.done">
+          <div class="field" :class="{'has-error': reset.errors.password}">
+            <label for="rf_password" data-i18n="um.field.new_password">New password</label>
+            <div class="input-row">
+              <input type="text" id="rf_password" x-model="reset.password" maxlength="128" autocomplete="off" autocapitalize="none" spellcheck="false">
+              <button type="button" class="btn secondary" @click="generate(reset)" data-i18n="um.generate">Generate</button>
+              <button type="button" class="btn secondary" @click="copy(reset.password, reset)" :disabled="!reset.password" x-text="reset.copied ? $t('common.copied') : $t('common.copy')"></button>
+            </div>
+            <template x-for="m in reset.errors.password || []" :key="m"><p class="error" x-text="m"></p></template>
+          </div>
+          <div class="field field-check">
+            <label><input type="checkbox" x-model="reset.must_change_password"><span data-i18n="um.field.must_change">Must choose a new password at the next login</span></label>
+          </div>
+          <p class="muted fs-sm" data-i18n="um.reset.logout_note">The person is logged out of every device.</p>
+        </div>
+      </div>
+      <div class="wh-actions">
+        <button type="button" class="btn secondary" @click="$refs.resetDlg.close()" x-text="reset.done ? $t('common.close') : $t('common.cancel')"></button>
+        <button type="submit" class="btn" x-show="!reset.done" :disabled="reset.busy" x-text="reset.busy ? $t('common.saving') : $t('um.reset.submit')"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Batch assign groups -->
+  <dialog class="wh-dialog um-dialog" x-ref="batchDlg" @close="batch.open = false" aria-labelledby="um_batch_title">
+    <form @submit.prevent="submitBatch()" novalidate>
+      <div class="wh-body">
+        <h2 id="um_batch_title" data-i18n="um.batch.title">Batch assign groups</h2>
+        <p x-text="$t('um.batch.sub', {n: selectedCount})"></p>
+        <div class="form-errors" x-show="batch.general.length" x-cloak role="alert"><template x-for="m in batch.general" :key="m"><div x-text="m"></div></template></div>
+        <div class="field">
+          <label id="bf_add_label" data-i18n="um.batch.add">Add to groups</label>
+          <div class="check-list" role="group" aria-labelledby="bf_add_label">
+            <template x-for="g in groups" :key="g.id"><label class="check-item"><input type="checkbox" :checked="batch.add.includes(g.id)" @change="toggleBatch('add', g.id, $event.target.checked)"><span x-text="g.name"></span></label></template>
+          </div>
+        </div>
+        <div class="field">
+          <label id="bf_remove_label" data-i18n="um.batch.remove">Remove from groups</label>
+          <div class="check-list" role="group" aria-labelledby="bf_remove_label">
+            <template x-for="g in groups" :key="g.id"><label class="check-item"><input type="checkbox" :checked="batch.remove.includes(g.id)" @change="toggleBatch('remove', g.id, $event.target.checked)"><span x-text="g.name"></span></label></template>
+          </div>
+        </div>
+      </div>
+      <div class="wh-actions">
+        <button type="button" class="btn secondary" @click="$refs.batchDlg.close()" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" class="btn" :disabled="batch.busy || (!batch.add.length && !batch.remove.length)" x-text="batch.busy ? $t('common.saving') : $t('um.batch.apply')"></button>
+      </div>
+    </form>
+  </dialog>
+</main>
+<script src="/assets/js/pages/settings/users.js"></script>
+</body>
+</html>
