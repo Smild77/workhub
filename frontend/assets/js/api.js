@@ -94,6 +94,11 @@
               goToLogin();
               if (location.pathname !== "/login.html") return new Promise(function () {}); // page is leaving
             }
+            // An administrator set this password: only the change-password page works until it is changed.
+            if (res.status === 403 && err.code === "password_change_required" && location.pathname !== "/change-password.html") {
+              location.replace("/change-password.html?next=" + encodeURIComponent(location.pathname + location.search));
+              return new Promise(function () {}); // page is leaving
+            }
             // Stale CSRF cookie (e.g. after login): fetch a fresh one and try once more.
             if (res.status === 403 && err.code === "csrf_failed" && !retried) return send(method, path, body, isForm, true, asFile);
             throw err;

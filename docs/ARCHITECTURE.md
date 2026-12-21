@@ -63,12 +63,13 @@
   |---|---|
   | 400 | `validation` (+ `errors`) หรือรหัสเฉพาะจาก service |
   | 401 | `not_authenticated` |
-  | 403 | `forbidden`, `csrf_failed` |
+  | 403 | `forbidden`, `csrf_failed`, `password_change_required` |
   | 404 | `not_found` |
   | 409 | `conflict` (สถานะเปลี่ยนไปแล้ว ฯลฯ) |
   | 422 | `invalid_input` (+ `errors`, schema ไม่ผ่าน) |
   | 429 | `too_many_attempts` |
 - **service แจ้ง error ด้วย** `django.core.exceptions.ValidationError(message, code="snake_case", params={"field": "note"})` หรือ `core.errors.Conflict(code)` / `PermissionDenied` ข้อความ (message) เป็นภาษาอังกฤษ ใช้เป็น fallback เท่านั้น
+- `/api/admin/*` (จัดการผู้ใช้/กลุ่ม, `core/user_api.py` + `core/user_admin.py`) ใช้ได้เฉพาะ `is_staff`/superuser (`@require_admin`) ถ้า `Profile.must_change_password` เป็นจริง ทุก endpoint ยกเว้น `/me`, `/config`, `/auth/csrf`, `/auth/logout`, `/auth/password` ตอบ 403 `password_change_required` (บังคับใน `core/auth.py`) หน้าเว็บส่งไป `/change-password.html`
 - ห้ามส่ง stack trace / ข้อความ exception ดิบออกไป
 
 ## 5. กติกาหน้าเว็บ (frontend/)

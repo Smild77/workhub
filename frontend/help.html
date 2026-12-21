@@ -201,12 +201,24 @@
 <section class="card help-section" id="admin" x-show="isStaff" x-cloak>
   <h2>10. สำหรับผู้ดูแลระบบ</h2>
   <ol class="steps-list">
-    <li><b>เพิ่มคน</b>: เมนูชื่อคุณ → ตั้งค่าระบบ → <b>Users</b> → Add แล้วเลือกกลุ่มให้ (หน้าตั้งค่าระบบส่วนใหญ่เป็นภาษาอังกฤษ)</li>
-    <li><b>กำหนดสิทธิ์</b>: ตั้งค่าระบบ → <b>Groups</b> → เปิดกลุ่ม → ตาราง "สิทธิ์ในแต่ละหมวด" ด้านล่าง</li>
+    <li><b>เพิ่มคนและกำหนดสิทธิ์</b>: เมนูชื่อคุณ → <a href="/settings/users.html">จัดการผู้ใช้</a> (อ่านหัวข้อ 11 ด้านล่าง)</li>
     <li><b>ช่าง</b>: ใส่คนเข้ากลุ่ม <code>ช่างซ่อมบำรุง</code> (เปลี่ยนชื่อกลุ่มได้ในไฟล์ .env ค่า WORKHUB_TECHNICIAN_GROUP) และกลุ่มนี้ต้องมีสิทธิ์แจ้งซ่อมระดับ "ใช้งาน" ขึ้นไป</li>
     <li><b>เพิ่มเครื่อง + พิมพ์ QR</b>: แจ้งซ่อม → เครื่องจักร → เพิ่มเครื่อง / พิมพ์ QR</li>
     <li><b>ดูว่าใครทำอะไร</b>: เมนูชื่อคุณ → ประวัติการใช้งาน (Audit log) (<a href="/audit.html">เปิดหน้าประวัติการใช้งาน</a>)</li>
   </ol>
+</section>
+
+<section class="card help-section" id="users" x-show="isStaff" x-cloak>
+  <h2>11. จัดการผู้ใช้และกลุ่ม</h2>
+  <p>เมนูชื่อคุณ → <a href="/settings/users.html">จัดการผู้ใช้</a> (เฉพาะผู้ดูแลระบบ) มี 2 แท็บ: <b>ผู้ใช้</b> และ <b>กลุ่มและสิทธิ์</b></p>
+  <ol class="steps-list">
+    <li><b>สร้างผู้ใช้</b>: กด "สร้างผู้ใช้ใหม่" ใส่ชื่อผู้ใช้ ชื่อ แผนก เลือกกลุ่ม แล้วกด "สุ่มรหัส" กับ "คัดลอก" เพื่อส่งรหัสให้เจ้าตัว กล่อง "ผู้ใช้คนนี้จะเข้าหมวดไหนได้" แสดงสิทธิ์ที่จะได้จริง (ระดับสูงสุดของทุกกลุ่มที่เลือก) ถ้าเปิด "ให้ตั้งรหัสผ่านใหม่" เจ้าตัวต้องตั้งรหัสของตัวเองก่อนใช้งาน</li>
+    <li><b>รีเซ็ตรหัสผ่าน</b>: ตั้งรหัสใหม่ให้ แล้วเจ้าตัวจะถูกออกจากระบบทุกเครื่อง รหัสแสดงครั้งเดียว ให้คัดลอกก่อนปิดหน้าต่าง</li>
+    <li><b>ปิดใช้งาน / เปิดใช้งาน</b>: คนที่ถูกปิดจะเข้าไม่ได้ทันที แต่ข้อมูลและประวัติยังอยู่ ปิดบัญชีตัวเองหรือผู้ดูแลคนสุดท้ายไม่ได้</li>
+    <li><b>กำหนดกลุ่มหลายคน</b>: ติ๊กเลือกผู้ใช้ในตาราง แล้วกด "กำหนดกลุ่มหลายคน" เพื่อเพิ่มหรือเอาออกจากกลุ่มทีเดียว</li>
+    <li><b>กลุ่มและสิทธิ์</b>: ตารางกลุ่ม × หมวด เลือกระดับในแต่ละช่อง (ไม่เห็นหมวด / ดูอย่างเดียว / ใช้งาน / ผู้ดูแลหมวด) แล้วกด "บันทึก" ที่แถวนั้น ลบกลุ่มได้เมื่อไม่มีสมาชิกและไม่มีส่วนอื่นใช้อยู่</li>
+  </ol>
+  <p class="muted">การติ๊ก "ผู้ดูแลระบบ" ให้ใครทำได้เฉพาะผู้ดูแลสูงสุด (superuser) ทุกการเปลี่ยนแปลงมีบันทึกใน Audit log โดยไม่เก็บรหัสผ่าน</p>
 </section>
 
 </div>
@@ -395,13 +407,26 @@
 <section class="card help-section" id="admin-en" x-show="isStaff" x-cloak>
   <h2>10. For administrators</h2>
   <ol class="steps-list">
-    <li><b>Add people</b>: your name menu → Admin → <b>Users</b> → Add, then choose their groups (most admin pages are in English).</li>
-    <li><b>Set access</b>: Admin → <b>Groups</b> → open a group → the "Access per module" table at the bottom.</li>
+    <li><b>Add people and set access</b>: your name menu → <a href="/settings/users.html">Users</a> (see section 11 below).</li>
     <li><b>Technicians</b>: put people into the group <code>ช่างซ่อมบำรุง</code> (the group name can be changed in the .env file, setting WORKHUB_TECHNICIAN_GROUP). This group needs access to repairs at level "Use" or higher.</li>
     <li><b>Add machines and print QR codes</b>: Repairs → Machines → Add machine / Print QR.</li>
     <li><b>See who did what</b>: your name menu → Audit log (<a href="/audit.html">open the activity log</a>).</li>
   </ol>
 </section>
+
+<section class="card help-section" id="users-en" x-show="isStaff" x-cloak>
+  <h2>11. Managing users and groups</h2>
+  <p>Your name menu → <a href="/settings/users.html">Users</a> (administrators only) has two tabs: <b>Users</b> and <b>Groups and access</b>.</p>
+  <ol class="steps-list">
+    <li><b>Create a user</b>: press "Create new user", fill in the username, name and department, tick the groups, then use "Generate" and "Copy" to hand the password to the person. The box "What this person can open" shows the access they will really get (the highest level of all ticked groups). With "Must choose a new password" on, the person has to set their own password before using the system.</li>
+    <li><b>Reset a password</b>: sets a new one and logs the person out of every device. The password is shown once, so copy it before you close the window.</li>
+    <li><b>Deactivate / Activate</b>: a deactivated person cannot get in at once, but their data and history stay. You cannot deactivate yourself or the last administrator.</li>
+    <li><b>Batch assign groups</b>: tick users in the table, then press "Batch assign groups" to add or remove groups for all of them in one go.</li>
+    <li><b>Groups and access</b>: a group × module table. Pick the level in each cell (hidden / view only / use / module manager), then press "Save" on that row. A group can be deleted when it has no members and nothing else uses it.</li>
+  </ol>
+  <p class="muted">Only a superuser can tick "System administrator" for someone. Every change is written to the Audit log, never including passwords.</p>
+</section>
+
 
 </div>
 </div>
@@ -420,6 +445,7 @@
       <li><a href="#documents-templates">ทำแม่แบบฟอร์ม</a></li>
       <li><a href="#faq">คำถามที่พบบ่อย</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin">สำหรับผู้ดูแลระบบ</a></li>
+      <li x-show="isStaff" x-cloak><a href="#users">จัดการผู้ใช้และกลุ่ม</a></li>
     </ol>
     <ol class="pl-11 m-0" data-lang="en">
       <li><a href="#start-en">Getting started</a></li>
@@ -432,6 +458,7 @@
       <li><a href="#documents-templates-en">Making a template</a></li>
       <li><a href="#faq-en">FAQ</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin-en">For administrators</a></li>
+      <li x-show="isStaff" x-cloak><a href="#users-en">Users and groups</a></li>
     </ol>
   </div>
 </aside>

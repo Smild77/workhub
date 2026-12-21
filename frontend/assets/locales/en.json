@@ -27,14 +27,18 @@
     "admin": "Admin (users / groups / access)",
     "health": "System health",
     "logout": "Log out",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "users": "Users"
   },
   "auth": {
     "login_title": "Log in · WorkHub",
     "username": "Username",
     "password": "Password",
     "login": "Log in",
-    "forgot": "Forgot your password? Contact the administrator."
+    "forgot": "Forgot your password? Contact the administrator.",
+    "change_title": "Choose a new password",
+    "change_sub": "An administrator set your password. Choose your own before you continue.",
+    "change_old": "Password you were given"
   },
   "home": {
     "hello": "Hello {name}",
@@ -261,7 +265,18 @@
     "prefix_invalid": "The prefix must be 2-5 letters A-Z",
     "prefix_taken": "Another category already uses this prefix",
     "prefix_reserved": "The system keeps this prefix for itself. Pick another.",
-    "prefix_locked": "This category has documents, so the prefix cannot change"
+    "prefix_locked": "This category has documents, so the prefix cannot change",
+    "password_change_required": "You must choose a new password before you continue",
+    "password_unchanged": "The new password must be different from the old one",
+    "username_taken": "This username is already taken",
+    "invalid_username": "Only letters, digits and @ . + - _ are allowed",
+    "invalid_email": "This email address is not valid",
+    "cannot_deactivate_self": "You cannot deactivate your own account",
+    "last_admin": "This is the last administrator. At least one active administrator must remain.",
+    "group_has_members": "Cannot delete: this group still has members. Move them out first.",
+    "group_in_use": "This group cannot be deleted or renamed because another part of the system uses it",
+    "groups_overlap": "A group cannot be added and removed at the same time",
+    "unknown_module": "Unknown module"
   },
   "levels": {
     "0": "Module hidden",
@@ -1302,5 +1317,128 @@
     "draft_saved": "Draft kept on this device",
     "draft_restored": "Restored what you had typed",
     "draft_discard": "Clear"
+  },
+  "um": {
+    "nav": {
+      "aria": "User management menu",
+      "users": "Users",
+      "groups": "Groups and access"
+    },
+    "staff_only": "Only administrators can manage users.",
+    "users": {
+      "title": "User management",
+      "sub": "Create accounts, set groups and reset passwords."
+    },
+    "btn": {
+      "create": "Create new user",
+      "batch": "Batch assign groups",
+      "batch_n": "Assign groups ({n} selected)",
+      "refresh": "Refresh"
+    },
+    "filter": {
+      "group": "Group",
+      "all_groups": "All groups",
+      "status": "Status",
+      "status_all": "All",
+      "search": "Search",
+      "search_ph": "Username, name, email, department"
+    },
+    "col": {
+      "username": "Username",
+      "name": "Full name",
+      "department": "Department",
+      "groups": "Groups",
+      "last_login": "Last login",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "never": "Never",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "badge": {
+      "staff": "Administrator",
+      "must_change": "Must change password"
+    },
+    "action": {
+      "edit": "Edit",
+      "reset_password": "Reset password",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "empty": "No users found.",
+    "select_all": "Select everyone on this page",
+    "select_row": "Select {name}",
+    "groups_none": "No groups yet. Create them on the \"Groups and access\" tab.",
+    "generate": "Generate",
+    "copy_failed": "Could not copy. Select the text and copy it by hand.",
+    "dialog": {
+      "create_title": "Create new user",
+      "edit_title": "Edit user"
+    },
+    "field": {
+      "username": "Username",
+      "username_help": "Letters, digits and @ . + - _ only. Cannot be changed later.",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "email": "Email",
+      "department": "Department",
+      "password": "Initial password",
+      "new_password": "New password",
+      "password_help": "At least 8 characters, not only numbers, not a common password. Give it to the person yourself.",
+      "must_change": "Must choose a new password at the next login",
+      "is_staff": "System administrator (can manage users and groups)",
+      "groups": "Groups"
+    },
+    "preview": {
+      "title": "What this person can open",
+      "none": "Nothing yet. Pick at least one group.",
+      "staff": "Administrators also see the user and group pages."
+    },
+    "reset": {
+      "title": "Reset password",
+      "sub": "Set a new password for {name}",
+      "once": "Password changed. Copy it now. It will not be shown again.",
+      "logout_note": "The person is logged out of every device.",
+      "submit": "Set new password"
+    },
+    "deactivate": {
+      "title": "Deactivate user",
+      "message": "{name} will not be able to log in and is logged out right away. Their data stays and you can activate the account again later."
+    },
+    "batch": {
+      "title": "Batch assign groups",
+      "sub": "{n} user(s) selected",
+      "add": "Add to groups",
+      "remove": "Remove from groups",
+      "apply": "Apply to selected users"
+    },
+    "toast": {
+      "created": "User created",
+      "updated": "Saved",
+      "deactivated": "User deactivated",
+      "activated": "User activated",
+      "batch_done": "Groups updated for {n} user(s)",
+      "group_created": "Group {name} created",
+      "group_saved": "Access of {name} saved",
+      "group_renamed": "Group renamed to {name}",
+      "group_deleted": "Group {name} deleted"
+    },
+    "groups": {
+      "title": "Groups and access",
+      "sub": "What each group can do in each module. A person in several groups gets the highest level.",
+      "new": "New group",
+      "name": "Group",
+      "members": "Members",
+      "rename": "Rename",
+      "delete": "Delete",
+      "delete_blocked": "Cannot delete: this group still has members",
+      "delete_title": "Delete group",
+      "delete_message": "Delete the group {name} for good? Its access settings are removed too.",
+      "undo": "Undo",
+      "empty": "No groups yet.",
+      "levels_help": "Module hidden = the menu is not shown. View only = can read. Use = can create and work on own items. Module manager = everything in the module, including settings."
+    }
   }
 }

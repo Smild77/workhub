@@ -6,10 +6,25 @@ How API callers prove who they are. Used by config/api.py for every endpoint.
 * Scripts / other systems: "Authorization: Bearer wh_..." (core.models.ApiToken).
 """
 
+from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from ninja.security import HttpBearer, SessionAuth
 
-from .models import ApiToken
+from .models import ApiToken, Profile
+
+# While Profile.must_change_password is set, only these endpoints work (exact paths).
+PASSWORD_CHANGE_ALLOWED = frozenset(
+    {"/api/me", "/api/config", "/api/auth/csrf", "/api/auth/logout", "/api/auth/password"}
+)
+
+
+def enforce_password_change(request, user) -> None:
+    """Raise PermissionDenied("password_change_required") (-> 403 with that code) when the user
+    must choose a new password first and this request is not one of the few allowed calls."""
+    if request.path_info.rstrip("/") in PASSWORD_CHANGE_ALLOWED:
+        return
+    if Profile.objects.filter(user=user, must_change_password=True).exists():
+        raise PermissionDenied("password_change_required")
 
 
 class TokenAuth(HttpBearer):
@@ -28,6 +43,7 @@ class TokenAuth(HttpBearer):
         if not api_token.last_used_at or (now - api_token.last_used_at).total_seconds() > 60:
             ApiToken.objects.filter(pk=api_token.pk).update(last_used_at=now)
         request.user = user  # so permission helpers work the same for both kinds of auth
+        enforce_password_change(request, user)
         return user
 
 
@@ -39,6 +55,8 @@ class ActiveSessionAuth(SessionAuth):
         user = super().authenticate(request, key)
         if user is not None and not user.is_active:
             return None
+        if user is not None:
+            enforce_password_change(request, user)
         return user
 
 

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="um.groups.title">Groups and access</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="adminGroupsPage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="um.groups.title">Groups and access</h1>
+      <p class="sub" data-i18n="um.groups.sub">What each group can do in each module. A person in several groups gets the highest level.</p>
+    </div>
+  </div>
+  <!--# include virtual="/partials/settings-nav.html" -->
+
+  <div class="err-box" x-show="denied" x-cloak role="alert" data-i18n="um.staff_only">Only administrators can manage users.</div>
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div x-show="allowed" x-cloak>
+    <div class="btn-row mb-1">
+      <button type="button" class="btn" @click="openCreate()"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="um.groups.new">New group</span></button>
+      <button type="button" class="btn secondary" @click="load()" :disabled="loading"><svg class="icon"><use href="#i-refresh"/></svg><span data-i18n="um.btn.refresh">Refresh</span></button>
+    </div>
+
+    <section class="card flush">
+      <div class="skeleton" x-show="loading && !rows.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="table-wrap" x-show="rows.length" x-cloak>
+        <table class="table cards matrix">
+          <thead><tr>
+            <th data-i18n="um.groups.name">Group</th>
+            <th data-i18n="um.groups.members">Members</th>
+            <template x-for="m in modules" :key="m.key"><th x-text="moduleLabel(m)"></th></template>
+            <th data-i18n="um.col.actions">Actions</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="r in rows" :key="r.id">
+              <tr :class="{unsaved: dirty(r)}">
+                <td :data-label="$t('um.groups.name')"><b x-text="r.name"></b></td>
+                <td :data-label="$t('um.groups.members')"><a class="count-link" :href="'/settings/users.html?group=' + r.id" x-text="r.member_count"></a></td>
+                <template x-for="m in modules" :key="m.key">
+                  <td :data-label="moduleLabel(m)">
+                    <select :aria-label="r.name + ' / ' + moduleLabel(m)" :value="r.draft[m.key]" @change="r.draft[m.key] = parseInt($event.target.value, 10)">
+                      <template x-for="n in [0, 1, 2, 3]" :key="n"><option :value="n" :selected="r.draft[m.key] === n" x-text="$t('levels.' + n)"></option></template>
+                    </select>
+                  </td>
+                </template>
+                <td class="no-label"><div class="btn-row">
+                  <template x-if="dirty(r)">
+                    <span class="btn-row">
+                      <button type="button" class="btn small" :disabled="r.busy" @click="saveLevels(r)" x-text="r.busy ? $t('common.saving') : $t('common.save')"></button>
+                      <button type="button" class="btn small secondary" :disabled="r.busy" @click="undo(r)" x-text="$t('um.groups.undo')"></button>
+                    </span>
+                  </template>
+                  <button type="button" class="btn small secondary" @click="openRename(r)" x-text="$t('um.groups.rename')"></button>
+                  <button type="button" class="btn small danger" :disabled="r.member_count > 0" :title="r.member_count > 0 ? $t('um.groups.delete_blocked') : ''" @click="remove(r)" x-text="$t('um.groups.delete')"></button>
+                </div></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <p class="empty" x-show="!loading && !error && !rows.length" x-cloak data-i18n="um.groups.empty">No groups yet.</p>
+    </section>
+    <p class="muted fs-sm mt-075" data-i18n="um.groups.levels_help">Module hidden = the menu is not shown. View only = can read. Use = can create and work on own items. Module manager = everything in the module, including settings.</p>
+  </div>
+
+  <!-- New group / rename -->
+  <dialog class="wh-dialog um-dialog" x-ref="groupDlg" @close="form.open = false" aria-labelledby="gf_title">
+    <form @submit.prevent="submitForm()" novalidate>
+      <div class="wh-body">
+        <h2 id="gf_title" x-text="form.id ? $t('um.groups.rename') : $t('um.groups.new')"></h2>
+        <div class="form-errors" x-show="form.general.length" x-cloak role="alert"><template x-for="m in form.general" :key="m"><div x-text="m"></div></template></div>
+        <div class="field" :class="{'has-error': form.errors.name}">
+          <label for="gf_name" data-i18n="um.groups.name">Group</label>
+          <input type="text" id="gf_name" x-model="form.name" maxlength="150" autocomplete="off">
+          <template x-for="m in form.errors.name || []" :key="m"><p class="error" x-text="m"></p></template>
+        </div>
+        <template x-if="!form.id">
+          <div>
+            <template x-for="m in modules" :key="m.key">
+              <div class="field">
+                <label :for="'gf_lv_' + m.key" x-text="moduleLabel(m)"></label>
+                <select :id="'gf_lv_' + m.key" :value="form.levels[m.key]" @change="form.levels[m.key] = parseInt($event.target.value, 10)">
+                  <template x-for="n in [0, 1, 2, 3]" :key="n"><option :value="n" :selected="form.levels[m.key] === n" x-text="$t('levels.' + n)"></option></template>
+                </select>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+      <div class="wh-actions">
+        <button type="button" class="btn secondary" @click="$refs.groupDlg.close()" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" class="btn" :disabled="form.busy" x-text="form.busy ? $t('common.saving') : $t('common.save')"></button>
+      </div>
+    </form>
+  </dialog>
+</main>
+<script src="/assets/js/pages/settings/groups.js"></script>
+</body>
+</html>

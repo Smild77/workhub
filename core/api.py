@@ -113,11 +113,14 @@ def change_password(request, payload: PasswordChangeIn):
     if not user.check_password(payload.old_password):
         cache.set(key, failures + 1, settings.WORKHUB_LOGIN_LOCK_SECONDS)
         raise ValidationError("Old password is wrong", code="wrong_password", params={"field": "old_password"})
+    if payload.new_password == payload.old_password:
+        raise ValidationError("Choose a different password", code="password_unchanged", params={"field": "new_password"})
     password_validation.validate_password(payload.new_password, user)  # raises ValidationError(code=...)
     cache.delete(key)
     user.set_password(payload.new_password)
     user.save(update_fields=["password"])
     update_session_auth_hash(request, user)
+    Profile.objects.filter(user=user).update(must_change_password=False)
     audit(user, "core", "password_change", f"{user.get_username()} changed password", request=request)
     return {"ok": True}
 
@@ -147,11 +150,13 @@ def _me(user) -> dict:
         "last_name": user.last_name,
         "email": user.email,
         "is_staff": user.is_staff,
+        "is_superuser": user.is_superuser,
         "language": profile.language,
         "theme": profile.theme,
         "groups": list(user.groups.values_list("name", flat=True)),
         "has_signature": bool(profile.signature),
         "department": profile.department,
+        "must_change_password": profile.must_change_password,
         "modules": modules,
         "unread": unread_count(user),
     }

@@ -28,6 +28,7 @@
           <a href="/profile.html" data-i18n="nav.profile">Profile</a>
           <a href="/notifications.html" data-i18n="nav.all_notifications">Notifications</a>
           <a class="only-mobile" href="/help.html" data-i18n="nav.help">Help</a>
+          <a href="/settings/users.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.users">Users</a>
           <a href="/admin/" x-show="me && me.is_staff" data-i18n="nav.admin">Admin</a>
           <a href="/audit.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.audit">Audit log</a>
           <a href="/health.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.health">System health</a>
