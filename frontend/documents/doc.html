@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="documents.title">Document forms</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="documentsDocPage()">
+  <div class="crumbs"><a href="/documents/" x-text="$t('documents.title')">Document forms</a> › <span x-text="no"></span></div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+  <div class="card notfound-box" x-show="notFound" x-cloak>
+    <h2 x-text="$t('documents.notfound.title')">We cannot find this document</h2>
+    <p class="muted" x-text="$t('documents.notfound.text')">The number may be wrong, or the document is not one you can open.</p>
+    <a class="btn" href="/documents/" x-text="$t('documents.notfound.back')">Back to the documents</a>
+  </div>
+  <div class="card flush" x-show="loading" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
+
+  <template x-if="d">
+  <div>
+    <div class="page-head">
+      <div class="minw-0">
+        <h1 class="wrap-any" x-text="d.title"></h1>
+        <p class="sub row gap-04">
+          <span x-text="d.number"></span>
+          <span class="badge" :class="'ds-' + d.status" x-text="$t('documents.status.' + d.status)"></span>
+          <a href="/help.html#documents" class="muted fs-sm" x-text="$t('documents.what_status')">What does this status mean?</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="doc-actions">
+      <button type="button" class="btn" x-show="can('download')" :disabled="busy" @click="download()">
+        <span class="kind-ico" :class="d.template.kind" x-text="d.template.kind === 'xlsx' ? 'X' : 'W'"></span><span x-text="$t('documents.doc.download') + ' · ' + d.number + '.' + d.template.kind"></span></button>
+      <a class="btn secondary" x-show="can('edit')" :href="'/documents/fill.html?no=' + encodeURIComponent(d.number)" x-text="$t('documents.doc.edit')">Edit</a>
+      <button type="button" class="btn success" x-show="can('submit')" :disabled="busy" @click="confirm = 'send'" x-text="$t('documents.doc.send')">Send</button>
+      <button type="button" class="btn danger" x-show="can('cancel')" :disabled="busy" @click="confirm = 'cancel'" x-text="$t('documents.doc.cancel')">Cancel</button>
+      <button type="button" class="btn danger" x-show="can('delete')" :disabled="busy" @click="remove()" x-text="$t('documents.doc.delete')">Delete draft</button>
+    </div>
+
+    <!-- confirms -->
+    <section class="card attention mb-1" x-show="confirm === 'send'" x-cloak>
+      <h3 x-text="$t('documents.doc.confirm_send')">Send this document?</h3>
+      <p x-text="needsReview ? $t('documents.fill.send_via', {route: routeName}) : $t('documents.fill.send_no_review')"></p>
+      <div class="field" x-show="needsReview">
+        <label for="a_note" x-text="$t('documents.fill.note')">Note to the reviewers (optional)</label>
+        <textarea id="a_note" rows="2" x-model="note" maxlength="2000" :placeholder="$t('documents.fill.note_ph')"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn success" :disabled="busy" @click="send()" x-text="$t('documents.doc.send_yes')">Yes, send</button>
+        <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')">Cancel</button>
+      </div>
+    </section>
+    <section class="card danger mb-1" x-show="confirm === 'cancel'" x-cloak>
+      <h3 x-text="$t('documents.doc.confirm_cancel')">Cancel this document?</h3>
+      <p class="muted" x-text="d.status === 'in_review' ? $t('documents.doc.cancel_in_review') : $t('documents.doc.cancel_help')"></p>
+      <div class="field">
+        <label for="c_note" x-text="$t('documents.doc.cancel_note')">Reason (optional)</label>
+        <textarea id="c_note" rows="2" x-model="note" maxlength="2000"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn danger" :disabled="busy" @click="cancel()" x-text="$t('documents.doc.cancel_yes')">Yes, cancel it</button>
+        <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('documents.doc.cancel_no')">No, keep it</button>
+      </div>
+    </section>
+
+    <div class="grid grid-main">
+      <div class="stack">
+        <section class="card" :class="{attention: d.status === 'changes'}" x-show="d.status === 'changes'" x-cloak>
+          <h2 x-text="$t('documents.doc.changes_title')">Sent back for changes</h2>
+          <p class="prewrap" x-show="changesNote" x-text="changesNote"></p>
+          <p class="muted" x-text="can('edit') ? $t('documents.doc.changes_help') : $t('documents.doc.changes_other')"></p>
+        </section>
+
+        <section class="card">
+          <h2 x-text="$t('documents.doc.values')">What was filled in</h2>
+          <template x-for="b in blocks" :key="b.type === 'table' ? b.id : b.f.name">
+            <div>
+              <template x-if="b.type === 'field'">
+                <dl class="kv mb-05">
+                  <dt x-text="dc.label(b.f)"></dt>
+                  <dd :style="b.f.type === 'sum' ? 'font-weight:700' : ''"><span :class="{prewrap: b.f.type === 'longtext'}" x-text="shown(b.f)"></span><span class="muted" x-show="shown(b.f) === ''">-</span>
+                    <div class="baht-text" x-show="b.f.type === 'sum' && sums[b.f.name]" x-text="dc.bahtText(sums[b.f.name])"></div>
+                  </dd>
+                </dl>
+              </template>
+              <template x-if="b.type === 'table'">
+                <div class="table-wrap mb-075">
+                  <table class="rowtable view table">
+                    <thead><tr><th></th><template x-for="c in b.columns" :key="c.key"><th :class="{num: c.type === 'money' || c.type === 'number'}" x-text="c.label"></th></template></tr></thead>
+                    <tbody>
+                      <template x-for="r in shownRows(b)" :key="r.row">
+                        <tr>
+                          <td class="rowno" x-text="r.row"></td>
+                          <template x-for="c in b.columns" :key="c.key">
+                            <td :data-label="c.label" :class="{num: c.type === 'money' || c.type === 'number'}" x-text="r.cells[c.key] ? shown(r.cells[c.key]) : ''"></td>
+                          </template>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+            </div>
+          </template>
+        </section>
+
+        <section class="card" x-show="d.review" x-cloak>
+          <h2><span x-text="$t('documents.doc.review')">Review</span></h2>
+          <template x-if="d.review">
+            <div>
+              <dl class="kv">
+                <dt x-text="$t('documents.doc.review_status')">Status</dt><dd><span class="badge" :class="'rs-' + d.review.status" x-text="$t('review.status.' + d.review.status)"></span></dd>
+                <template x-if="d.review.current_step"><dt x-text="$t('documents.doc.current_step')"></dt></template>
+                <template x-if="d.review.current_step"><dd x-text="d.review.current_step.name"></dd></template>
+                <template x-if="d.review.status === 'in_review' && d.review.waiting_on.length"><dt x-text="$t('documents.doc.waiting_on')"></dt></template>
+                <template x-if="d.review.status === 'in_review' && d.review.waiting_on.length"><dd><span x-text="d.review.waiting_on.join(', ')"></span> · <b :style="dc.daysSince(d.review.waiting_since) >= 2 ? 'color:var(--danger)' : ''" x-text="dc.days(dc.daysSince(d.review.waiting_since))"></b></dd></template>
+                <dt x-text="$t('documents.doc.review_number')">Review no.</dt><dd x-text="d.review.number"></dd>
+              </dl>
+              <a class="btn secondary small mt-06" :href="safeUrl(d.review.url)" x-text="$t('documents.doc.open_review')">Open the review</a>
+            </div>
+          </template>
+        </section>
+
+        <section class="card" id="timeline">
+          <h2 x-text="$t('documents.doc.timeline')">History</h2>
+          <ul class="timeline">
+            <template x-for="(e, i) in d.events" :key="i">
+              <li :class="'k-' + e.kind">
+                <div class="ev-head"><b x-show="e.actor" x-text="e.actor"></b> <span x-text="dc.eventText(e)"></span></div>
+                <div class="ev-time" x-text="$fmt.datetime(e.created_at) + ' · ' + $fmt.ago(e.created_at)"></div>
+                <div class="ev-note" x-show="e.note" x-text="e.note"></div>
+              </li>
+            </template>
+          </ul>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="card">
+          <h3 x-text="$t('documents.doc.info')">Document details</h3>
+          <dl class="kv">
+            <dt x-text="$t('documents.doc.category')">Category</dt><dd x-text="d.category.name"></dd>
+            <dt x-text="$t('documents.doc.template')">Form</dt>
+            <dd><span class="kind-ico" :class="d.template.kind" x-text="d.template.kind === 'xlsx' ? 'X' : 'W'"></span> <span x-text="d.template.name"></span><br><small x-text="d.template.code + ' · ' + $t('documents.rev_n', {n: d.template.revision}) + ' · ' + dc.kindName(d.template.kind)"></small></dd>
+            <dt x-text="$t('documents.doc.requester')">Requester</dt><dd x-text="d.requester.name"></dd>
+            <dt x-text="$t('documents.doc.department')">Department</dt><dd><span x-text="d.department"></span><span class="muted" x-show="!d.department">-</span></dd>
+            <dt x-text="$t('documents.doc.doc_date')">Document date</dt><dd x-text="$fmt.date(d.doc_date)"></dd>
+            <dt x-text="$t('documents.doc.amount')">Amount</dt>
+            <dd><b x-text="d.amount ? dc.amount(d.amount) + ' ฿' : '-'"></b><div class="baht-text" x-show="d.amount" x-text="d.amount ? dc.bahtText(d.amount) : ''"></div></dd>
+            <dt x-text="$t('documents.doc.created')">Created</dt><dd x-text="$fmt.datetime(d.created_at)"></dd>
+            <template x-if="d.submitted_at"><dt x-text="$t('documents.doc.submitted')"></dt></template>
+            <template x-if="d.submitted_at"><dd x-text="$fmt.datetime(d.submitted_at)"></dd></template>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </div>
+  </template>
+</main>
+<script src="/assets/js/pages/documents/common.js"></script>
+<script src="/assets/js/pages/documents/doc.js"></script>
+</body>
+</html>

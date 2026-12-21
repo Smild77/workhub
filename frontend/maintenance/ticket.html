@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.title">Repair requests</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintTicketPage()">
+  <div class="crumbs"><a href="/maintenance/" data-i18n="maintenance.title">Repair requests</a> › <span x-text="no"></span></div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+  <div class="card flush" x-show="loading" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
+
+  <template x-if="t">
+  <div>
+    <div class="page-head">
+      <div class="minw-0">
+        <h1 class="wrap-any" x-text="t.title"></h1>
+        <p class="sub row gap-035">
+          <span x-text="t.number"></span>
+          <span class="badge" :class="'s-' + t.status" x-text="$t('maintenance.status.' + t.status)"></span>
+          <span class="badge" :class="'p-' + t.priority" x-show="t.priority >= 3" x-text="$t('maintenance.priority.' + t.priority)"></span>
+          <span class="badge overdue" x-show="t.is_overdue" x-text="$t('maintenance.overdue')"></span>
+          <span class="badge" x-show="t.reopen_count" :title="$t('maintenance.reopened_hint')" x-text="$t('maintenance.reopened', {n: t.reopen_count})"></span>
+          <a href="/help.html#status" class="muted fs-sm" x-text="$t('maintenance.what_status')">What does this status mean?</a>
+        </p>
+      </div>
+      <a class="btn secondary small" x-show="can('edit')" :href="'/maintenance/new.html?edit=' + encodeURIComponent(t.number)" x-text="$t('maintenance.edit_ticket')">Edit request</a>
+    </div>
+
+    <ol class="steps" x-show="steps.length" :aria-label="$t('maintenance.progress')">
+      <template x-for="s in steps" :key="s.key"><li :class="s.state" x-text="$t('maintenance.step.' + s.key)"></li></template>
+    </ol>
+
+    <div class="grid grid-main">
+      <div class="stack">
+        <section class="card" :class="{attention: actionKeys.length}">
+          <h2 x-text="$t('maintenance.next.title')">Next step</h2>
+          <p class="mb-075" x-text="nextText"></p>
+          <div class="actions" x-show="actionKeys.length" x-cloak>
+            <template x-for="k in actionKeys" :key="k">
+              <div>
+                <template x-if="k === 'complete'">
+                  <div>
+                    <a class="btn success block" :href="'/maintenance/complete.html?no=' + encodeURIComponent(t.number)" x-text="$t('maintenance.action.complete')"></a>
+                    <p class="help muted m-0 mt-025 fs-sm" x-text="$t('maintenance.action_hint.complete')"></p>
+                  </div>
+                </template>
+                <template x-if="!needsNote(k) && k !== 'complete'">
+                  <div>
+                    <button type="button" class="btn block" :class="btnStyle(k)" :disabled="busy" @click="run(k)" x-text="$t('maintenance.action.' + k)"></button>
+                    <p class="help muted m-0 mt-025 fs-sm" x-show="hasHint(k)" x-text="hasHint(k) ? $t('maintenance.action_hint.' + k) : ''"></p>
+                  </div>
+                </template>
+                <template x-if="needsNote(k)">
+                  <div class="action-note">
+                    <button type="button" class="btn block" :class="btnStyle(k)" @click="toggleNote(k)" x-text="$t('maintenance.action.' + k)"></button>
+                    <form class="note-box mt-05" x-show="openNote === k" x-cloak @submit.prevent="run(k, noteText)" novalidate>
+                      <div class="field" :class="{'has-error': noteError}">
+                        <label :for="'note-' + k"><span x-text="$t('maintenance.note_label.' + k)"></span> <span class="req">*</span></label>
+                        <textarea :id="'note-' + k" rows="2" x-model="noteText"></textarea>
+                        <p class="error" x-show="noteError" x-text="noteError"></p>
+                      </div>
+                      <button class="btn" :class="k === 'reject' ? 'danger' : 'secondary'" type="submit" :disabled="busy" x-text="$t('maintenance.confirm_action', {label: $t('maintenance.action.' + k)})"></button>
+                    </form>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 x-text="$t('maintenance.detail.reported')">What was reported</h2>
+          <p class="prewrap" x-show="t.description" x-text="t.description"></p>
+          <p class="muted" x-show="!t.description" x-text="$t('maintenance.detail.no_description')">No extra details.</p>
+          <template x-if="filesBefore.length">
+            <div><h3 x-text="$t('maintenance.files.before')">Photos / files when reported</h3>
+              <div x-data="{get fl() { return filesBefore; }}"><!--# include virtual="/partials/files-grid.html" --></div></div>
+          </template>
+        </section>
+
+        <section class="card" x-show="t.report || t.status === 'done' || t.status === 'closed'">
+          <h2 x-text="$t('maintenance.report_card.title')">Repair report</h2>
+          <dl class="kv">
+            <dt x-text="$t('maintenance.report_card.cause')">Cause</dt><dd class="prewrap" x-text="(t.report && t.report.cause) || '-'"></dd>
+            <dt x-text="$t('maintenance.report_card.action_taken')">What was done</dt><dd class="prewrap" x-text="(t.report && t.report.action_taken) || '-'"></dd>
+            <dt x-text="$t('maintenance.report_card.parts_used')">Parts used</dt><dd class="prewrap" x-text="(t.report && t.report.parts_used) || '-'"></dd>
+            <dt x-text="$t('maintenance.report_card.work_minutes')">Time spent</dt><dd x-text="t.report && t.report.work_minutes ? $t('maintenance.minutes', {n: t.report.work_minutes}) : '-'"></dd>
+            <dt x-text="$t('maintenance.report_card.done_at')">Repaired on</dt><dd x-text="t.done_at ? $fmt.datetime(t.done_at) : '-'"></dd>
+          </dl>
+          <template x-if="filesAfter.length">
+            <div class="mt-075"><h3 x-text="$t('maintenance.files.after')">Photos after repair</h3>
+              <div x-data="{get fl() { return filesAfter; }}"><!--# include virtual="/partials/files-grid.html" --></div></div>
+          </template>
+        </section>
+
+        <section class="card" id="timeline">
+          <h2 x-text="$t('maintenance.timeline.title')">History and comments</h2>
+          <ul class="timeline">
+            <template x-for="e in t.events" :key="e.id">
+              <li :class="'k-' + e.kind">
+                <div class="ev-head">
+                  <b x-text="e.actor || $t('maintenance.system')"></b>
+                  <span x-text="mx.eventText(e)"></span>
+                  <span class="muted" x-show="e.kind === 'status' && e.from_status" x-text="e.from_status ? '(' + $t('maintenance.status.' + e.from_status) + ' → ' + $t('maintenance.status.' + e.to_status) + ')' : ''"></span>
+                </div>
+                <div class="ev-time" x-text="$fmt.datetime(e.created_at) + ' · ' + $fmt.ago(e.created_at)"></div>
+                <div class="ev-note" x-show="e.note" x-text="e.note"></div>
+              </li>
+            </template>
+          </ul>
+          <template x-if="filesOther.length">
+            <div><h3 x-text="$t('maintenance.files.comment')">Files attached to comments</h3>
+              <div x-data="{get fl() { return filesOther; }}"><!--# include virtual="/partials/files-grid.html" --></div></div>
+          </template>
+
+          <form class="mt-1" x-show="can('comment')" x-cloak @submit.prevent="sendComment()" novalidate>
+            <div class="form-errors" x-show="cGeneral.length" x-cloak role="alert"><template x-for="m in cGeneral" :key="m"><div x-text="m"></div></template></div>
+            <div class="field" :class="{'has-error': cErrs.text}">
+              <label for="c_text" x-text="$t('maintenance.comment.label')">Comment</label>
+              <textarea id="c_text" rows="2" x-model="commentText" :placeholder="$t('maintenance.comment.placeholder')"></textarea>
+              <p class="error" x-show="cErrs.text" x-text="cErrs.text"></p>
+            </div>
+            <div class="field" x-show="can('upload')" :class="{'has-error': cErrs.files}">
+              <label for="c_files" x-text="$t('maintenance.comment.files')">Attach files</label>
+              <input type="file" id="c_files" x-ref="cfiles" multiple :accept="mx.ACCEPT">
+              <p class="error" x-show="cErrs.files" x-text="cErrs.files"></p>
+            </div>
+            <button class="btn secondary" type="submit" :disabled="busy" x-text="$t('maintenance.comment.send')"></button>
+          </form>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <section class="card">
+          <h3 x-text="$t('maintenance.info.title')">Job details</h3>
+          <dl class="kv">
+            <dt x-text="$t('maintenance.info.machine')">Machine</dt>
+            <dd><template x-if="t.machine"><span><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(t.machine.code)" x-text="t.machine.code"></a> <span x-text="t.machine.name"></span></span></template><template x-if="!t.machine"><span>-</span></template></dd>
+            <dt x-text="$t('maintenance.info.area')">Area</dt><dd x-text="t.location || (t.machine && t.machine.location) || '-'"></dd>
+            <dt x-text="$t('maintenance.info.priority')">Priority</dt><dd x-text="$t('maintenance.priority.' + t.priority)"></dd>
+            <dt x-text="$t('maintenance.info.reporter')">Reported by</dt><dd x-text="t.reporter.name"></dd>
+            <dt x-text="$t('maintenance.info.technician')">Technician</dt>
+            <dd><span x-show="t.assignee" x-text="t.assignee ? t.assignee.name : ''"></span><span class="muted" x-show="!t.assignee" x-text="$t('maintenance.info.none_yet')">None yet</span></dd>
+            <dt x-text="$t('maintenance.info.reported_at')">Reported</dt><dd x-text="$fmt.datetime(t.created_at)"></dd>
+            <dt x-text="$t('maintenance.info.due')">Due</dt>
+            <dd><span x-show="t.due_date" x-text="$fmt.date(t.due_date)"></span><span class="muted" x-show="!t.due_date" x-text="$t('maintenance.info.no_due')">Not set</span></dd>
+            <dt x-text="t.is_active ? $t('maintenance.info.open_for') : $t('maintenance.info.took')"></dt><dd x-text="$t('maintenance.days_n', {n: t.age_days})"></dd>
+          </dl>
+        </section>
+
+        <section class="card" x-show="can('assign')" x-cloak>
+          <h3><span x-text="$t('maintenance.assign.title')">Assign the job</span>
+            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.assign.tip')"></div></details></h3>
+          <form @submit.prevent="assign()">
+            <div class="field">
+              <label class="muted fw-500" for="a_sel" x-text="$t('maintenance.assign.label')">Assign to</label>
+              <select id="a_sel" @change="assignId = $event.target.value">
+                <option value="" :selected="assignId === ''" x-text="$t('maintenance.assign.nobody')">- Nobody yet -</option>
+                <template x-for="p in people" :key="p.id"><option :value="p.id" :selected="String(p.id) === String(assignId)" x-text="p.name"></option></template>
+              </select>
+              <p class="error" x-show="assignError" x-text="assignError"></p>
+            </div>
+            <button class="btn secondary block" type="submit" :disabled="busy" x-text="$t('maintenance.assign.save')">Save assignment</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </div>
+  </template>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/ticket.js"></script>
+</body>
+</html>

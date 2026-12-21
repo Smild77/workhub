@@ -13,7 +13,7 @@ class MachineAdmin(admin.ModelAdmin):
 class TicketEventInline(admin.TabularInline):
     model = TicketEvent
     extra = 0
-    readonly_fields = ["created_at", "actor", "kind", "from_status", "to_status", "text", "note"]
+    readonly_fields = ["created_at", "actor", "kind", "from_status", "to_status", "code", "params", "text", "note"]
     can_delete = False
 
 

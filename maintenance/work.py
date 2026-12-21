@@ -1,6 +1,5 @@
 """What the maintenance module puts on the "งานของฉัน" page."""
 
-from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Level
@@ -9,7 +8,6 @@ from core.registry import WorkSection
 from .models import Ticket
 from .services import is_technician
 
-ROWS = "maintenance/_ticket_rows.html"
 LIMIT = 5
 
 
@@ -22,11 +20,28 @@ def _section(title, qs, more_query, **kwargs):
     return WorkSection(
         title=title,
         items=list(qs[:LIMIT]),
-        template=ROWS,
         count=count,
-        more_url=f"{reverse('maintenance:dashboard')}?{more_query}" if count > LIMIT else None,
+        more_url=f"/maintenance/?{more_query}" if count > LIMIT else None,
         **kwargs,
     )
+
+
+def work_item(t: Ticket) -> dict:
+    """One ticket as shown in a "งานของฉัน" box (used by /api/me/work)."""
+    return {
+        "number": t.number,
+        "title": t.title,
+        "place": t.place,
+        "status": t.status,
+        "priority": t.priority,
+        "assignee": (t.assignee.get_full_name() or t.assignee.get_username()) if t.assignee_id else None,
+        "due_date": t.due_date.isoformat() if t.due_date else None,
+        "created_at": t.created_at.isoformat(),
+        "is_overdue": t.is_overdue,
+        "is_active": t.is_active,
+        "age_days": t.age_days,
+        "url": t.get_absolute_url(),
+    }
 
 
 def my_work(user, level):
@@ -38,6 +53,7 @@ def my_work(user, level):
                 "งานซ่อมที่มอบให้ฉัน",
                 _qs().filter(assignee=user, status__in=open_).order_by("-priority", "created_at"),
                 f"tab=open&assignee={user.pk}",
+                key="assigned_to_me",
                 empty_text="ไม่มีงานซ่อมค้างอยู่ที่คุณ",
             )
         )
@@ -46,6 +62,7 @@ def my_work(user, level):
                 "รอฉันตรวจรับ",
                 _qs().filter(reporter=user, status=Ticket.Status.DONE).order_by("done_at"),
                 "tab=done",
+                key="to_verify",
                 tone="attention",
                 empty_text="ไม่มีงานรอตรวจรับ",
                 help_text="ช่างซ่อมเสร็จแล้ว ไปดูหน้างานแล้วกด 'ตรวจรับ' หรือ 'ส่งกลับ' ถ้ายังไม่หาย",
@@ -57,6 +74,7 @@ def my_work(user, level):
                 "งานใหม่ ยังไม่มีคนรับ",
                 _qs().filter(status=Ticket.Status.NEW, assignee__isnull=True).order_by("-priority", "created_at"),
                 "tab=new",
+                key="unassigned",
                 tone="attention",
                 empty_text="ไม่มีงานใหม่ค้าง",
             )
@@ -67,6 +85,7 @@ def my_work(user, level):
                 "เกินกำหนดเสร็จ",
                 _qs().filter(status__in=open_, due_date__lt=timezone.localdate()).order_by("due_date"),
                 "tab=overdue",
+                key="overdue",
                 tone="danger",
                 empty_text="ไม่มีงานเกินกำหนด",
             )
@@ -77,6 +96,7 @@ def my_work(user, level):
                 "งานที่ฉันแจ้ง (ยังไม่เสร็จ)",
                 _qs().filter(reporter=user, status__in=open_).order_by("-created_at"),
                 "tab=open&mine=1",
+                key="reported_by_me",
                 tone="info",
                 empty_text="ไม่มีงานที่คุณแจ้งค้างอยู่",
             )

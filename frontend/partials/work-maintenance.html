@@ -1,0 +1,18 @@
+<!-- A repair ticket row inside a "My work" box (home). `it` = item from /api/me/work, `s` = the box. -->
+<template x-if="s.module === 'maintenance'"><div class="t-main">
+                      <div class="t-title"><span class="t-num" x-text="it.number || ''"></span><span x-text="it.title || it.label || ''"></span></div>
+                      <div class="t-meta">
+                        <span x-show="it.place" x-text="it.place"></span>
+                        <span x-show="it.assignee" x-text="$t('maintenance.technician', {name: it.assignee})"></span>
+                        <span x-show="!it.assignee && it.status === 'new'" x-text="$t('maintenance.unassigned')"></span>
+                        <span x-show="it.due_date" x-text="$t('maintenance.due', {date: $fmt.date(it.due_date)})"></span>
+                      </div>
+                    </div></template>
+                    <template x-if="s.module === 'maintenance'"><div class="t-side" x-show="it.status">
+                      <span class="t-badges">
+                        <span class="badge" :class="'p-' + it.priority" x-show="it.priority >= 3" x-text="$t('maintenance.priority.' + it.priority)"></span>
+                        <span class="badge overdue" x-show="it.is_overdue" x-text="$t('maintenance.overdue')"></span>
+                        <span class="badge" :class="'s-' + it.status" x-text="$t('maintenance.status.' + it.status)"></span>
+                      </span>
+                      <span class="t-age" :class="{old: it.is_active && it.age_days >= 3}" :title="$t('maintenance.reported_at', {when: $fmt.datetime(it.created_at)})" x-text="age(it)"></span>
+                    </div></template>

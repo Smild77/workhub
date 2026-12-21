@@ -1,0 +1,30 @@
+<!-- Review request rows. The page provides `rows` (array of RequestItem). -->
+<ul class="rows">
+  <template x-for="it in rows" :key="it.number">
+    <li>
+      <a class="trow" :href="'/reviews/request.html?no=' + encodeURIComponent(it.number)">
+        <div class="t-main">
+          <div class="t-title"><span class="t-num" x-text="it.number"></span><span x-text="it.title"></span></div>
+          <div class="t-meta">
+            <span x-text="$t('review.by', {name: it.submitter.name})"></span>
+            <span x-show="it.route" x-text="it.route ? it.route.name : ''"></span>
+            <span x-show="it.version > 1" x-text="$t('review.version_n', {n: it.version})"></span>
+            <span x-show="it.due_date" x-text="$t('review.due', {date: $fmt.date(it.due_date)})"></span>
+          </div>
+          <div class="t-wait" :class="{old: rv.isOld(it)}">
+            <template x-if="it.status === 'in_review'"><span><span x-text="$t('review.waiting_on', {names: it.waiting_on.join(', ')})"></span> · <b x-text="rv.days(rv.daysSince(it.waiting_since))"></b></span></template>
+            <template x-if="it.status === 'changes'"><span x-text="$t('review.waiting_submitter', {name: it.submitter.name})"></span></template>
+          </div>
+        </div>
+        <div class="t-side">
+          <span class="t-badges">
+            <span class="badge turn" x-show="it.my_turn" x-text="rv.isDelegate(it) ? $t('review.your_turn_delegate') : $t('review.your_turn')"></span>
+            <span class="badge overdue" x-show="it.is_overdue" x-text="$t('review.overdue')"></span>
+            <span class="badge" :class="'rs-' + it.status" x-text="$t('review.status.' + it.status)"></span>
+          </span>
+          <span class="t-age" :title="$t('review.sent_at', {when: $fmt.datetime(it.created_at)})" x-text="$fmt.ago(it.created_at)"></span>
+        </div>
+      </a>
+    </li>
+  </template>
+</ul>

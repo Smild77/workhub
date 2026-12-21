@@ -1,4 +1,0 @@
-<a class="top-btn bell" href="{% url 'core:notifications' %}" aria-label="การแจ้งเตือน{% if unread_notifications %} ยังไม่อ่าน {{ unread_notifications }} รายการ{% endif %}" title="การแจ้งเตือน">
-  {% include "_icon.html" with name="bell" %}
-  {% if unread_notifications %}<span class="count">{% if unread_notifications > 99 %}99+{% else %}{{ unread_notifications }}{% endif %}</span>{% endif %}
-</a>

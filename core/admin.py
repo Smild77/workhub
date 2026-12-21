@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.models import Group
 
-from .models import Attachment, AuditLog, ModuleAccess, Notification
+from .models import Attachment, AuditLog, JobRun, ModuleAccess, Notification, Profile
 
 
 class ModuleAccessInline(admin.TabularInline):
@@ -78,3 +78,31 @@ class AuditLogAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(JobRun)
+class JobRunAdmin(admin.ModelAdmin):
+    """Read-only: shows when each scheduled job last ran."""
+
+    list_display = ["name", "last_status", "last_started_at", "last_finished_at", "run_count"]
+    readonly_fields = ["name", "last_started_at", "last_finished_at", "last_status", "last_error", "run_count"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    """Per-user settings. The signature file is changed by its owner on the profile page."""
+
+    list_display = ["user", "department", "language"]
+    list_filter = ["language"]
+    search_fields = ["user__username", "user__first_name", "user__last_name", "department"]
+    raw_id_fields = ["user"]
+    exclude = ["signature"]

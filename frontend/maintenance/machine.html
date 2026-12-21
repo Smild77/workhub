@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.machines.title">Machines</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintMachinePage()">
+  <div class="crumbs"><a href="/maintenance/" data-i18n="maintenance.title">Repair requests</a> › <a href="/maintenance/machines.html" data-i18n="maintenance.machines.title">Machines</a> › <span x-text="code"></span></div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="init()" x-text="$t('common.retry')"></button>
+  </div>
+  <div class="card flush" x-show="!m && !error" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
+
+  <template x-if="m">
+  <div>
+    <div class="page-head">
+      <div>
+        <h1 x-text="m.code + ' · ' + m.name"></h1>
+        <p class="sub"><span x-text="m.location || $t('maintenance.machine.no_location')"></span> <span class="badge" x-show="!m.is_active" x-text="$t('maintenance.machines.retired')"></span></p>
+      </div>
+      <div class="btn-row">
+        <a class="btn secondary" x-show="can('edit')" :href="'/maintenance/machine-edit.html?code=' + encodeURIComponent(m.code)" x-text="$t('maintenance.machine.edit')">Edit</a>
+        <a class="btn" x-show="can('report')" :href="'/maintenance/new.html?machine=' + encodeURIComponent(m.code)"><svg class="icon"><use href="#i-plus"/></svg><span x-text="$t('maintenance.machine.report_this')">Report a repair for this machine</span></a>
+      </div>
+    </div>
+
+    <div class="grid grid-main">
+      <div class="stack">
+        <div class="kpis kpis-2 m-0">
+          <div class="kpi"><div class="label" x-text="$t('maintenance.machine.total')">All repair requests</div><div class="value" x-text="m.stats.total"></div></div>
+          <div class="kpi"><div class="label" x-text="$t('maintenance.machine.last_90')">Last 90 days</div><div class="value" x-text="m.stats.last_90"></div></div>
+          <div class="kpi" :class="{warn: m.stats.active}"><div class="label" x-text="$t('maintenance.machine.active')">Not closed</div><div class="value" x-text="m.stats.active"></div></div>
+          <div class="kpi"><div class="label"><span x-text="$t('maintenance.machine.hours_year')">Repair time, 1 year</span>
+            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.machine.hours_tip')"></div></details></div>
+            <div class="value"><span x-text="$fmt.number(Math.round(m.stats.minutes_year / 6) / 10)"></span> <small x-text="$t('maintenance.kpi.hours_unit')"></small></div></div>
+        </div>
+        <section class="card flush">
+          <div class="card-head"><h2 x-text="$t('maintenance.machine.history')">Repair history</h2></div>
+          <div class="skeleton" x-show="loading && !rows.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+          <div x-show="rows.length" x-cloak :style="loading ? 'opacity:.55' : ''"><!--# include virtual="/partials/ticket-rows.html" --></div>
+          <p class="empty" x-show="!loading && !rows.length" x-cloak x-text="$t('maintenance.machine.no_history')">This machine has never had a repair request.</p>
+          <div class="pager" x-show="pages > 1" x-cloak>
+            <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" x-text="$t('common.prev')">Previous</button>
+            <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+            <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+          </div>
+        </section>
+      </div>
+      <aside class="stack">
+        <section class="card text-center">
+          <h3><span x-text="$t('maintenance.machine.qr_title')">Repair QR code</span>
+            <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.machine.qr_tip')"></div></details></h3>
+          <div class="qr mx-auto"><img class="fill-box" :src="'/api/maintenance/machines/' + encodeURIComponent(m.code) + '/qr.svg'" :alt="$t('maintenance.machine.qr_title')"></div>
+          <p class="muted m-0 mt-05 fs-08 break-all" x-text="m.report_url"></p>
+          <a class="btn secondary small mt-05" x-show="can('edit')" :href="'/maintenance/qr-sheet.html?code=' + encodeURIComponent(m.code)" x-text="$t('maintenance.machine.print_qr')">Print QR</a>
+        </section>
+        <section class="card" x-show="m.note"><h3 x-text="$t('maintenance.machine.note')">Note</h3><p class="prewrap m-0" x-text="m.note"></p></section>
+      </aside>
+    </div>
+  </div>
+  </template>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/machine.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<!-- File tiles. The surrounding x-data provides `fl` (array of FileOut). Images are thumbnails, other files an extension tile. -->
+<div class="files">
+  <template x-for="f in fl" :key="f.id">
+    <a class="file" :href="safeUrl(f.url)" target="_blank" rel="noopener" :title="f.name + ' · ' + rv.size(f.size)">
+      <template x-if="f.is_image"><img :src="safeUrl(f.url)" :alt="f.name" loading="lazy"></template>
+      <template x-if="!f.is_image"><div class="file-ext" x-text="rv.ext(f.name) || $t('review.file')"></div></template>
+      <div class="file-name" x-text="f.name"></div>
+    </a>
+  </template>
+</div>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.machines.title">Machines</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintMachineEditPage()">
+  <div class="crumbs"><a href="/maintenance/" data-i18n="maintenance.title">Repair requests</a> › <a href="/maintenance/machines.html" data-i18n="maintenance.machines.title">Machines</a><template x-if="code"> › <a :href="'/maintenance/machine.html?code=' + encodeURIComponent(code)" x-text="code"></a></template></div>
+  <div class="page-head"><h1 x-text="code ? $t('maintenance.machine_form.edit_title', {code: code}) : $t('maintenance.machines.add')"></h1></div>
+
+  <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
+
+  <form class="card maxw-620" x-show="ready" x-cloak @submit.prevent="submit()" novalidate>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+    <div class="field" :class="{'has-error': errs.code}">
+      <label for="m_code"><span data-i18n="maintenance.machines.code">Code</span> <span class="req">*</span></label>
+      <input type="text" id="m_code" x-model="f.code" maxlength="30" autocapitalize="characters" @input="f.code = f.code.toUpperCase()">
+      <p class="help" data-i18n="maintenance.machine_form.code_help">Used in links and the QR code. Use English letters, numbers and dashes, e.g. CNC-01.</p>
+      <p class="error" x-show="errs.code" x-text="errs.code"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.name}">
+      <label for="m_name"><span data-i18n="maintenance.machines.name">Name</span> <span class="req">*</span></label>
+      <input type="text" id="m_name" x-model="f.name" maxlength="120">
+      <p class="error" x-show="errs.name" x-text="errs.name"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.location}">
+      <label for="m_location" data-i18n="maintenance.machines.location">Area</label>
+      <input type="text" id="m_location" x-model="f.location" maxlength="120">
+      <p class="error" x-show="errs.location" x-text="errs.location"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.note}">
+      <label for="m_note" data-i18n="maintenance.machine.note">Note</label>
+      <textarea id="m_note" rows="3" x-model="f.note"></textarea>
+      <p class="error" x-show="errs.note" x-text="errs.note"></p>
+    </div>
+    <div class="field field-check"><label><input type="checkbox" x-model="f.is_active"> <span data-i18n="maintenance.machine_form.is_active">In use</span></label></div>
+    <p class="muted" x-show="code" data-i18n="maintenance.machine_form.code_warning">If you change the machine code, the QR stickers already on the machine stop working and must be printed again.</p>
+    <div class="btn-row">
+      <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('common.save')"></button>
+      <a class="btn ghost" :href="code ? '/maintenance/machine.html?code=' + encodeURIComponent(code) : '/maintenance/machines.html'" data-i18n="common.cancel">Cancel</a>
+    </div>
+  </form>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/machine-edit.js"></script>
+</body>
+</html>

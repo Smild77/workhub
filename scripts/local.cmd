@@ -1,6 +1,7 @@
 @echo off
 rem Try WorkHub on Windows WITHOUT Docker: SQLite database + demo data.
-rem For trying it out only. A real server should use Docker (scripts\start.cmd).
+rem For trying it out only. A real server should be a Linux box with Docker
+rem Engine and scripts/start.sh (HTTPS via nginx), see README.md.
 rem   scripts\local.cmd
 setlocal
 chcp 65001 >nul
@@ -49,6 +50,8 @@ if errorlevel 1 exit /b 1
 call "%VPY%" manage.py seed_demo
 
 echo.
-echo [WorkHub] Open http://127.0.0.1:8000   all demo accounts incl. admin: password demo1234
+set /p WH_VER=<VERSION
+echo [WorkHub] Version %WH_VER%
+echo [WorkHub] Open http://127.0.0.1:8000/   all demo accounts incl. admin: password demo1234
 echo [WorkHub] Press Ctrl+C to stop.
 call "%VPY%" manage.py runserver 127.0.0.1:8000

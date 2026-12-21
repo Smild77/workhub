@@ -1,0 +1,49 @@
+"""
+How API callers prove who they are. Used by config/api.py for every endpoint.
+
+* Browser: Django session cookie (set by POST /api/auth/login). Unsafe methods
+  must send the X-CSRFToken header — ninja's SessionAuth checks it.
+* Scripts / other systems: "Authorization: Bearer wh_..." (core.models.ApiToken).
+"""
+
+from django.utils import timezone
+from ninja.security import HttpBearer, SessionAuth
+
+from .models import ApiToken
+
+
+class TokenAuth(HttpBearer):
+    def authenticate(self, request, token):
+        if not token or not token.startswith("wh_"):
+            return None
+        try:
+            api_token = ApiToken.objects.select_related("user").get(token_hash=ApiToken.hash(token))
+        except ApiToken.DoesNotExist:
+            return None
+        user = api_token.user
+        if not api_token.is_valid or not user.is_active:
+            return None
+        # Touch at most once a minute to avoid a write on every request.
+        now = timezone.now()
+        if not api_token.last_used_at or (now - api_token.last_used_at).total_seconds() > 60:
+            ApiToken.objects.filter(pk=api_token.pk).update(last_used_at=now)
+        request.user = user  # so permission helpers work the same for both kinds of auth
+        return user
+
+
+class ActiveSessionAuth(SessionAuth):
+    """Session auth (with CSRF check on unsafe methods) that also rejects
+    users deactivated after they logged in."""
+
+    def authenticate(self, request, key):
+        user = super().authenticate(request, key)
+        if user is not None and not user.is_active:
+            return None
+        return user
+
+
+session_auth = ActiveSessionAuth()
+token_auth = TokenAuth()
+
+# Order matters: a request with a Bearer header is checked as a token first.
+API_AUTH = [token_auth, session_auth]

@@ -1,7 +1,0 @@
-{% load workhub %}{% if page.paginator.num_pages > 1 %}
-<nav class="pager" aria-label="หน้า">
-  {% if page.has_previous %}<a class="btn secondary small" href="{% url_replace page=page.previous_page_number %}"{% if hx %} hx-get="{% url_replace page=page.previous_page_number %}" hx-target="#ticket-list" hx-swap="outerHTML" hx-push-url="true"{% endif %}>← ก่อนหน้า</a>{% endif %}
-  <span class="muted">หน้า {{ page.number }} / {{ page.paginator.num_pages }} · ทั้งหมด {{ page.paginator.count }} รายการ</span>
-  {% if page.has_next %}<a class="btn secondary small" href="{% url_replace page=page.next_page_number %}"{% if hx %} hx-get="{% url_replace page=page.next_page_number %}" hx-target="#ticket-list" hx-swap="outerHTML" hx-push-url="true"{% endif %}>ถัดไป →</a>{% endif %}
-</nav>
-{% endif %}

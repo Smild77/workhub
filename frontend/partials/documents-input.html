@@ -1,0 +1,13 @@
+<!-- One input of a template field. The page provides `f` (a field of the template), `values` and `errs`. -->
+<template x-if="f.type === 'text'"><input type="text" :id="'v_' + f.name" x-model="values[f.name]" maxlength="200" :aria-label="dc.label(f)" autocomplete="off"></template>
+<template x-if="f.type === 'longtext'"><textarea :id="'v_' + f.name" rows="3" x-model="values[f.name]" maxlength="2000" :aria-label="dc.label(f)"></textarea></template>
+<template x-if="f.type === 'number'"><input class="text-right" type="text" inputmode="decimal" :id="'v_' + f.name" x-model="values[f.name]" @blur="tidy(f)" :aria-label="dc.label(f)" autocomplete="off"></template>
+<template x-if="f.type === 'money'"><input class="text-right" type="text" inputmode="decimal" :id="'v_' + f.name" x-model="values[f.name]" @blur="tidy(f)" :aria-label="dc.label(f)" placeholder="0.00" autocomplete="off"></template>
+<template x-if="f.type === 'date'"><input type="date" :id="'v_' + f.name" x-model="values[f.name]" :max="today" :aria-label="dc.label(f)"></template>
+<template x-if="f.type === 'select'">
+  <select :id="'v_' + f.name" :aria-label="dc.label(f)" @change="values[f.name] = $event.target.value">
+    <option value="" :selected="!values[f.name]" x-text="$t('documents.fill.choose')"></option>
+    <template x-for="o in f.options" :key="o"><option :value="o" :selected="o === values[f.name]" x-text="o"></option></template>
+  </select>
+</template>
+<template x-if="f.type === 'check'"><label class="fw-500 m-0 inline-check"><input type="checkbox" :id="'v_' + f.name" x-model="values[f.name]"> <span x-text="dc.label(f)"></span></label></template>

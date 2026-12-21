@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.qr.title">Print machine QR codes</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintQrPage()">
+  <div class="page-head no-print">
+    <div>
+      <h1 data-i18n="maintenance.qr.title">Print machine QR codes</h1>
+      <p class="sub" x-text="$t('maintenance.qr.sub', {n: cards.length})"></p>
+    </div>
+    <button class="btn" type="button" @click="window.print()" x-show="cards.length" x-cloak><svg class="icon"><use href="#i-qr"/></svg><span data-i18n="maintenance.qr.print">Print</span></button>
+  </div>
+  <div class="err-box no-print" x-show="error" x-cloak role="alert" x-text="error"></div>
+  <div class="qr-sheet">
+    <template x-for="c in cards" :key="c.code">
+      <div class="qr-card">
+        <div class="cta" x-text="$t('maintenance.qr.scan')">Scan to report a repair</div>
+        <div class="qr"><img class="fill-box" :src="'/api/maintenance/machines/' + encodeURIComponent(c.code) + '/qr.svg'" :alt="c.code"></div>
+        <div class="code" x-text="c.code"></div>
+        <div class="fs-sm" x-text="c.name"></div>
+      </div>
+    </template>
+  </div>
+  <p class="muted" x-show="!loading && !error && !cards.length" x-cloak data-i18n="maintenance.qr.none">There are no machines in use.</p>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/qr-sheet.js"></script>
+</body>
+</html>

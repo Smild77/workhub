@@ -4,8 +4,8 @@
 #   ./scripts/start.sh          start (or update) the real system
 #   ./scripts/start.sh --demo   same, plus demo users/machines/tickets to try it out
 #
-# First run creates .env with random passwords. Run it again after `git pull`
-# to rebuild and restart with the new version; your data stays.
+# First run creates .env with random passwords and the HTTPS certificates
+# (deploy/certs). To update to a new version later use ./scripts/update.sh.
 set -euo pipefail
 # Git Bash on Windows: don't rewrite /app/... paths passed to docker.
 export MSYS_NO_PATHCONV=1
@@ -33,12 +33,49 @@ if [ ! -f .env ]; then
   echo "เปิดเว็บได้จาก: $hosts (เพิ่ม IP อื่นได้ที่ DJANGO_ALLOWED_HOSTS ใน .env)"
 fi
 
+# Read one value from .env (empty if missing)
+env_get() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d '\r' || true; }
+
+# HTTPS certificates: made once. Hosts/IPs come from DJANGO_ALLOWED_HOSTS.
+if [ ! -f deploy/certs/server.crt ] || [ ! -f deploy/certs/server.key ]; then
+  bash scripts/make-certs.sh "$(env_get DJANGO_ALLOWED_HOSTS)"
+fi
+
+mkdir -p backups   # mounted read-only into the containers (health page checks the last backup)
+
+# Nightly backup at 23:30 via cron. Idempotent: the marker comment identifies our line
+# (one per install folder), so running start.sh again never adds a duplicate.
+install_backup_cron() {
+  local marker="# workhub-nightly-backup $PWD"
+  if ! command -v crontab >/dev/null 2>&1; then
+    echo "ไม่พบคำสั่ง crontab — ยังไม่ได้ตั้งสำรองข้อมูลอัตโนมัติ (ตั้งเองหรือรัน ./scripts/backup.sh เป็นระยะ)"
+    return 0
+  fi
+  local current
+  current="$(crontab -l 2>/dev/null || true)"
+  if printf '%s\n' "$current" | grep -qF -- "$marker"; then
+    echo "ตั้งสำรองข้อมูลอัตโนมัติไว้แล้ว (cron 23:30 ทุกคืน) — ไม่เพิ่มซ้ำ"
+    return 0
+  fi
+  local line="30 23 * * * cd '$PWD' && ./scripts/backup.sh >> backups/backup.log 2>&1 $marker"
+  if { printf '%s\n' "$current" | sed '/^$/d'; printf '%s\n' "$line"; } | crontab - 2>/dev/null; then
+    echo "ตั้งสำรองข้อมูลอัตโนมัติแล้ว: ทุกคืน 23:30 → backups/ (ดูด้วย crontab -l)"
+  else
+    echo "ตั้ง cron ไม่สำเร็จ — ยังไม่มีการสำรองอัตโนมัติ ให้รัน ./scripts/backup.sh เป็นระยะ"
+  fi
+}
+install_backup_cron
+
+# The release number is in VERSION; the git commit is shown next to it on the health page.
+WORKHUB_BUILD="$(git rev-parse --short HEAD 2>/dev/null || echo dev)"
+export WORKHUB_BUILD
+
 docker compose up -d --build
 
 echo "รอเว็บพร้อม..."
 ready=0
 for _ in $(seq 1 60); do
-  if docker compose exec -T web python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/')" >/dev/null 2>&1; then
+  if docker compose exec -T web python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/live')" >/dev/null 2>&1; then
     ready=1
     break
   fi
@@ -50,12 +87,20 @@ if [ "$ready" != "1" ]; then
 fi
 
 if [ "${1:-}" = "--demo" ]; then
+  # Adds demo accounts that all share the password demo1234 (admin included) and sample data.
+  # Not --reset: nothing existing is deleted. (seed_demo --reset refuses to run here without --i-know.)
+  echo "คำเตือน: --demo สร้างบัญชีตัวอย่าง (admin และอื่นๆ) ที่ใช้รหัสผ่าน demo1234 ใช้ทดลองเท่านั้น ห้ามใช้กับข้อมูลจริง — ลบบัญชีเหล่านี้หรือเปลี่ยนรหัสผ่านก่อนใช้งานจริง"
   docker compose exec -T web python manage.py seed_demo
 fi
 
-port="$(grep -E '^WORKHUB_PORT=' .env | cut -d= -f2 || true)"
-port="${port:-8000}"
+https_port="$(env_get WORKHUB_HTTPS_PORT)"
+https_port="${https_port:-443}"
+suffix=""
+[ "$https_port" = "443" ] || suffix=":$https_port"
 echo
-echo "พร้อมใช้งาน: http://localhost:$port"
-echo "จากมือถือ/เครื่องอื่นในวงแลน: http://<IP ของเครื่องนี้>:$port (IP ต้องอยู่ใน DJANGO_ALLOWED_HOSTS ใน .env)"
-echo "ผู้ดูแลระบบ: $(grep -E '^DJANGO_SUPERUSER_USERNAME=' .env | cut -d= -f2) / รหัสผ่านดูใน .env (DJANGO_SUPERUSER_PASSWORD)"
+echo "พร้อมใช้งาน (เวอร์ชัน $(cat VERSION) · $WORKHUB_BUILD)"
+for h in $(env_get DJANGO_ALLOWED_HOSTS | tr ',' ' '); do
+  echo "  https://$h$suffix"
+done
+echo "ครั้งแรกเบราว์เซอร์จะเตือนว่าไม่ปลอดภัย จนกว่าจะติดตั้ง deploy/certs/ca.crt บนเครื่องนั้น (วิธีทำดู deploy/certs/README.md)"
+echo "ผู้ดูแลระบบ: $(env_get DJANGO_SUPERUSER_USERNAME) / รหัสผ่านดูใน .env (DJANGO_SUPERUSER_PASSWORD)"

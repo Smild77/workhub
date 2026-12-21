@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="profile.title">Profile</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="profilePage()">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="profile.title">Profile</h1>
+      <p class="sub" data-i18n="profile.sub">Your account, language, password, signature and API tokens.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-2" x-show="me" x-cloak>
+    <div class="stack">
+      <!-- Account -->
+      <section class="card">
+        <h2 data-i18n="profile.account">Account</h2>
+        <dl class="kv">
+          <dt data-i18n="profile.name">Name</dt><dd x-text="me && me.display_name"></dd>
+          <dt data-i18n="auth.username">Username</dt><dd x-text="me && me.username"></dd>
+          <dt data-i18n="profile.email">Email</dt><dd x-text="(me && me.email) || '-'"></dd>
+          <dt data-i18n="profile.groups">Groups</dt>
+          <dd><template x-if="me && me.groups.length"><span x-text="me.groups.join(', ')"></span></template><template x-if="me && !me.groups.length"><span>-</span></template></dd>
+        </dl>
+        <hr>
+        <form @submit.prevent="saveDepartment()" novalidate>
+          <div class="field" :class="{'has-error': dept.error}">
+            <label for="pf_dept" data-i18n="profile.department">Department</label>
+            <input type="text" id="pf_dept" x-model="dept.value" maxlength="100" :placeholder="$t('profile.department_ph')">
+            <p class="help" data-i18n="profile.department_help">Printed on the forms you fill in. You can change it on each form.</p>
+            <p class="error" x-show="dept.error" x-cloak x-text="dept.error"></p>
+          </div>
+          <button class="btn secondary small" type="submit" :disabled="dept.busy" x-text="dept.busy ? $t('common.saving') : $t('profile.department_save')">Save department</button>
+        </form>
+        <hr>
+        <div class="field m-0">
+          <label for="pf_lang" data-i18n="profile.language">Language</label>
+          <select id="pf_lang" :value="$store.i18n.lang" @change="i18n.setLanguage($event.target.value)">
+            <option value="th">ไทย (TH)</option>
+            <option value="en">English (EN)</option>
+          </select>
+          <p class="help" data-i18n="profile.language_help">Saved to your account and used on every device.</p>
+        </div>
+      </section>
+
+      <!-- Password -->
+      <section class="card">
+        <h2 data-i18n="profile.password">Change password</h2>
+        <form @submit.prevent="changePassword()" novalidate>
+          <div class="form-errors" x-show="pw.general.length" x-cloak role="alert">
+            <template x-for="m in pw.general" :key="m"><div x-text="m"></div></template>
+          </div>
+          <div class="field" :class="{'has-error': pw.errors.old_password}">
+            <label for="pw_old" data-i18n="profile.old_password">Current password</label>
+            <input type="password" id="pw_old" x-model="pw.old" autocomplete="current-password">
+            <p class="error" x-show="pw.errors.old_password" x-text="pw.errors.old_password"></p>
+          </div>
+          <div class="field" :class="{'has-error': pw.errors.new_password}">
+            <label for="pw_new" data-i18n="profile.new_password">New password</label>
+            <input type="password" id="pw_new" x-model="pw.next" autocomplete="new-password">
+            <p class="help" data-i18n="profile.password_help">At least 8 characters, not only numbers, not a common password.</p>
+            <p class="error" x-show="pw.errors.new_password" x-text="pw.errors.new_password"></p>
+          </div>
+          <div class="field" :class="{'has-error': pw.errors.confirm}">
+            <label for="pw_confirm" data-i18n="profile.confirm_password">Confirm new password</label>
+            <input type="password" id="pw_confirm" x-model="pw.confirm" autocomplete="new-password">
+            <p class="error" x-show="pw.errors.confirm" x-text="pw.errors.confirm"></p>
+          </div>
+          <button class="btn" type="submit" :disabled="pw.busy" x-text="pw.busy ? $t('common.saving') : $t('profile.password_save')"></button>
+        </form>
+      </section>
+    </div>
+
+    <div class="stack">
+      <!-- Signature -->
+      <section class="card">
+        <h2 data-i18n="profile.signature">Signature</h2>
+        <p class="muted" data-i18n="profile.signature_help">Used on documents you sign. PNG, JPG or WebP, up to 1 MB.</p>
+        <div class="form-errors" x-show="sig.error" x-cloak role="alert" x-text="sig.error"></div>
+        <template x-if="me && me.has_signature">
+          <img class="sig-preview" :src="sig.url" :alt="$t('profile.signature')">
+        </template>
+        <p class="muted" x-show="me && !me.has_signature" data-i18n="profile.signature_none">No signature yet.</p>
+        <div class="field">
+          <input type="file" x-ref="sigfile" accept="image/png,image/jpeg,image/webp" :aria-label="$t('profile.signature_choose')">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" :disabled="sig.busy" @click="uploadSignature()" x-text="sig.busy ? $t('common.saving') : $t('profile.signature_upload')"></button>
+          <button type="button" class="btn danger" x-show="me && me.has_signature" :disabled="sig.busy" @click="removeSignature()" data-i18n="profile.signature_remove">Remove signature</button>
+        </div>
+      </section>
+
+      <!-- API tokens -->
+      <section class="card">
+        <h2 data-i18n="profile.tokens">API tokens</h2>
+        <p class="muted" data-i18n="profile.tokens_help">For scripts and other systems. A token acts as you, so keep it secret.</p>
+        <div class="form-errors" x-show="tok.error" x-cloak role="alert" x-text="tok.error"></div>
+
+        <div class="token-box" x-show="tok.created" x-cloak>
+          <b data-i18n="profile.token_once">Copy this token now. It will not be shown again.</b>
+          <code x-text="tok.created"></code>
+          <button type="button" class="btn small" @click="copyToken()" x-text="tok.copied ? $t('common.copied') : $t('common.copy')"></button>
+          <button type="button" class="btn small secondary" @click="tok.created = ''" data-i18n="common.close">Close</button>
+        </div>
+
+        <form class="grid-form mb-1" @submit.prevent="createToken()" novalidate>
+          <div class="field">
+            <label for="tk_name" data-i18n="profile.token_name">Name</label>
+            <input type="text" id="tk_name" x-model="tok.name" maxlength="80" :placeholder="$t('profile.token_name_ph')">
+          </div>
+          <div class="field">
+            <label for="tk_days" data-i18n="profile.token_days">Valid for (days)</label>
+            <input type="number" id="tk_days" x-model="tok.days" min="1" max="3650" :placeholder="$t('profile.token_days_ph')">
+          </div>
+          <button class="btn" type="submit" :disabled="tok.busy" data-i18n="profile.token_create">Create token</button>
+        </form>
+
+        <div class="table-wrap" x-show="tok.list.length" x-cloak>
+          <table class="table">
+            <thead><tr>
+              <th data-i18n="profile.token_name">Name</th>
+              <th data-i18n="profile.token_created">Created</th>
+              <th data-i18n="profile.token_last_used">Last used</th>
+              <th data-i18n="profile.token_expires">Expires</th>
+              <th></th>
+            </tr></thead>
+            <tbody>
+              <template x-for="k in tok.list" :key="k.id">
+                <tr>
+                  <td><b x-text="k.name"></b><br><code x-text="k.prefix + '…'"></code></td>
+                  <td x-text="$fmt.date(k.created_at)"></td>
+                  <td x-text="k.last_used_at ? $fmt.datetime(k.last_used_at) : $t('profile.token_never_used')"></td>
+                  <td x-text="k.expires_at ? $fmt.date(k.expires_at) : $t('profile.token_no_expiry')"></td>
+                  <td>
+                    <span class="badge off" x-show="k.revoked" x-text="$t('profile.token_revoked')"></span>
+                    <button type="button" class="btn small danger" x-show="!k.revoked" :disabled="tok.busy" @click="revokeToken(k)" x-text="$t('profile.token_revoke')"></button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <p class="empty" x-show="!tok.list.length" x-cloak data-i18n="profile.token_none">No tokens yet.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="/assets/js/pages/profile.js"></script>
+</body>
+</html>

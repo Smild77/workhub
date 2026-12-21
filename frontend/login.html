@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="auth.login_title">WorkHub</title>
+</head>
+<body class="auth">
+<!--# include virtual="/partials/icons.html" -->
+<div class="auth-tools" x-data>
+  <button type="button" class="top-btn theme-toggle" x-data="themeButton()" @click="cycle()" :title="label" :aria-label="label"><svg class="icon"><use :href="icon"/></svg></button>
+  <div class="lang-switch" role="group" data-i18n-aria-label="nav.language">
+    <button type="button" :class="{active: $store.i18n.lang === 'th'}" :aria-pressed="$store.i18n.lang === 'th'" @click="i18n.setLanguage('th')">TH</button>
+    <button type="button" :class="{active: $store.i18n.lang === 'en'}" :aria-pressed="$store.i18n.lang === 'en'" @click="i18n.setLanguage('en')">EN</button>
+  </div>
+</div>
+<main x-data="loginPage()">
+  <form class="card" @submit.prevent="submit()" novalidate>
+    <div class="brand" x-data><span class="brand-mark" x-text="($store.config.siteName || 'W').charAt(0).toUpperCase()">W</span><span class="brand-name" x-text="$store.config.siteName">WorkHub</span></div>
+    <div class="form-errors" x-show="error" x-cloak role="alert" x-text="error"></div>
+    <div class="field">
+      <label for="id_username" data-i18n="auth.username">Username</label>
+      <input type="text" id="id_username" x-model="username" autocomplete="username" autocapitalize="none" required autofocus>
+    </div>
+    <div class="field">
+      <label for="id_password" data-i18n="auth.password">Password</label>
+      <input type="password" id="id_password" x-model="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn block" type="submit" :disabled="busy" x-text="busy ? $t('common.loading') : $t('auth.login')"></button>
+    <p class="muted m-0 mt-09 fs-088 text-center" data-i18n="auth.forgot">Forgot your password? Contact the administrator.</p>
+  </form>
+</main>
+<script src="/assets/js/pages/login.js"></script>
+</body>
+</html>

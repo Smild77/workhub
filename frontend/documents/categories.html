@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="documents.cat.title">Document categories</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="documentsCategoriesPage()">
+  <div class="page-head">
+    <div>
+      <h1><span data-i18n="documents.cat.title">Document categories</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('documents.cat.tip')"></span> <a class="code-hl" href="/help.html#documents-templates" x-text="$t('documents.read_guide')"></a></div></details></h1>
+      <p class="sub" data-i18n="documents.cat.sub">A category sets the document number prefix, who sees every document in it, and the review route.</p>
+    </div>
+    <button type="button" class="btn" x-show="ready && !editing" x-cloak @click="startNew()"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="documents.cat.new">New category</span></button>
+  </div>
+  <!--# include virtual="/partials/documents-nav.html" -->
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <form class="card maxw-760 mb-1" x-show="editing" x-cloak @submit.prevent="save()" novalidate>
+    <h2 x-text="f.id ? $t('documents.cat.edit') : $t('documents.cat.new')"></h2>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+    <div class="grid gap-0-1 grid-fit-14">
+      <div class="field" :class="{'has-error': errs.name}">
+        <label for="c_name"><span x-text="$t('documents.cat.name')">Name</span> <span class="req">*</span></label>
+        <input type="text" id="c_name" x-model="f.name" maxlength="80">
+        <p class="error" x-show="errs.name" x-text="errs.name"></p>
+      </div>
+      <div class="field" :class="{'has-error': errs.prefix}">
+        <label for="c_prefix"><span x-text="$t('documents.cat.prefix')">Number prefix</span> <span class="req">*</span></label>
+        <input class="upper" type="text" id="c_prefix" x-model="f.prefix" maxlength="5" placeholder="FN" :readonly="!!(f.id && f.has_documents)">
+        <p class="help" x-text="f.id && f.has_documents ? $t('documents.cat.prefix_locked') : $t('documents.cat.prefix_help')"></p>
+        <p class="error" x-show="errs.prefix" x-text="errs.prefix"></p>
+      </div>
+    </div>
+    <div class="field" :class="{'has-error': errs.review_route_id}">
+      <label for="c_route"><span x-text="$t('documents.cat.route')">Review route</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('documents.cat.route_tip')"></div></details></label>
+      <select id="c_route" @change="f.review_route_id = $event.target.value">
+        <option value="" :selected="f.review_route_id === ''" x-text="$t('documents.cat.route_none')">No review needed</option>
+        <template x-for="r in routes" :key="r.id"><option :value="String(r.id)" :selected="String(r.id) === String(f.review_route_id)" x-text="r.name + (r.is_active ? '' : ' (' + $t('documents.cat.inactive') + ')')"></option></template>
+      </select>
+      <p class="error" x-show="errs.review_route_id" x-text="errs.review_route_id"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.group_ids}">
+      <label x-text="$t('documents.cat.groups')">Groups that see every document</label>
+      <div class="multi-check" x-show="groups.length" x-cloak>
+        <template x-for="g in groups" :key="g.id"><label><input type="checkbox" :value="g.id" :checked="f.group_ids.indexOf(g.id) >= 0" @change="toggleGroup(g.id, $event.target.checked)"> <span x-text="g.name"></span></label></template>
+      </div>
+      <p class="help" x-text="$t('documents.cat.groups_help')"></p>
+      <p class="error" x-show="errs.group_ids" x-text="errs.group_ids"></p>
+    </div>
+    <div class="grid gap-0-1 grid-fit-10">
+      <div class="field" :class="{'has-error': errs.order}">
+        <label for="c_order" x-text="$t('documents.cat.order')">Order in lists</label>
+        <input type="number" id="c_order" x-model.number="f.order" min="0" max="9999">
+        <p class="error" x-show="errs.order" x-text="errs.order"></p>
+      </div>
+      <div class="field field-check self-end">
+        <label><input type="checkbox" x-model="f.is_active"> <span x-text="$t('documents.cat.is_active')">In use</span></label>
+      </div>
+    </div>
+    <p class="help mt-n04" x-text="$t('documents.cat.active_help')"></p>
+    <div class="btn-row">
+      <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('common.save')">Save</button>
+      <button class="btn ghost" type="button" @click="cancelEdit()" x-text="$t('common.cancel')">Cancel</button>
+    </div>
+  </form>
+
+  <section class="card" x-show="ready" x-cloak>
+    <p class="empty" x-show="!list.length" x-text="$t('documents.cat.none')">No categories yet.</p>
+    <table class="rowtable table" x-show="list.length">
+      <thead><tr>
+        <th x-text="$t('documents.cat.name')">Name</th><th x-text="$t('documents.cat.prefix')">Prefix</th><th x-text="$t('documents.cat.route')">Review route</th>
+        <th x-text="$t('documents.cat.groups_short')">Groups</th><th x-text="$t('documents.cat.order')">Order</th><th x-text="$t('documents.cat.status')">Status</th><th></th>
+      </tr></thead>
+      <tbody>
+        <template x-for="c in list" :key="c.id">
+          <tr>
+            <td :data-label="$t('documents.cat.name')"><b x-text="c.name"></b></td>
+            <td :data-label="$t('documents.cat.prefix')"><code x-text="c.prefix"></code></td>
+            <td :data-label="$t('documents.cat.route')"><span x-text="c.review_route ? c.review_route.name : $t('documents.cat.route_none')" :class="{muted: !c.review_route}"></span></td>
+            <td :data-label="$t('documents.cat.groups_short')"><span x-text="c.groups.map(function (g) { return g.name; }).join(', ')"></span><span class="muted" x-show="!c.groups.length">-</span></td>
+            <td :data-label="$t('documents.cat.order')" x-text="c.order"></td>
+            <td :data-label="$t('documents.cat.status')"><span class="badge" :class="c.is_active ? 'ts-active' : 'ts-retired'" x-text="c.is_active ? $t('documents.cat.is_active') : $t('documents.cat.inactive')"></span></td>
+            <td><button type="button" class="btn small secondary" @click="startEdit(c)" x-text="$t('documents.cat.edit_btn')">Edit</button></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </section>
+</main>
+<script src="/assets/js/pages/documents/common.js"></script>
+<script src="/assets/js/pages/documents/categories.js"></script>
+</body>
+</html>

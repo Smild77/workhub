@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="documents.tpl.title">Form template</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="documentsTemplatePage()">
+  <div class="crumbs"><a href="/documents/templates.html" x-text="$t('documents.templates.title')">Form templates</a> › <span x-text="tpl ? tpl.code + ' ' + $t('documents.rev_n', {n: tpl.revision}) : ''"></span></div>
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
+  </div>
+  <div class="card notfound-box" x-show="notFound" x-cloak>
+    <h2 x-text="$t('documents.tpl.notfound')">We cannot find this template</h2>
+    <a class="btn" href="/documents/templates.html" x-text="$t('documents.tpl.back')">Back to the templates</a>
+  </div>
+  <div class="card flush" x-show="loading" x-cloak aria-hidden="true"><div class="skeleton"><span></span><span></span><span></span></div></div>
+
+  <template x-if="tpl">
+  <div>
+    <div class="page-head">
+      <div class="minw-0">
+        <h1 class="wrap-any"><span x-text="tpl.name"></span></h1>
+        <p class="sub row gap-04">
+          <span class="kind-ico" :class="tpl.kind" x-text="tpl.kind === 'xlsx' ? 'X' : 'W'"></span>
+          <b x-text="tpl.code"></b>
+          <span class="badge count" x-text="$t('documents.rev_n', {n: tpl.revision})"></span>
+          <span class="badge" :class="'ts-' + tpl.status" x-text="$t('documents.templates.status.' + tpl.status)"></span>
+          <span x-text="tpl.category.name"></span>
+          <a href="/help.html#documents-templates" class="muted fs-sm" x-text="$t('documents.tpl.how')">How do these settings work?</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="doc-actions">
+      <button type="button" class="btn secondary" :disabled="busy" @click="downloadSource()" x-text="$t('documents.tpl.source')">Download the source file</button>
+      <button type="button" class="btn success" x-show="tpl.status === 'draft'" :disabled="busy" @click="confirm = 'activate'" x-text="$t('documents.tpl.activate')">Activate</button>
+      <button type="button" class="btn danger" x-show="tpl.status === 'active'" :disabled="busy" @click="retire()" x-text="$t('documents.tpl.retire')">Retire</button>
+      <a class="btn secondary" href="#test" @click="openTest()" x-text="$t('documents.tpl.test')">Test fill</a>
+    </div>
+
+    <section class="card attention mb-1" x-show="confirm === 'activate'" x-cloak>
+      <h3 x-text="$t('documents.tpl.confirm_activate')">Activate this revision?</h3>
+      <p x-text="$t('documents.tpl.activate_help', {rev: tpl.revision})"></p>
+      <p class="warn-note" x-show="dirty" x-text="$t('documents.tpl.activate_unsaved')"></p>
+      <div class="btn-row">
+        <button type="button" class="btn success" :disabled="busy || dirty" @click="act('activate')" x-text="$t('documents.tpl.activate_yes')">Yes, activate</button>
+        <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')">Cancel</button>
+      </div>
+    </section>
+
+    <div class="info-note" x-show="tpl.status === 'draft'" x-cloak x-text="$t('documents.tpl.draft_note')"></div>
+    <div class="info-note" x-show="tpl.status !== 'draft'" x-cloak x-text="$t('documents.tpl.locked_note')"></div>
+
+    <div class="warn-note" x-show="tpl.warnings.length" x-cloak>
+      <b x-text="$t('documents.tpl.warnings')">Please check</b>
+      <ul class="err-list"><template x-for="(w, i) in tpl.warnings" :key="i"><li><span class="where" x-text="w.where + ': '"></span><span x-text="w.message"></span></li></template></ul>
+    </div>
+
+    <form @submit.prevent="save()" novalidate>
+      <div class="card mb-1">
+        <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+        <div class="grid gap-0-1 grid-fit-16">
+          <div class="field" :class="{'has-error': errs.name}">
+            <label for="t_name" x-text="$t('documents.templates.name')">Form name</label>
+            <input type="text" id="t_name" x-model="name" maxlength="120">
+            <p class="error" x-show="errs.name" x-text="errs.name"></p>
+          </div>
+          <div class="field" :class="{'has-error': errs.amount_field}">
+            <label for="t_amount"><span x-text="$t('documents.tpl.amount_field')">Amount of the document</span>
+              <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('documents.tpl.amount_tip')"></div></details></label>
+            <select id="t_amount" :disabled="tpl.status !== 'draft'" @change="amountField = $event.target.value">
+              <option value="" :selected="amountField === ''" x-text="$t('documents.tpl.amount_none')">No amount</option>
+              <template x-for="f in amountChoices" :key="f.name"><option :value="f.name" :selected="f.name === amountField" x-text="f.name + ' · ' + $t('documents.type.' + f.type)"></option></template>
+            </select>
+            <p class="error" x-show="errs.amount_field" x-text="errs.amount_field"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 x-text="$t('documents.tpl.fields')">Fields</h2>
+        <p class="muted" x-text="$t('documents.tpl.fields_help')"></p>
+        <table class="rowtable table fields-table">
+          <thead><tr>
+            <th x-text="$t('documents.tpl.f_name')">Name</th><th x-text="$t('documents.tpl.f_type')">Type</th><th x-text="$t('documents.tpl.f_options')">Choices</th>
+            <th x-text="$t('documents.tpl.f_label')">Label</th><th x-text="$t('documents.tpl.f_required')">Required</th><th x-text="$t('documents.tpl.f_help')">Help text</th>
+            <th x-text="$t('documents.tpl.f_group')">Rows</th><th x-text="$t('documents.tpl.f_order')">Order</th>
+          </tr></thead>
+          <tbody>
+            <template x-for="row in rows" :key="row.key">
+                <tr>
+                  <td :data-label="$t('documents.tpl.f_name')"><code x-text="row.name"></code></td>
+                  <td :data-label="$t('documents.tpl.f_type')" x-text="$t('documents.type.' + row.f.type)"></td>
+                  <td :data-label="$t('documents.tpl.f_options')"><span class="muted" x-text="row.f.options.join(' | ')"></span></td>
+                  <td :data-label="$t('documents.tpl.f_label')">
+                    <input type="text" :value="row.label" :disabled="!isDraft" maxlength="80" :placeholder="row.name" :aria-label="$t('documents.tpl.f_label') + ' ' + row.name" @input="setProp(row, 'label', $event.target.value)">
+                  </td>
+                  <td :data-label="$t('documents.tpl.f_required')"><input type="checkbox" :checked="row.f.required" :disabled="!isDraft" x-show="row.f.type !== 'sum'" :aria-label="$t('documents.tpl.f_required') + ' ' + row.name" @change="setProp(row, 'required', $event.target.checked)"></td>
+                  <td :data-label="$t('documents.tpl.f_help')"><input type="text" :value="row.f.help" :disabled="!isDraft" maxlength="200" :aria-label="$t('documents.tpl.f_help') + ' ' + row.name" @input="setProp(row, 'help', $event.target.value)"></td>
+                  <td :data-label="$t('documents.tpl.f_group')"><span class="muted" x-text="row.tableRows ? $t('documents.tpl.table_rows', {n: row.tableRows}) : '-'"></span></td>
+                  <td :data-label="$t('documents.tpl.f_order')" class="tools">
+                    <template x-if="row.first">
+                      <span>
+                        <button type="button" class="btn ghost small" :disabled="!isDraft || row.i === 0" @click="move(row.i, -1)" :aria-label="$t('documents.tpl.move_up') + ' ' + row.name" :title="$t('documents.tpl.move_up')">↑</button>
+                        <button type="button" class="btn ghost small" :disabled="!isDraft || row.i === blockCount - 1" @click="move(row.i, 1)" :aria-label="$t('documents.tpl.move_down') + ' ' + row.name" :title="$t('documents.tpl.move_down')">↓</button>
+                      </span>
+                    </template>
+                  </td>
+                </tr>
+            </template>
+          </tbody>
+        </table>
+        <div class="sticky-actions">
+          <div class="btn-row">
+            <button type="submit" class="btn" :disabled="busy || !dirty" x-text="busy ? $t('common.saving') : $t('common.save')">Save</button>
+            <span class="muted" x-show="dirty" x-cloak x-text="$t('documents.tpl.unsaved')"></span>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <section class="card mt-1" id="test">
+      <h2 x-text="$t('documents.tpl.test_title')">Test fill</h2>
+      <p class="muted" x-text="$t('documents.tpl.test_help')"></p>
+      <button type="button" class="btn secondary" x-show="!testOpen" @click="openTest()" x-text="$t('documents.tpl.test_open')">Open the test form</button>
+      <form x-show="testOpen" x-cloak @submit.prevent="runTest()" novalidate>
+        <div class="form-errors" x-show="testGeneral.length" x-cloak role="alert"><template x-for="m in testGeneral" :key="m"><div x-text="m"></div></template></div>
+        <div class="grid gap-0-1 grid-fit-15">
+          <template x-for="f in testFields" :key="f.name">
+            <div class="field" :class="{'has-error': errs[f.name]}">
+              <label :for="'v_' + f.name" x-show="f.type !== 'check'" x-text="dc.label(f) + ' (' + f.name + ')'"></label>
+              <!--# include virtual="/partials/documents-input.html" -->
+              <p class="baht-text" x-show="f.type === 'money'" x-text="values[f.name] && dc.isNumber(values[f.name]) ? dc.bahtText(values[f.name]) : ''"></p>
+              <p class="error" x-show="errs[f.name]" x-text="errs[f.name]"></p>
+            </div>
+          </template>
+        </div>
+        <p class="muted" x-text="$t('documents.tpl.test_signature')"></p>
+        <button type="submit" class="btn" :disabled="busy" x-text="busy ? $t('common.saving') : $t('documents.tpl.test_run')">Download the test file</button>
+      </form>
+    </section>
+  </div>
+  </template>
+</main>
+<script src="/assets/js/pages/documents/common.js"></script>
+<script src="/assets/js/pages/documents/template.js"></script>
+</body>
+</html>

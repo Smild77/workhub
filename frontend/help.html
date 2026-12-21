@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="help.title">User guide</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="helpPage()">
+<div class="page-head">
+  <div>
+    <h1 data-i18n="help.title">User guide</h1>
+    <p class="sub" data-i18n="help.sub">Read only what you need. If you cannot find the answer, ask the administrator.</p>
+  </div>
+</div>
+
+<div class="grid grid-main">
+<div class="stack">
+
+<!-- ======================= ภาษาไทย ======================= -->
+<div data-lang="th" class="stack">
+
+<section class="card help-section" id="start">
+  <h2>1. เริ่มต้นใช้งาน</h2>
+  <ul class="steps-list">
+    <li><b>งานของฉัน</b> คือหน้าแรก รวมทุกอย่างที่รอคุณอยู่ เช่น งานซ่อมที่มอบให้คุณ งานที่รอคุณตรวจรับ</li>
+    <li><b>กระดิ่ง</b> มุมขวาบน มีอะไรใหม่ที่เกี่ยวกับคุณจะขึ้นตัวเลขสีแดง กดดูแล้วกดรายการเพื่อไปที่งานนั้น</li>
+    <li><b>ปุ่ม ?</b> อยู่ข้างหัวข้อต่างๆ กดเพื่ออ่านคำอธิบายสั้นๆ ตรงนั้นเลย</li>
+    <li>ใช้บนมือถือได้ ถ้าใช้บ่อยแนะนำให้กด "เพิ่มไปยังหน้าจอโฮม" ในเบราว์เซอร์ จะเปิดได้เหมือนแอป</li>
+    <li>ไฟล์ทุกอย่าง (รูป เอกสาร) แนบในเว็บเลย <b>ไม่ต้องส่งทางไลน์</b> จะได้ไม่หายและค้นย้อนหลังได้</li>
+  </ul>
+</section>
+
+<section class="card help-section" id="permissions">
+  <h2>2. สิทธิ์การใช้งาน</h2>
+  <p>แต่ละหมวดมีสิทธิ์ 4 ระดับ ผู้ดูแลระบบจะกำหนดให้ตามกลุ่ม/แผนก ถ้าอยู่หลายกลุ่มจะได้สิทธิ์ที่สูงที่สุด</p>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>ระดับ</th><th>ทำอะไรได้</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge level-0">ไม่เห็นหมวดนี้</span></td><td>เมนูหมวดนี้จะไม่แสดง เข้าลิงก์ตรงก็เข้าไม่ได้</td></tr>
+      <tr><td><span class="badge level-1">ดูอย่างเดียว</span></td><td>เปิดดูรายการและรายละเอียดได้ แต่สร้างหรือแก้ไขอะไรไม่ได้</td></tr>
+      <tr><td><span class="badge level-2">ใช้งาน</span></td><td>สร้างรายการและทำงานในส่วนของตัวเองได้ (เช่น แจ้งซ่อม รับงานซ่อม)</td></tr>
+      <tr><td><span class="badge level-3">ผู้ดูแลหมวด</span></td><td>ทำได้ทุกอย่างในหมวด รวมถึงมอบหมายงานและตั้งค่าของหมวด</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="mt-075"><b>สิทธิ์ของคุณตอนนี้:</b>
+    <template x-for="m in modules" :key="m.key"><span><span class="badge" :class="'level-' + m.level" x-text="$t('modules.' + m.key) + ': ' + $t('levels.' + m.level)"></span> </span></template>
+  </p>
+  <p class="muted">ไม่เห็นหมวดที่ต้องใช้? แจ้งหัวหน้าหรือผู้ดูแลระบบให้เพิ่มสิทธิ์</p>
+</section>
+
+<section class="card help-section" id="report">
+  <h2>3. แจ้งซ่อม</h2>
+  <ol class="steps-list">
+    <li><b>สแกน QR</b> ที่ติดอยู่บนเครื่องด้วยกล้องมือถือ ฟอร์มแจ้งซ่อมจะเปิดขึ้นพร้อมชื่อเครื่อง — หรือกดปุ่ม <b>แจ้งซ่อม</b> ในเว็บ</li>
+    <li>พิมพ์อาการสั้นๆ เช่น "สายพานไม่หมุน" แล้วใส่รายละเอียดเพิ่มถ้ามี</li>
+    <li>เลือก <b>ความเร่งด่วน</b> — "ด่วนมาก" ใช้เมื่อเครื่องหยุด/ผลิตต่อไม่ได้ ระบบจะแจ้งหัวหน้าช่างด้วย</li>
+    <li>ถ่ายรูปอาการแนบไว้ (ช่วยช่างได้มาก)</li>
+    <li>กด <b>ส่งแจ้งซ่อม</b> ระบบจะแจ้งช่างทุกคนให้เอง ไม่ต้องโทรหรือส่งไลน์ซ้ำ</li>
+  </ol>
+  <p>ถ้าไม่ใช่เครื่องจักร (เช่น ไฟดับ ประตูพัง) ไม่ต้องเลือกเครื่อง แค่ใส่ <b>พื้นที่</b> แทน</p>
+  <p>แจ้งผิด? ยกเลิกได้ตอนที่ยังไม่เริ่มซ่อม (ปุ่ม "ยกเลิกใบแจ้ง" ในหน้างาน)</p>
+</section>
+
+<section class="card help-section" id="status">
+  <h2>4. สถานะงานซ่อมหมายถึงอะไร</h2>
+  <div class="table-wrap">
+  <table class="table status-table">
+    <thead><tr><th>สถานะ</th><th>ความหมาย</th><th>ใครทำอะไรต่อ</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge s-new">รอรับงาน</span></td><td>แจ้งแล้ว ยังไม่มีช่างกดรับ</td><td>ช่างกด "รับงาน" หรือหัวหน้าช่างมอบหมาย</td></tr>
+      <tr><td><span class="badge s-accepted">รับงานแล้ว</span></td><td>มีช่างรับผิดชอบแล้ว ยังไม่เริ่มลงมือ</td><td>ช่างกด "เริ่มซ่อม" ตอนไปถึงหน้างาน</td></tr>
+      <tr><td><span class="badge s-in_progress">กำลังซ่อม</span></td><td>ช่างกำลังซ่อม</td><td>ช่างกด "ซ่อมเสร็จ" แล้วกรอกรายงาน</td></tr>
+      <tr><td><span class="badge s-waiting_parts">รออะไหล่</span></td><td>หยุดรอของ ช่างจะเขียนไว้ว่ารออะไร</td><td>ของมาแล้วช่างกด "เริ่มซ่อม" ต่อ</td></tr>
+      <tr><td><span class="badge s-done">ซ่อมเสร็จ รอตรวจรับ</span></td><td>ช่างบอกว่าเสร็จแล้ว</td><td><b>ผู้แจ้ง</b> ไปดูหน้างาน แล้วกด "ตรวจรับ" หรือ "ส่งกลับ" ถ้ายังไม่หาย</td></tr>
+      <tr><td><span class="badge s-closed">ปิดงานแล้ว</span></td><td>ผู้แจ้งยืนยันว่าใช้ได้แล้ว จบงาน</td><td>—</td></tr>
+      <tr><td><span class="badge s-cancelled">ยกเลิก</span></td><td>ใบแจ้งถูกยกเลิก (มีเหตุผลบันทึกไว้)</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted mt-075">ทำไมต้องให้ผู้แจ้งตรวจรับ? เพื่อให้ "เสร็จ" หมายถึงใช้งานได้จริง ไม่ใช่แค่ช่างคิดว่าเสร็จ ถ้ายังไม่หาย กด "ส่งกลับ" พร้อมบอกว่ายังเป็นอะไร งานจะกลับไปที่ช่างคนเดิม</p>
+</section>
+
+<section class="card help-section" id="technician">
+  <h2>5. สำหรับช่าง</h2>
+  <ol class="steps-list">
+    <li>งานใหม่จะขึ้นที่ <b>งานของฉัน → งานใหม่ ยังไม่มีคนรับ</b> และกระดิ่งจะแจ้ง</li>
+    <li>เปิดงาน กด <b>รับงาน</b> (คนอื่นจะเห็นว่าคุณรับแล้ว)</li>
+    <li>ถึงหน้างาน กด <b>เริ่มซ่อม</b></li>
+    <li>ต้องรอของ กด <b>รออะไหล่</b> แล้วเขียนว่ารออะไร ผู้แจ้งจะได้รู้</li>
+    <li>เสร็จแล้ว กด <b>ซ่อมเสร็จ · กรอกรายงาน</b> ใส่สาเหตุ สิ่งที่แก้ อะไหล่ที่ใช้ และถ่ายรูปหลังซ่อม</li>
+    <li>ระบบส่งให้ผู้แจ้งตรวจรับเอง ถ้าถูกส่งกลับจะมีแจ้งเตือนพร้อมเหตุผล</li>
+  </ol>
+  <p>มีจอทีวีในห้องช่าง? เปิดหน้า <a href="/maintenance/board.html">จอห้องช่าง</a> ทิ้งไว้ จะอัปเดตตัวเองทุก 1 นาที</p>
+</section>
+
+<section class="card help-section" id="review">
+  <h2>6. รีวิวเอกสาร (ส่งให้หลายคนอนุมัติ)</h2>
+  <p>ใช้เมื่อมีเอกสารที่ต้องให้หลายคนดูและอนุมัติต่อกันเป็นขั้น เช่น ขออนุมัติซื้อ เบิกเงิน แล้วอยากรู้ว่าตอนนี้ <b>ค้างที่ใคร</b></p>
+  <h3>ส่งเรื่อง</h3>
+  <ol class="steps-list">
+    <li>ไปที่ <b>รีวิวเอกสาร → ส่งเรื่องใหม่</b> ใส่ชื่อเรื่อง รายละเอียด และแนบไฟล์ (หลายไฟล์ได้ เอาออกได้ก่อนกดส่ง)</li>
+    <li>เลือก <b>สายรีวิว</b> สำเร็จรูป จะเห็นตัวอย่างว่ามีกี่ขั้น ใครรีวิวแต่ละขั้น หรือเลือก <b>กำหนดขั้นเอง</b> แล้วเพิ่มขั้น ตั้งชื่อ เลือกคนหรือเลือกทั้งกลุ่ม และเรียงลำดับ</li>
+    <li>ใส่ "ต้องการภายในวันที่" ถ้ามีกำหนด เรื่องที่เลยกำหนดจะขึ้นป้ายแดง</li>
+  </ol>
+  <h3>"ผ่านทุกคน" กับ "ผ่านคนใดคนหนึ่ง" ต่างกันอย่างไร</h3>
+  <ul class="steps-list">
+    <li><b>ผ่านทุกคน</b> — ทุกคนในขั้นนั้นต้องอนุมัติ ขั้นถึงจะผ่านไปขั้นถัดไป</li>
+    <li><b>ผ่านคนใดคนหนึ่ง</b> — คนแรกที่อนุมัติก็ผ่านเลย คนที่เหลือในขั้นนั้นไม่ต้องทำอะไรแล้ว (เหมาะกับกลุ่มเช่น ฝ่ายบัญชี ที่ใครว่างก็ดูได้)</li>
+  </ul>
+  <h3>ผู้รีวิวกดอะไรได้บ้าง</h3>
+  <ul class="steps-list">
+    <li><b>อนุมัติ</b> — ผ่านขั้นของคุณ</li>
+    <li><b>ให้แก้ไข</b> — ส่งกลับให้ผู้ส่งแก้ ต้องเขียนว่าให้แก้อะไร เรื่องยังไม่จบ</li>
+    <li><b>ไม่อนุมัติ</b> — จบเรื่องทันที ต้องเขียนเหตุผล ผู้ส่งต้องส่งเรื่องใหม่ถ้ายังต้องการ</li>
+  </ul>
+  <p><b>ส่งเวอร์ชันใหม่:</b> เมื่อถูกส่งกลับให้แก้ ผู้ส่งแนบไฟล์ใหม่แล้วกด "ส่งเวอร์ชันใหม่" เรื่องจะ <b>เดินต่อจากขั้นที่ส่งกลับ</b> ไม่ต้องเริ่มที่ขั้นแรกใหม่ ขั้นที่ผ่านไปแล้วยังนับอยู่ ส่วนคนในขั้นที่ส่งกลับจะต้องดูเวอร์ชันใหม่และตัดสินอีกครั้ง</p>
+  <h3>ค้างที่ใคร</h3>
+  <p>ในรายการและหน้าเรื่อง จะมีบรรทัด <b>"รอ: ชื่อ · กี่วัน"</b> บอกว่าตอนนี้ขั้นไหนรอใคร และรอมากี่วัน ถ้าค้างเกิน 2 วันจะเป็นสีแดง และระบบจะเตือนผู้รีวิวให้เอง ผู้ดูแลหมวดเห็นรายการ "ค้างนานที่สุด" และเปลี่ยนผู้รีวิวได้ (เช่นคนลาออก)</p>
+  <h3>ลา / ไม่อยู่</h3>
+  <p>ไปที่ <b>รีวิวเอกสาร → คนทำแทน → ฉันไม่อยู่</b> เลือกคนที่จะตัดสินแทน และช่วงวันที่ (ไม่เกิน 90 วัน) ในช่วงนั้นเรื่องที่รอคุณจะขึ้นให้เขาด้วย ป้าย "ถึงคิวคุณ (ทำแทน)" และเมื่อเขากด ประวัติจะเขียนว่า "ใครกด ทำแทนใคร" ไม่ต่อทอด (คนทำแทนตั้งให้คนอื่นทำแทนต่อไม่ได้) คนทำแทนกดแทนได้เฉพาะตอนที่ถึงคิวจริง และหนึ่งคนมีหนึ่งเสียงต่อขั้น</p>
+  <p class="muted">เห็นเรื่องที่คุณไม่ได้เกี่ยวข้องไม่ได้ ถ้าเปิดลิงก์ของคนอื่นจะขึ้นว่า "ไม่พบเรื่องนี้"</p>
+</section>
+
+<section class="card help-section" id="documents">
+  <h2>7. ฟอร์มเอกสาร (กรอกในเว็บ ได้ไฟล์ Word/Excel)</h2>
+  <p>ใช้กรอกฟอร์มของบริษัท เช่น ใบขอเบิกเงิน ใบขออนุมัติซื้อ ในเว็บ แล้วได้ไฟล์หน้าตาเหมือนฟอร์มกระดาษเดิม เอกสารทุกใบมีเลขที่ <b>เก็บเรียงตามวัน</b> และส่งเข้าระบบรีวิวเพื่อให้หลายคนอนุมัติได้</p>
+  <h3>กรอกและส่ง</h3>
+  <ol class="steps-list">
+    <li>ไปที่ <b>ฟอร์มเอกสาร → สร้างเอกสาร</b> เลือก <b>หมวด</b> แล้วเลือก <b>ฟอร์ม</b> (บัตรจะบอกชื่อ รหัส Rev และว่าเป็น Word หรือ Excel)</li>
+    <li>ใส่ <b>เรื่อง</b> วันที่เอกสาร (ย้อนหลังได้ ล่วงหน้าไม่ได้) และแผนก แล้วกรอกช่องต่างๆ ช่องจำนวนเงินจะบอก <b>ตัวอักษรไทย</b> ใต้ช่องให้ทันที ช่องรวมเงินคำนวณให้เอง ช่องที่มี * ต้องกรอก</li>
+    <li>ฟอร์มที่เป็นตารางหลายแถวจะแสดงเป็นตารางบนคอมพิวเตอร์ และเป็นการ์ดทีละแถวบนมือถือ</li>
+    <li>กด <b>บันทึกร่าง</b> เพื่อเก็บไว้ก่อน แก้ได้ภายหลังจากหน้าเอกสาร หรือกด <b>บันทึกและส่ง</b> ใต้ปุ่มจะบอกว่าจะเข้ารีวิวตามสายไหน หรือ "ไม่ต้องรีวิว" ซึ่งส่งแล้วถือว่าเสร็จทันที</li>
+    <li>ชื่อ วันที่ และ <b>ลายเซ็น</b> ของผู้ขอและผู้อนุมัติแต่ละขั้น ระบบใส่ลงไฟล์เอง (ลายเซ็นมาจากโปรไฟล์ของแต่ละคน ถ้ายังไม่มีให้ไปเพิ่มที่ โปรไฟล์) ช่องของขั้นที่ยังไม่อนุมัติจะว่างอยู่</li>
+    <li>ถ้าผู้รีวิวขอให้แก้ สถานะเป็น <b>ส่งกลับให้แก้</b> กด <b>แก้ไข</b> แก้แล้ว <b>ส่งอีกครั้ง</b> เรื่องจะเดินต่อจากขั้นที่ส่งกลับ ไม่เริ่มใหม่ตั้งแต่ขั้นแรก</li>
+    <li>ออกจากหน้ากรอกโดยยังไม่บันทึก เบราว์เซอร์จะถามก่อน</li>
+  </ol>
+  <h3>รายการเอกสาร "เก็บตามวัน"</h3>
+  <p>หน้ารายการจัดกลุ่มตามวันที่ของเอกสาร (วันนี้ เมื่อวาน แล้วเป็นวันที่) เลือกช่วง วันนี้ / สัปดาห์นี้ / เดือนนี้ / เลือกช่วงวันที่ กรองตามหมวด ฟอร์ม สถานะ และค้นหาจากเลขที่ เรื่อง หรือชื่อผู้ขอได้ ตัวกรองอยู่ในลิงก์ จึงส่งลิงก์ให้คนอื่นเปิดได้ เอกสารที่รอรีวิวจะมีบรรทัด <b>"รอ: ชื่อ · กี่วัน"</b></p>
+  <h3>พิมพ์</h3>
+  <p>ระบบไม่พิมพ์ให้โดยตรง กด <b>ดาวน์โหลด</b> จะได้ไฟล์ Word (.docx) หรือ Excel (.xlsx) ที่กรอกค่าแล้ว เปิดแล้วสั่งพิมพ์จาก Word/Excel ได้เลย ไฟล์ถูกสร้างใหม่ทุกครั้งที่กด ลายเซ็นจะขึ้นตามที่อนุมัติไปแล้ว ณ เวลานั้น การดาวน์โหลดทุกครั้งมีบันทึกในประวัติของเอกสาร</p>
+  <h3>สถานะของเอกสาร</h3>
+  <table class="table status-table">
+    <tr><td><b>ร่าง</b></td><td>บันทึกไว้ ยังไม่ส่ง แก้และลบได้</td></tr>
+    <tr><td><b>รอรีวิว</b></td><td>ส่งแล้ว ผู้รีวิวกำลังดู ยกเลิกได้ แก้ไม่ได้</td></tr>
+    <tr><td><b>ส่งกลับให้แก้</b></td><td>ผู้รีวิวขอให้แก้ ผู้ขอแก้แล้วส่งอีกครั้ง</td></tr>
+    <tr><td><b>อนุมัติแล้ว</b></td><td>อนุมัติครบทุกขั้น ดาวน์โหลดไฟล์ที่ลายเซ็นครบได้</td></tr>
+    <tr><td><b>ไม่อนุมัติ</b></td><td>ผู้รีวิวไม่อนุมัติ จบเรื่อง ถ้ายังต้องการให้ทำเอกสารใหม่</td></tr>
+    <tr><td><b>ยกเลิก</b></td><td>ผู้ขอหรือผู้ดูแลยกเลิก</td></tr>
+    <tr><td><b>เสร็จแล้ว</b></td><td>หมวดที่ไม่ต้องรีวิว ส่งแล้วถือว่าเสร็จ</td></tr>
+  </table>
+  <p class="muted">ใครเห็นเอกสารได้บ้าง: ผู้ขอ กลุ่มที่ผู้ดูแลกำหนดไว้ในหมวด ผู้ดูแลหมวดเอกสาร และผู้รีวิวของเอกสารนั้น คนอื่นเปิดลิงก์จะขึ้นว่า "ไม่พบเอกสารนี้"</p>
+</section>
+
+<section class="card help-section" id="documents-templates">
+  <h2>8. ทำแม่แบบฟอร์ม (สำหรับผู้ดูแลหมวดเอกสาร)</h2>
+  <ol class="steps-list">
+    <li>เตรียมไฟล์ Word (.docx) หรือ Excel (.xlsx) ของฟอร์มจริง แล้วพิมพ์ <code>{{ ชื่อ:ชนิด }}</code> ตรงจุดที่ต้องกรอก ดาวน์โหลดไฟล์ตัวอย่างได้ที่หน้า <a href="/documents/templates.html">แม่แบบ</a></li>
+    <li>ที่หน้า <b>แม่แบบ</b> เลือกหมวด ใส่รหัสฟอร์ม (เช่น FN-01) ชื่อฟอร์ม และไฟล์ ถ้ามีปัญหาในไฟล์ ระบบบอกเป็นรายการพร้อมตำแหน่ง (เช่น ย่อหน้าไหน หรือเซลล์ B5) ให้แก้แล้วอัปโหลดใหม่</li>
+    <li>เปิดแม่แบบที่ได้ (เป็นสถานะ <b>ร่าง</b> ผู้ใช้ยังไม่เห็น) ตั้ง <b>ป้าย</b> ภาษาไทยของแต่ละช่อง ต้องกรอกไหม คำอธิบาย ลำดับ และเลือก <b>ช่องยอดเงิน</b> ของเอกสาร</li>
+    <li>กด <b>ทดลองกรอก</b> ได้ไฟล์ทดลองเพื่อเช็กว่าค่าลงตรงที่ ลายเซ็นทุกจุดใช้ลายเซ็นของคุณ แล้วกด <b>เปิดใช้งาน</b></li>
+  </ol>
+  <h3>ชนิดของช่อง</h3>
+  <div class="table-wrap"><table class="table syntax-table">
+    <thead><tr><th>เขียน</th><th>ในเว็บ</th><th>ลงไฟล์</th></tr></thead>
+    <tr><td><code>{{ name }}</code> หรือ <code>{{ name:text }}</code></td><td>ข้อความบรรทัดเดียว</td><td>ข้อความ</td></tr>
+    <tr><td><code>{{ name:longtext }}</code></td><td>ข้อความหลายบรรทัด</td><td>ขึ้นบรรทัดใหม่ตามที่พิมพ์</td></tr>
+    <tr><td><code>{{ name:number }}</code></td><td>ตัวเลข</td><td>ตัวเลขจริง (Excel) / 1,250 (Word)</td></tr>
+    <tr><td><code>{{ name:money }}</code></td><td>จำนวนเงิน 2 ตำแหน่ง</td><td>1,250.00 (Excel เป็นตัวเลขจริงรูปแบบ #,##0.00)</td></tr>
+    <tr><td><code>{{ name:date }}</code> / <code>{{ name:date(long) }}</code></td><td>เลือกวันที่</td><td>18 ธ.ค. 2569 / 18 ธันวาคม 2569</td></tr>
+    <tr><td><code>{{ name:select(ก|ข|ค) }}</code></td><td>เลือกจากรายการ</td><td>ข้อความที่เลือก</td></tr>
+    <tr><td><code>{{ name:check }}</code></td><td>ช่องติ๊ก</td><td>☑ / ☐</td></tr>
+    <tr><td><code>{{ total:sum(amount) }}</code></td><td>คำนวณให้ ไม่ต้องกรอก</td><td>ผลรวมของ amount และ amount_1 … amount_N</td></tr>
+  </table></div>
+  <h3>กติกาอื่น</h3>
+  <ul class="steps-list">
+    <li><b>ชื่อช่อง</b> ใช้ a-z ตัวเลข และ _ เท่านั้น เริ่มด้วยตัวอักษร ไม่เกิน 40 ตัว เขียนชื่อเดิมซ้ำที่อื่นได้โดยไม่ต้องใส่ชนิดอีก</li>
+    <li><b>ตารางหลายแถว</b> ใส่เลขท้ายชื่อ <code>_1 … _N</code> เช่น <code>item_1</code>, <code>amount_1</code>, <code>item_2</code>, <code>amount_2</code> ระบบรวมเป็นตาราง N แถวให้เอง ไม่ต้องเขียนวนซ้ำ</li>
+    <li><b>ตัวอักษรของจำนวนเงิน</b> <code>{{ name_text }}</code> เช่น <code>total_text</code> ได้ "หนึ่งพันสองร้อยห้าสิบบาทถ้วน" ใช้ได้กับช่อง money และ sum</li>
+    <li><b>ช่องระบบ</b> (ห้ามใส่ชนิด ห้ามใช้เป็นช่องกรอก): <code>doc_number</code>, <code>doc_date</code>, <code>doc_date_long</code>, <code>today</code>, <code>title</code>, <code>requester</code>, <code>department</code>, และ <code>step1_name</code>…<code>step9_name</code> (ชื่อผู้อนุมัติขั้นนั้น), <code>step1_date</code>…</li>
+    <li><b>ลายเซ็น</b> <code>{{ requester_sign }}</code> และ <code>{{ step1_sign }}</code>…<code>{{ step9_sign }}</code> เป็นรูปลายเซ็นจากโปรไฟล์ของผู้ขอและของคนที่กดอนุมัติจริงในขั้นนั้น ไม่มีลายเซ็นหรือยังไม่อนุมัติ = ว่าง</li>
+    <li>ห้ามมี <code>{% %}</code> หรือ <code>{# #}</code> และห้ามมี <code>{{ }}</code> ที่เขียนผิดรูปแบบ ไม่ใช้ไฟล์ .doc .xls หรือไฟล์ที่มีมาโคร ขนาดไม่เกิน 10 MB ใน Excel ถ้ามีรูปทรงหรือกล่องข้อความ ระบบเตือนว่าจะหายตอนเขียนค่า</li>
+  </ul>
+  <h3>Rev (ฉบับแก้ไข)</h3>
+  <p>ไฟล์ต้นฉบับไม่ถูกแก้ ถ้าจะแก้แม่แบบให้อัปโหลดด้วย <b>รหัสเดิม</b> จะได้ <b>Rev ใหม่</b> (ระบบคัดลอกป้ายและคำอธิบายของช่องชื่อเดียวกันมาให้) เปิดใช้ Rev ใหม่แล้ว Rev เดิมจะเลิกใช้ <b>เอกสารที่ทำไปแล้วยังใช้ Rev เดิม</b> ดาวน์โหลดแล้วหน้าตาเหมือนเดิมเสมอ Rev ที่เปิดใช้แล้วแก้ได้แค่ชื่อฟอร์ม</p>
+  <h3>หมวดเอกสาร</h3>
+  <p>ที่หน้า <a href="/documents/categories.html">หมวด</a> ตั้งชื่อ ตัวอักษรหน้าเลขที่ (เช่น FN → FN-6912-0001 เปลี่ยนไม่ได้เมื่อมีเอกสารแล้ว) กลุ่มที่เห็นเอกสารทุกใบของหมวด และสายรีวิว (ไม่เลือก = ไม่ต้องรีวิว) หมวดที่ปิดใช้งานจะไม่ขึ้นให้สร้างเอกสารใหม่</p>
+</section>
+
+<section class="card help-section" id="faq">
+  <h2>9. คำถามที่พบบ่อย</h2>
+  <p><b>ลืมรหัสผ่าน</b> — ติดต่อผู้ดูแลระบบให้ตั้งรหัสใหม่ แล้วเปลี่ยนเองได้ที่เมนูชื่อคุณ → โปรไฟล์</p>
+  <p><b>ไม่เห็นหมวด หรือกดปุ่มไม่ได้</b> — สิทธิ์ของคุณอาจเป็น "ดูอย่างเดียว" ดูได้ที่หัวข้อ 2</p>
+  <p><b>แนบไฟล์ไม่ได้</b> — ไฟล์ต้องไม่เกิน 20 MB และเป็นรูป PDF หรือไฟล์ Office</p>
+  <p><b>ทำไมไม่มีแจ้งเตือนเด้งในมือถือ</b> — ตอนนี้แจ้งเตือนอยู่ที่กระดิ่งในเว็บ เปิดหน้า "งานของฉัน" ไว้ ตัวเลขจะอัปเดตเอง</p>
+  <p><b>กดผิด</b> — ก่อนเริ่มซ่อม ผู้แจ้งยกเลิกใบแจ้งได้ ถ้ากดตรวจรับไปแล้วแต่ยังไม่หาย ให้แจ้งซ่อมใบใหม่แล้วใส่เลขที่ใบเดิมในรายละเอียด ทุกการกระทำมีบันทึกไว้ในประวัติของงาน</p>
+</section>
+
+<section class="card help-section" id="admin" x-show="isStaff" x-cloak>
+  <h2>10. สำหรับผู้ดูแลระบบ</h2>
+  <ol class="steps-list">
+    <li><b>เพิ่มคน</b>: เมนูชื่อคุณ → ตั้งค่าระบบ → <b>Users</b> → Add แล้วเลือกกลุ่มให้ (หน้าตั้งค่าระบบส่วนใหญ่เป็นภาษาอังกฤษ)</li>
+    <li><b>กำหนดสิทธิ์</b>: ตั้งค่าระบบ → <b>Groups</b> → เปิดกลุ่ม → ตาราง "สิทธิ์ในแต่ละหมวด" ด้านล่าง</li>
+    <li><b>ช่าง</b>: ใส่คนเข้ากลุ่ม <code>ช่างซ่อมบำรุง</code> (เปลี่ยนชื่อกลุ่มได้ในไฟล์ .env ค่า WORKHUB_TECHNICIAN_GROUP) และกลุ่มนี้ต้องมีสิทธิ์แจ้งซ่อมระดับ "ใช้งาน" ขึ้นไป</li>
+    <li><b>เพิ่มเครื่อง + พิมพ์ QR</b>: แจ้งซ่อม → เครื่องจักร → เพิ่มเครื่อง / พิมพ์ QR</li>
+    <li><b>ดูว่าใครทำอะไร</b>: เมนูชื่อคุณ → ประวัติการใช้งาน (Audit log) (<a href="/audit.html">เปิดหน้าประวัติการใช้งาน</a>)</li>
+  </ol>
+</section>
+
+</div>
+
+<!-- ======================= English ======================= -->
+<div data-lang="en" class="stack">
+
+<section class="card help-section" id="start-en">
+  <h2>1. Getting started</h2>
+  <ul class="steps-list">
+    <li><b>My work</b> is the home page. It collects everything that is waiting for you, such as repair jobs assigned to you and jobs waiting for your check.</li>
+    <li>The <b>bell</b> at the top right shows a red number when something new concerns you. Open it and tap an item to go to that job.</li>
+    <li>The <b>? button</b> next to headings opens a short explanation right there.</li>
+    <li>It works on a phone. If you use it often, choose "Add to Home Screen" in your browser and it will open like an app.</li>
+    <li>Attach all files (photos, documents) in the website itself. <b>No need to send them by LINE</b>, so nothing gets lost and you can search them later.</li>
+  </ul>
+</section>
+
+<section class="card help-section" id="permissions-en">
+  <h2>2. Access levels</h2>
+  <p>Each module has 4 access levels. The administrator sets them by group or department. If you are in several groups you get the highest level.</p>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Level</th><th>What you can do</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge level-0">Module hidden</span></td><td>The module is not shown in the menu and opening its link directly does not work.</td></tr>
+      <tr><td><span class="badge level-1">View only</span></td><td>You can open lists and details, but cannot create or change anything.</td></tr>
+      <tr><td><span class="badge level-2">Use</span></td><td>You can create items and work on your own part (for example report a repair, accept a repair job).</td></tr>
+      <tr><td><span class="badge level-3">Module manager</span></td><td>You can do everything in the module, including assigning jobs and changing the module's settings.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="mt-075"><b>Your access right now:</b>
+    <template x-for="m in modules" :key="m.key"><span><span class="badge" :class="'level-' + m.level" x-text="$t('modules.' + m.key) + ': ' + $t('levels.' + m.level)"></span> </span></template>
+  </p>
+  <p class="muted">Cannot see a module you need? Ask your supervisor or the administrator to add access.</p>
+</section>
+
+<section class="card help-section" id="report-en">
+  <h2>3. Reporting a repair</h2>
+  <ol class="steps-list">
+    <li><b>Scan the QR code</b> on the machine with your phone camera. The repair form opens with the machine name filled in. Or press the <b>Report a repair</b> button on the website.</li>
+    <li>Type the problem in a few words, for example "conveyor belt does not move", and add details if you have them.</li>
+    <li>Choose the <b>urgency</b>. "Urgent" is for when the machine has stopped or production cannot continue; the lead technician is notified as well.</li>
+    <li>Attach a photo of the problem (it helps the technician a lot).</li>
+    <li>Press <b>Send repair request</b>. The system notifies all technicians for you. No need to call or send a LINE message again.</li>
+  </ol>
+  <p>If it is not a machine (for example a power cut or a broken door), do not choose a machine, just fill in the <b>area</b> instead.</p>
+  <p>Reported by mistake? You can cancel it before the repair starts (the "Cancel request" button on the job page).</p>
+</section>
+
+<section class="card help-section" id="status-en">
+  <h2>4. What the repair statuses mean</h2>
+  <div class="table-wrap">
+  <table class="table status-table">
+    <thead><tr><th>Status</th><th>Meaning</th><th>Who does what next</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge s-new">Waiting to be accepted</span></td><td>Reported, but no technician has accepted it yet.</td><td>A technician presses "Accept" or the lead technician assigns it.</td></tr>
+      <tr><td><span class="badge s-accepted">Accepted</span></td><td>A technician is responsible, but has not started yet.</td><td>The technician presses "Start repair" on arriving at the machine.</td></tr>
+      <tr><td><span class="badge s-in_progress">In repair</span></td><td>The technician is repairing it.</td><td>The technician presses "Repair done" and fills in the report.</td></tr>
+      <tr><td><span class="badge s-waiting_parts">Waiting for parts</span></td><td>Stopped while waiting for something. The technician writes what is needed.</td><td>When it arrives the technician presses "Start repair" again.</td></tr>
+      <tr><td><span class="badge s-done">Repaired, waiting for check</span></td><td>The technician says it is finished.</td><td><b>The reporter</b> goes to check on site, then presses "Accept result" or "Send back" if it is not fixed.</td></tr>
+      <tr><td><span class="badge s-closed">Closed</span></td><td>The reporter confirmed it works. Finished.</td><td>—</td></tr>
+      <tr><td><span class="badge s-cancelled">Cancelled</span></td><td>The request was cancelled (the reason is recorded).</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted mt-075">Why does the reporter have to check? So that "done" means it really works, not just that the technician thinks so. If it is still not fixed, press "Send back" and say what is still wrong. The job goes back to the same technician.</p>
+</section>
+
+<section class="card help-section" id="technician-en">
+  <h2>5. For technicians</h2>
+  <ol class="steps-list">
+    <li>New jobs appear under <b>My work → New, nobody has taken it yet</b> and the bell notifies you.</li>
+    <li>Open the job and press <b>Accept</b> (others will see that you took it).</li>
+    <li>When you arrive at the machine, press <b>Start repair</b>.</li>
+    <li>If you must wait for something, press <b>Waiting for parts</b> and write what you are waiting for, so the reporter knows.</li>
+    <li>When finished, press <b>Repair done · fill in report</b> and enter the cause, what you fixed, the parts used, and take a photo after the repair.</li>
+    <li>The system sends it to the reporter to check. If it is sent back you get a notification with the reason.</li>
+  </ol>
+  <p>Is there a TV in the technicians' room? Open the <a href="/maintenance/board.html">technician board</a> and leave it on. It refreshes itself every minute.</p>
+</section>
+
+<section class="card help-section" id="review-en">
+  <h2>6. Document review (sending something for approval)</h2>
+  <p>Use it when a document has to be checked and approved by several people, one step after another, for example a purchase or cash request, and you want to know <b>who it is stuck with</b>.</p>
+  <h3>Sending a request</h3>
+  <ol class="steps-list">
+    <li>Go to <b>Document review → New request</b>. Give a title, some details and attach the files (several files are fine, and you can remove one before sending).</li>
+    <li>Pick a ready-made <b>route</b>. You will see a preview of the steps and who reviews each one. Or choose <b>Choose the steps myself</b>: add steps, name them, pick people or a whole group, and put them in order.</li>
+    <li>Fill in "Needed by" if there is a deadline. A request past its date gets a red badge.</li>
+  </ol>
+  <h3>"Everyone" or "Any one" in a step</h3>
+  <ul class="steps-list">
+    <li><b>Everyone</b> — every person in the step must approve before the request moves on.</li>
+    <li><b>Any one</b> — the first approval passes the step and the others in that step have nothing left to do (good for a group such as Accounting where whoever is free can check).</li>
+  </ul>
+  <h3>What a reviewer can do</h3>
+  <ul class="steps-list">
+    <li><b>Approve</b> — your step is passed.</li>
+    <li><b>Send back for changes</b> — the sender has to fix something; you must say what. The request is not finished.</li>
+    <li><b>Reject</b> — ends the request at once; a reason is required. The sender has to start a new request if it is still needed.</li>
+  </ul>
+  <p><b>Sending a new version:</b> when a request is sent back, the sender attaches the new files and presses "Send new version". It <b>continues from the step that sent it back</b>, not from the first step. Steps already passed stay passed, and the people in the step that sent it back review the new version again.</p>
+  <h3>Who is it stuck with?</h3>
+  <p>In the lists and on the request page, the line <b>"Waiting on: name · days"</b> shows which step is waiting for whom and for how long. After 2 days it turns red and the system reminds the reviewers by itself. Managers also see a "Stuck the longest" list and can replace a reviewer (for example somebody who left).</p>
+  <h3>On leave</h3>
+  <p>Go to <b>Document review → Delegations → I am away</b>, choose who decides for you and the dates (up to 90 days). During that time what waits for you also shows for them with "Your turn (as delegate)", and the history says who pressed the button and on behalf of whom. It does not chain (a delegate cannot pass it on), a delegate can act only when it is really the turn, and one person has one vote per step.</p>
+  <p class="muted">You cannot see requests you are not involved in. If you open somebody else's link you will see "We cannot find this request".</p>
+</section>
+
+<section class="card help-section" id="documents-en">
+  <h2>7. Document forms (fill in on the web, get a Word/Excel file)</h2>
+  <p>Use it to fill in company forms, such as a cash request or a purchase request, on the web and get a file that looks like the paper form. Every document has a number, is <b>kept by day</b>, and can be sent to the review module so several people can approve it.</p>
+  <h3>Filling in and sending</h3>
+  <ol class="steps-list">
+    <li>Go to <b>Document forms → New document</b>, pick a <b>category</b> and then a <b>form</b> (the card shows its name, code, Rev and whether it is Word or Excel).</li>
+    <li>Give a <b>subject</b>, the document date (the past is fine, the future is not) and the department, then fill in the fields. An amount field shows the <b>Thai words</b> right under it, a total is worked out for you, and fields marked * are required.</li>
+    <li>A form with several rows is a table on a computer and one card per row on a phone.</li>
+    <li>Press <b>Save draft</b> to keep it for later (edit it from the document page), or <b>Save and send</b>. The line above the buttons says which review route it will go through, or "No review needed", in which case sending finishes it at once.</li>
+    <li>The names, dates and <b>signatures</b> of the requester and each approver go into the file by themselves (a signature comes from each person's profile; if you have none, add it in Profile). The places of steps that are not approved yet stay empty.</li>
+    <li>If a reviewer asks for changes the status is <b>Sent back</b>. Press <b>Edit</b>, fix it and <b>send it again</b>. It continues from the step that sent it back, not from the first step.</li>
+    <li>If you leave the form with unsaved changes, the browser asks first.</li>
+  </ol>
+  <h3>The list is "kept by day"</h3>
+  <p>The list groups documents by document date (today, yesterday, then dates). Pick a period: today / this week / this month / pick dates; filter by category, form and status, and search by number, subject or requester. The filters are in the link, so you can send the link to somebody. A document in review has the line <b>"Waiting on: name · days"</b>.</p>
+  <h3>Printing</h3>
+  <p>The system does not print directly. Press <b>Download</b> to get the filled Word (.docx) or Excel (.xlsx) file, open it and print from Word/Excel. The file is made again every time you press the button, with the signatures of whoever has approved by then. Every download is written in the document's history.</p>
+  <h3>Document statuses</h3>
+  <table class="table status-table">
+    <tr><td><b>Draft</b></td><td>Saved, not sent. It can be edited and deleted.</td></tr>
+    <tr><td><b>In review</b></td><td>Sent, the reviewers are looking at it. It can be cancelled, not edited.</td></tr>
+    <tr><td><b>Sent back</b></td><td>A reviewer asked for changes. The requester fixes it and sends it again.</td></tr>
+    <tr><td><b>Approved</b></td><td>Approved at every step. Download the file with all the signatures.</td></tr>
+    <tr><td><b>Rejected</b></td><td>A reviewer did not approve it. It is closed; make a new document if it is still needed.</td></tr>
+    <tr><td><b>Cancelled</b></td><td>The requester or a manager cancelled it.</td></tr>
+    <tr><td><b>Done</b></td><td>A category with no review: sending it finishes it.</td></tr>
+  </table>
+  <p class="muted">Who can see a document: the requester, the groups a manager set on the category, the document managers, and the document's reviewers. Anybody else who opens the link sees "We cannot find this document".</p>
+</section>
+
+<section class="card help-section" id="documents-templates-en">
+  <h2>8. Making a form template (for document managers)</h2>
+  <ol class="steps-list">
+    <li>Take the real Word (.docx) or Excel (.xlsx) form and type <code>{{ name:type }}</code> where something has to be filled in. Download the example files on the <a href="/documents/templates.html">Templates</a> page.</li>
+    <li>On <b>Templates</b> pick the category, give a form code (e.g. FN-01), a name and the file. If the file has problems the system lists them with their places (which paragraph, or cell B5). Fix them and upload again.</li>
+    <li>Open the new template (it is a <b>draft</b>, people cannot see it yet). Set the Thai <b>label</b> of every field, whether it is required, a help text, the order, and pick the document's <b>amount field</b>.</li>
+    <li>Press <b>Test fill</b> to get a test file and check that the values land in the right places (every signature place uses your signature), then press <b>Activate</b>.</li>
+  </ol>
+  <h3>Field types</h3>
+  <div class="table-wrap"><table class="table syntax-table">
+    <thead><tr><th>Write</th><th>On the web</th><th>In the file</th></tr></thead>
+    <tr><td><code>{{ name }}</code> or <code>{{ name:text }}</code></td><td>One line of text</td><td>Text</td></tr>
+    <tr><td><code>{{ name:longtext }}</code></td><td>Several lines of text</td><td>Line breaks as typed</td></tr>
+    <tr><td><code>{{ name:number }}</code></td><td>A number</td><td>A real number (Excel) / 1,250 (Word)</td></tr>
+    <tr><td><code>{{ name:money }}</code></td><td>An amount, 2 decimals</td><td>1,250.00 (a real number in Excel with the format #,##0.00)</td></tr>
+    <tr><td><code>{{ name:date }}</code> / <code>{{ name:date(long) }}</code></td><td>A date picker</td><td>18 Dec 2026 / 18 December 2026 (Buddhist year when the system is set that way)</td></tr>
+    <tr><td><code>{{ name:select(a|b|c) }}</code></td><td>Choose from a list</td><td>The chosen text</td></tr>
+    <tr><td><code>{{ name:check }}</code></td><td>A check box</td><td>☑ / ☐</td></tr>
+    <tr><td><code>{{ total:sum(amount) }}</code></td><td>Worked out, nothing to fill</td><td>The sum of amount and amount_1 … amount_N</td></tr>
+  </table></div>
+  <h3>Other rules</h3>
+  <ul class="steps-list">
+    <li><b>Field names</b> use only a-z, digits and _, start with a letter and are up to 40 characters. Write the same name again elsewhere without a type.</li>
+    <li><b>Tables with several rows:</b> end the names with <code>_1 … _N</code>, for example <code>item_1</code>, <code>amount_1</code>, <code>item_2</code>, <code>amount_2</code>. The system makes them one table of N rows by itself, no loops to write.</li>
+    <li><b>Amount in Thai words:</b> <code>{{ name_text }}</code>, e.g. <code>total_text</code>, gives "หนึ่งพันสองร้อยห้าสิบบาทถ้วน". It works for money and sum fields.</li>
+    <li><b>System fields</b> (never give them a type, never use them as input): <code>doc_number</code>, <code>doc_date</code>, <code>doc_date_long</code>, <code>today</code>, <code>title</code>, <code>requester</code>, <code>department</code>, and <code>step1_name</code>…<code>step9_name</code> (the approver of that step), <code>step1_date</code>…</li>
+    <li><b>Signatures:</b> <code>{{ requester_sign }}</code> and <code>{{ step1_sign }}</code>…<code>{{ step9_sign }}</code> are pictures of the signature in the profile of the requester and of whoever really approved that step. No signature, or not approved yet = empty.</li>
+    <li>No <code>{% %}</code> or <code>{# #}</code>, and no <code>{{ }}</code> written wrongly. Files .doc, .xls and files with macros are refused; up to 10 MB. In Excel, shapes and text boxes are lost when values are written, and you get a warning about it.</li>
+  </ul>
+  <h3>Rev (revisions)</h3>
+  <p>The source file is never changed. To change a template, upload it with the <b>same code</b> to get a <b>new Rev</b> (labels and help texts of fields with the same name are copied over). When the new Rev is activated the old one is retired, but <b>documents already made keep their Rev</b> and always download looking the same. A Rev that is in use can only change its form name.</p>
+  <h3>Categories</h3>
+  <p>On the <a href="/documents/categories.html">Categories</a> page set the name, the number prefix (FN gives FN-6912-0001; it cannot change once there are documents), the groups that see every document of the category, and the review route (none = no review needed). A category that is turned off cannot be picked for a new document.</p>
+</section>
+
+<section class="card help-section" id="faq-en">
+  <h2>9. Frequently asked questions</h2>
+  <p><b>Forgot your password</b> — Ask the administrator to set a new one, then change it yourself from your name menu → Profile.</p>
+  <p><b>Cannot see a module, or cannot press a button</b> — Your access may be "View only". See section 2.</p>
+  <p><b>Cannot attach a file</b> — Files must not be larger than 20 MB and must be an image, a PDF or an Office file.</p>
+  <p><b>Why are there no pop-up alerts on my phone</b> — For now notifications are on the bell in the website. Keep the "My work" page open and the number updates by itself.</p>
+  <p><b>Pressed the wrong button</b> — Before the repair starts, the reporter can cancel the request. If you already accepted the result but it is not fixed, report a new repair and write the old request number in the details. Every action is recorded in the job history.</p>
+</section>
+
+<section class="card help-section" id="admin-en" x-show="isStaff" x-cloak>
+  <h2>10. For administrators</h2>
+  <ol class="steps-list">
+    <li><b>Add people</b>: your name menu → Admin → <b>Users</b> → Add, then choose their groups (most admin pages are in English).</li>
+    <li><b>Set access</b>: Admin → <b>Groups</b> → open a group → the "Access per module" table at the bottom.</li>
+    <li><b>Technicians</b>: put people into the group <code>ช่างซ่อมบำรุง</code> (the group name can be changed in the .env file, setting WORKHUB_TECHNICIAN_GROUP). This group needs access to repairs at level "Use" or higher.</li>
+    <li><b>Add machines and print QR codes</b>: Repairs → Machines → Add machine / Print QR.</li>
+    <li><b>See who did what</b>: your name menu → Audit log (<a href="/audit.html">open the activity log</a>).</li>
+  </ol>
+</section>
+
+</div>
+</div>
+
+<aside>
+  <div class="card sticky-side">
+    <h3 data-i18n="help.toc">Contents</h3>
+    <ol class="pl-11 m-0" data-lang="th">
+      <li><a href="#start">เริ่มต้นใช้งาน</a></li>
+      <li><a href="#permissions">สิทธิ์การใช้งาน</a></li>
+      <li><a href="#report">แจ้งซ่อม</a></li>
+      <li><a href="#status">สถานะงานซ่อม</a></li>
+      <li><a href="#technician">สำหรับช่าง</a></li>
+      <li><a href="#review">รีวิวเอกสาร</a></li>
+      <li><a href="#documents">ฟอร์มเอกสาร</a></li>
+      <li><a href="#documents-templates">ทำแม่แบบฟอร์ม</a></li>
+      <li><a href="#faq">คำถามที่พบบ่อย</a></li>
+      <li x-show="isStaff" x-cloak><a href="#admin">สำหรับผู้ดูแลระบบ</a></li>
+    </ol>
+    <ol class="pl-11 m-0" data-lang="en">
+      <li><a href="#start-en">Getting started</a></li>
+      <li><a href="#permissions-en">Access levels</a></li>
+      <li><a href="#report-en">Reporting a repair</a></li>
+      <li><a href="#status-en">Repair statuses</a></li>
+      <li><a href="#technician-en">For technicians</a></li>
+      <li><a href="#review-en">Document review</a></li>
+      <li><a href="#documents-en">Document forms</a></li>
+      <li><a href="#documents-templates-en">Making a template</a></li>
+      <li><a href="#faq-en">FAQ</a></li>
+      <li x-show="isStaff" x-cloak><a href="#admin-en">For administrators</a></li>
+    </ol>
+  </div>
+</aside>
+</div>
+</main>
+<script src="/assets/js/pages/help.js"></script>
+</body>
+</html>

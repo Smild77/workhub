@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="review.title">Document review</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="reviewIndexPage()">
+  <div class="page-head">
+    <div>
+      <h1><span data-i18n="review.title">Document review</span>
+        <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.index.tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></h1>
+      <p class="sub" data-i18n="review.index.sub">Send a document through reviewers step by step, and see who it is waiting on.</p>
+    </div>
+    <a class="btn hide-sm" x-show="canSubmit" x-cloak href="/reviews/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.new_request">New request</span></a>
+  </div>
+  <!--# include virtual="/partials/reviews-nav.html" -->
+
+  <div class="err-box" x-show="error" x-cloak role="alert">
+    <span x-text="error"></span>
+    <button type="button" class="btn small secondary ml-1" @click="reload()" x-text="$t('common.retry')"></button>
+  </div>
+
+  <div class="kpis k5">
+    <a class="kpi" :class="{warn: dash && dash.to_me}" href="?box=to_me" @click.prevent="setBox('to_me')"><div class="label" data-i18n="review.kpi.to_me">Waiting for me</div><div class="value" x-text="dash ? dash.to_me : '-'"></div></a>
+    <a class="kpi" href="?box=mine&status=in_review" @click.prevent="quick('mine', 'in_review')"><div class="label" data-i18n="review.kpi.mine_active">My requests in review</div><div class="value" x-text="dash ? dash.mine_active : '-'"></div></a>
+    <a class="kpi" :class="{warn: dash && dash.mine_changes}" href="?box=mine&status=changes" @click.prevent="quick('mine', 'changes')"><div class="label" data-i18n="review.kpi.mine_changes">Sent back to me</div><div class="value" x-text="dash ? dash.mine_changes : '-'"></div></a>
+    <a class="kpi" :class="{danger: dash && dash.overdue}" href="?overdue=1" @click.prevent="quick(isManager ? 'all' : 'involved', '', true)"><div class="label" data-i18n="review.kpi.overdue">Overdue</div><div class="value" x-text="dash ? dash.overdue : '-'"></div></a>
+    <a class="kpi" href="?status=approved" @click.prevent="quick(isManager ? 'all' : 'involved', 'approved')"><div class="label" data-i18n="review.kpi.approved_month">Approved this month</div><div class="value" x-text="dash ? dash.approved_this_month : '-'"></div></a>
+  </div>
+
+  <div class="grid" :class="{'grid-main': isManager}">
+    <section class="card">
+      <nav class="tabs" :aria-label="$t('review.filter.box')">
+        <template x-for="b in boxes" :key="b">
+          <a :href="'?box=' + b" :class="{active: b === box}" @click.prevent="setBox(b)" x-text="$t('review.box.' + b)"></a>
+        </template>
+      </nav>
+
+      <form class="filters rv mb-075" @submit.prevent="apply()">
+        <div class="field"><label for="f_q" data-i18n="review.filter.search">Search</label>
+          <input type="search" id="f_q" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('review.filter.search_ph')"></div>
+        <div class="field"><label for="f_status" data-i18n="review.filter.status">Status</label>
+          <select id="f_status" @change="status = $event.target.value; apply()">
+            <option value="" :selected="status === ''" data-i18n="review.filter.all_status">All statuses</option>
+            <template x-for="s in statuses" :key="s"><option :value="s" :selected="s === status" x-text="$t('review.status.' + s)"></option></template>
+          </select></div>
+        <div class="field"><label for="f_route" data-i18n="review.filter.route">Route</label>
+          <select id="f_route" @change="route = $event.target.value; apply()">
+            <option value="" :selected="route === ''" data-i18n="review.filter.all_routes">All routes</option>
+            <template x-for="r in routes" :key="r.id"><option :value="r.id" :selected="String(r.id) === String(route)" x-text="r.name"></option></template>
+          </select></div>
+        <div class="field field-check"><label><input type="checkbox" :checked="overdue" @change="overdue = $event.target.checked; apply()"> <span data-i18n="review.filter.overdue">Overdue only</span></label></div>
+      </form>
+
+      <div class="skeleton" x-show="loading && !rows.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+      <div x-show="rows.length" x-cloak :class="{dim: loading}">
+        <!--# include virtual="/partials/reviews-rows.html" -->
+      </div>
+      <div class="empty-state" x-show="!loading && !error && !rows.length" x-cloak>
+        <svg class="icon empty-ico"><use href="#i-inbox"/></svg>
+        <p x-text="$t('review.empty.' + box)">Nothing here.</p>
+        <a class="btn" x-show="canSubmit" href="/reviews/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.new_request">New request</span></a>
+      </div>
+      <div class="pager" x-show="pages > 1" x-cloak>
+        <button type="button" class="btn secondary small" :disabled="page <= 1 || loading" @click="go(page - 1)" data-i18n="common.prev">Previous</button>
+        <span x-text="$t('common.page_of', {page: page, pages: pages})"></span>
+        <button type="button" class="btn secondary small" :disabled="page >= pages || loading" @click="go(page + 1)" data-i18n="common.next">Next</button>
+      </div>
+    </section>
+
+    <aside class="stack" x-show="isManager" x-cloak>
+      <section class="card">
+        <h3><span data-i18n="review.stuck.title">Stuck the longest</span>
+          <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('review.stuck.tip')"></div></details></h3>
+        <div x-show="dash && dash.stuck.length" x-cloak x-data="{get rows() { return dash ? dash.stuck : []; }}">
+          <!--# include virtual="/partials/reviews-rows.html" -->
+        </div>
+        <p class="muted" x-show="dash && !dash.stuck.length" x-cloak data-i18n="review.stuck.none">Nothing is waiting.</p>
+      </section>
+    </aside>
+  </div>
+  <a class="btn fab" x-show="canSubmit" x-cloak href="/reviews/new.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="review.new_request">New request</span></a>
+</main>
+<script src="/assets/js/pages/reviews/common.js"></script>
+<script src="/assets/js/pages/reviews/index.js"></script>
+</body>
+</html>

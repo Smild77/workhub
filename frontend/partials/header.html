@@ -1,0 +1,48 @@
+<!--# include virtual="/partials/icons.html" -->
+
+<header class="topbar" x-data="appShell()">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><span class="brand-mark" x-text="brandMark">W</span><span class="brand-name" x-text="brandName">WorkHub</span></a>
+    <nav class="modnav" data-i18n-aria-label="nav.modules">
+      <a href="/" :class="{active: isHome()}"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="nav.my_work">My work</span></a>
+      <template x-for="m in readyModules" :key="m.key">
+        <a :href="safeUrl(m.path)" :class="{active: isActive(m)}"><svg class="icon"><use :href="icon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span></a>
+      </template>
+    </nav>
+    <span class="spacer"></span>
+    <div class="top-actions">
+      <a class="top-btn hide-mobile" href="/help.html" data-i18n-title="nav.help" data-i18n-aria-label="nav.help"><svg class="icon"><use href="#i-help"/></svg><span class="hide-sm" data-i18n="nav.help">Help</span></a>
+      <a class="top-btn bell" href="/notifications.html" x-show="me" x-cloak data-i18n-title="nav.notifications" data-i18n-aria-label="nav.notifications">
+        <svg class="icon"><use href="#i-bell"/></svg>
+        <span class="count" x-show="$store.bell.count > 0" x-text="$store.bell.count > 99 ? '99+' : $store.bell.count"></span>
+      </a>
+      <button type="button" class="top-btn theme-toggle" @click="cycleTheme()" :title="themeLabel" :aria-label="themeLabel"><svg class="icon"><use :href="themeIcon"/></svg></button>
+      <div class="lang-switch" role="group" data-i18n-aria-label="nav.language">
+        <button type="button" :class="{active: lang === 'th'}" :aria-pressed="lang === 'th'" @click="switchLang('th')">TH</button>
+        <button type="button" :class="{active: lang === 'en'}" :aria-pressed="lang === 'en'" @click="switchLang('en')">EN</button>
+      </div>
+      <details class="user-menu" x-show="me" x-cloak>
+        <summary class="top-btn" data-i18n-aria-label="nav.profile"><svg class="icon"><use href="#i-user"/></svg><span class="user-name hide-mobile" x-text="me && me.display_name"></span></summary>
+        <div class="menu">
+          <div class="menu-head"><span x-text="me && me.display_name"></span><template x-if="me && me.groups.length"><span><br><span x-text="me.groups.join(', ')"></span></span></template></div>
+          <a href="/profile.html" data-i18n="nav.profile">Profile</a>
+          <a href="/notifications.html" data-i18n="nav.all_notifications">Notifications</a>
+          <a class="only-mobile" href="/help.html" data-i18n="nav.help">Help</a>
+          <a href="/admin/" x-show="me && me.is_staff" data-i18n="nav.admin">Admin</a>
+          <a href="/audit.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.audit">Audit log</a>
+          <a href="/health.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.health">System health</a>
+          <button type="button" @click="logout()" data-i18n="nav.logout">Log out</button>
+        </div>
+      </details>
+    </div>
+  </div>
+  <!-- Phone: bottom tabs instead of the module links above (only modules that are ready and allowed) -->
+  <nav class="tabbar" x-show="me && readyModules.length" x-cloak data-i18n-aria-label="nav.modules">
+    <a href="/" :class="{active: isHome()}"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="nav.my_work">My work</span></a>
+    <template x-for="m in readyModules" :key="'t' + m.key">
+      <a :href="safeUrl(m.path)" :class="{active: isActive(m)}"><svg class="icon"><use :href="icon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span></a>
+    </template>
+  </nav>
+</header>
+
+<div class="toast" :class="$store.toast.kind" x-data x-show="$store.toast.message" x-cloak role="status" aria-live="polite" x-text="$store.toast.message"></div>

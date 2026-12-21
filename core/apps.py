@@ -7,26 +7,9 @@ class CoreConfig(AppConfig):
     verbose_name = "ส่วนกลาง"
 
     def ready(self):
-        from . import registry, signals  # noqa: F401  (signals registers receivers)
+        from . import checks, signals  # noqa: F401  (signals registers receivers; checks registers system checks)
 
-        # Planned modules. They show in the menu as "เร็วๆ นี้" and can already be
-        # given permissions, so admins can set groups up before the module ships.
-        # When a module is built, its own app re-registers it with a url_name.
-        registry.register(
-            registry.ModuleSpec(
-                key="review",
-                name="รีวิวเอกสาร",
-                description="ส่งเอกสารให้หลายคนรีวิวต่อกันเป็นขั้น รู้ว่าค้างที่ใคร",
-                icon="review",
-                order=20,
-            )
-        )
-        registry.register(
-            registry.ModuleSpec(
-                key="forms",
-                name="ฟอร์มเอกสาร",
-                description="กรอกฟอร์มในเว็บ ปริ้นออกมาเหมือนฟอร์มกระดาษ เก็บตามวัน",
-                icon="forms",
-                order=30,
-            )
-        )
+        # Modules register themselves with a frontend_path in their own
+        # AppConfig.ready() (maintenance, reviews, documents). A module that is
+        # planned but not built yet can be registered here without a frontend_path:
+        # it shows in the menu as "เร็วๆ นี้" and can already be given permissions.

@@ -1,0 +1,14 @@
+<!-- A document row inside a "My work" box (home). -->
+<template x-if="s.module === 'documents'"><div class="t-main">
+  <div class="t-title"><span class="t-num" x-text="it.number"></span><span x-text="it.title"></span></div>
+  <div class="t-meta">
+    <span x-text="it.template"></span>
+    <span x-text="fmt.date(it.doc_date)"></span>
+    <span x-show="it.amount" x-text="(it.amount ? dc.amount(it.amount) : '') + ' ฿'"></span>
+  </div>
+  <div class="t-wait" :class="{old: it.waiting_days >= 2}" x-show="it.status === 'in_review' && it.waiting_on.length"><span x-text="$t('documents.waiting_on', {names: it.waiting_on.join(', ')})"></span> · <b x-text="reviewDays(it.waiting_days)"></b></div>
+  <div class="t-wait" x-show="it.status === 'changes'" x-text="$t('documents.work_changes_hint')"></div>
+</div></template>
+<template x-if="s.module === 'documents'"><div class="t-side">
+  <span class="t-badges"><span class="badge" :class="'ds-' + it.status" x-text="$t('documents.status.' + it.status)"></span></span>
+</div></template>
