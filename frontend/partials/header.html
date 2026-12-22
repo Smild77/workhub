@@ -1,6 +1,7 @@
 <!--# include virtual="/partials/icons.html" -->
 
 <header class="topbar" x-data="appShell()">
+  <!--# include virtual="/partials/view-as-banner.html" -->
   <div class="topbar-inner">
     <a class="brand" href="/"><span class="brand-mark" x-text="brandMark">W</span><span class="brand-name" x-text="brandName">WorkHub</span></a>
     <nav class="modnav" data-i18n-aria-label="nav.modules">
@@ -32,6 +33,12 @@
           <a href="/admin/" x-show="me && me.is_staff" data-i18n="nav.admin">Admin</a>
           <a href="/audit.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.audit">Audit log</a>
           <a href="/health.html" x-show="me && me.is_staff" x-cloak data-i18n="nav.health">System health</a>
+          <template x-if="me && me.view_as_enabled && !framed">
+            <div>
+              <button type="button" @click="$dispatch('wh-use-as'); $el.closest('details').removeAttribute('open')" x-text="$t('view_as.menu')"></button>
+              <a href="/settings/multiview.html" x-text="$t('view_as.side_by_side')"></a>
+            </div>
+          </template>
           <button type="button" @click="logout()" data-i18n="nav.logout">Log out</button>
         </div>
       </details>
@@ -45,5 +52,28 @@
     </template>
   </nav>
 </header>
+
+<div x-data="viewAsDialog()" @wh-use-as.window="open()">
+  <dialog class="wh-dialog um-dialog" x-ref="dlg" aria-labelledby="va_title">
+    <div class="wh-body">
+      <h2 id="va_title" x-text="$t('view_as.title')"></h2>
+      <p class="muted fs-sm" x-text="$t('view_as.hint')"></p>
+      <div class="field"><label for="va_q" x-text="$t('view_as.search')"></label>
+        <input type="search" id="va_q" x-model="q" @input.debounce.300ms="search()" autocomplete="off"></div>
+      <div class="form-errors" x-show="error" x-cloak role="alert" x-text="error"></div>
+      <div class="view-as-list">
+        <template x-for="u in users" :key="u.id">
+          <button type="button" class="btn secondary view-as-user" @click="use(u)">
+            <b x-text="u.full_name || u.username"></b> <span class="muted" x-text="u.username"></span>
+          </button>
+        </template>
+      </div>
+      <p class="muted m-0" x-show="!busy && !error && !users.length" x-text="$t('um.empty')"></p>
+    </div>
+    <div class="wh-actions">
+      <button type="button" class="btn secondary" @click="$refs.dlg.close()" x-text="$t('common.cancel')"></button>
+    </div>
+  </dialog>
+</div>
 
 <div class="toast" :class="$store.toast.kind" x-data x-show="$store.toast.message" x-cloak role="status" aria-live="polite" x-text="$store.toast.message"></div>

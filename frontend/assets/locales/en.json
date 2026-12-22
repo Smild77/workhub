@@ -276,7 +276,10 @@
     "group_has_members": "Cannot delete: this group still has members. Move them out first.",
     "group_in_use": "This group cannot be deleted or renamed because another part of the system uses it",
     "groups_overlap": "A group cannot be added and removed at the same time",
-    "unknown_module": "Unknown module"
+    "unknown_module": "Unknown module",
+    "view_as_not_allowed": "Using the site as another user is not allowed.",
+    "view_as_target_not_allowed": "You cannot use the site as this user.",
+    "view_as_blocked": "Not possible while using the site as another user."
   },
   "levels": {
     "0": "Module hidden",
@@ -646,7 +649,8 @@
       "maintenance": "Repairs",
       "review": "Review / approval",
       "documents": "Documents"
-    }
+    },
+    "acting_as": "{admin} → as {user}"
   },
   "review": {
     "title": "Document review",
@@ -1440,5 +1444,25 @@
       "empty": "No groups yet.",
       "levels_help": "Module hidden = the menu is not shown. View only = can read. Use = can create and work on own items. Module manager = everything in the module, including settings."
     }
+  },
+  "view_as": {
+    "menu": "Use as…",
+    "side_by_side": "Side by side",
+    "title": "Use as another user",
+    "hint": "This tab only. What you do really happens in their name, and the audit log records you too.",
+    "search": "Search users",
+    "banner": "Using as {name} (you are {admin})",
+    "return": "Back to yourself",
+    "ended": "You are yourself again: the system no longer allows using that user."
+  },
+  "mv": {
+    "title": "Side by side",
+    "sub": "Several users on one screen. Each pane acts as its own user.",
+    "unavailable": "This page is only for superusers, when WORKHUB_ALLOW_VIEW_AS is on.",
+    "pick": "Pick 2 to 4 users ({n} picked)",
+    "start_page": "Start page",
+    "open": "Show side by side",
+    "reload": "Reload",
+    "open_tab": "Open in new tab"
   }
 }

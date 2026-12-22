@@ -3,7 +3,7 @@ function profilePage() {
   var MAX_SIG = 1024 * 1024;
   return {
     pw: { old: "", next: "", confirm: "", busy: false, errors: {}, general: [] },
-    sig: { busy: false, error: "", url: "/api/me/signature" },
+    sig: { busy: false, error: "", url: "" },
     dept: { value: "", busy: false, error: "" },
     tok: { list: [], name: "", days: "", busy: false, error: "", created: "", copied: false },
 
@@ -13,7 +13,7 @@ function profilePage() {
       var self = this;
       Alpine.store("me").load().then(function (me) {
         if (!me) return;
-        self.sig.url = "/api/me/signature?v=" + Date.now();
+        self.showSignature();
         self.dept.value = me.department || "";
         self.loadTokens();
       });
@@ -65,6 +65,13 @@ function profilePage() {
     },
 
     // ----- signature
+    showSignature: function () {
+      var sig = this.sig;
+      // An <img> cannot send the view-as header, so fetch the picture through api.js then.
+      if (!whViewAs.id()) sig.url = "/api/me/signature?v=" + Date.now(); // bypass the browser cache
+      else if (this.me.has_signature) api.download("/me/signature").then(function (r) { sig.url = URL.createObjectURL(r.blob); });
+    },
+
     uploadSignature: function () {
       var self = this, sig = self.sig;
       var file = self.$refs.sigfile.files[0];
@@ -80,7 +87,7 @@ function profilePage() {
           sig.busy = false;
           self.$refs.sigfile.value = "";
           self.me.has_signature = true;
-          sig.url = "/api/me/signature?v=" + Date.now(); // bypass the browser cache
+          self.showSignature();
           Alpine.store("toast").show(i18n.t("profile.signature_saved"));
         },
         function (err) { sig.busy = false; sig.error = errorText(err.errors && err.errors[0] ? { code: err.errors[0].code, message: err.message } : err); }

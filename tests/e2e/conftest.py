@@ -41,6 +41,7 @@ def base_url():
         "WORKHUB_CACHE_DIR": str(work / "cache"),
         "WORKHUB_BACKUP_DIR": str(work / "backups"),
         "PYTHONUNBUFFERED": "1",
+        "WORKHUB_ALLOW_VIEW_AS": "1",
     }
     env.pop("DJANGO_ALLOWED_HOSTS", None)
     manage = [sys.executable, str(ROOT / "manage.py")]

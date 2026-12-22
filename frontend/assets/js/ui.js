@@ -53,6 +53,8 @@
   // shortly after the last change; d.clear() after a successful send. Never holds files or passwords.
   var DRAFT_DAYS = 7;
   window.formDraft = function (key) {
+    // Drafts are per person: what one user typed must not appear in another user's pane.
+    if (window.whViewAs && whViewAs.id()) key += ":as" + whViewAs.id();
     var timer = null;
     return {
       read: function () {
@@ -282,6 +284,7 @@
           });
         },
         get me() { return Alpine.store("me").data; },
+        framed: framed,
         get lang() { return Alpine.store("i18n").lang; },
         get brandName() { return Alpine.store("config").siteName; },
         get brandMark() { return (Alpine.store("config").siteName || "W").trim().charAt(0).toUpperCase(); },
@@ -307,14 +310,64 @@
         icon: function (key) { return "#i-" + moduleIcon(key); },
         switchLang: function (lang) { if (lang !== this.lang) i18n.setLanguage(lang); },
         logout: function () {
-          api.post("/auth/logout").then(
-            function () { location.href = "/login.html"; },
+          api.self.post("/auth/logout").then(
+            function () { whViewAs.clear(); location.href = "/login.html"; },
             function (err) { Alpine.store("toast").show(errorText(err), "error"); }
           );
         },
       };
     });
   });
+
+  // ---- View as: banner, "use as" dialog, menu entries (superusers, when the server allows it) ----
+  var framed = window.self !== window.top; // a pane of the side by side page
+  document.addEventListener("alpine:init", function () {
+    Alpine.data("viewAsBanner", function () {
+      return {
+        framed: framed,
+        init: function () { if (whViewAs.id()) Alpine.store("me").load(); },
+        get me() { return Alpine.store("me").data; },
+        stop: function () {
+          whViewAs.clear();
+          location.href = "/";
+        },
+      };
+    });
+    Alpine.data("viewAsDialog", function () {
+      return {
+        q: "",
+        users: [],
+        busy: false,
+        error: "",
+        open: function () {
+          this.q = "";
+          this.error = "";
+          this.$refs.dlg.showModal();
+          this.search();
+        },
+        search: function () {
+          var self = this, q = self.q;
+          self.busy = true;
+          searchViewAsUsers(q).then(
+            function (users) { if (q === self.q) { self.users = users; self.busy = false; self.error = ""; } },
+            function (err) { self.busy = false; self.error = errorText(err); }
+          );
+        },
+        use: function (user) {
+          whViewAs.set(user.id);
+          location.href = "/"; // the current page may be closed to them
+        },
+      };
+    });
+  });
+
+  // Active users who can be used (never a superuser), asked for as yourself.
+  window.searchViewAsUsers = function (q) {
+    return api.self.get("/admin/users", { q: q, status: "active", size: 100 }).then(function (r) {
+      return r.items.filter(function (u) { return !u.is_superuser; });
+    });
+  };
+  window.whFramed = framed;
 
   // Login page: just the theme button (the header is not on that page).
   document.addEventListener("alpine:init", function () {
