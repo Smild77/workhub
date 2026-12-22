@@ -66,7 +66,12 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.middleware.FrameAncestorsMiddleware",
+    "core.view_as.ViewAsMiddleware",
 ]
+
+# Our own pages may frame each other (settings/multiview.html); other sites never.
+X_FRAME_OPTIONS = "SAMEORIGIN"
 
 ROOT_URLCONF = "config.urls"
 
@@ -226,6 +231,10 @@ WORKHUB_ACCENT = _accent(os.environ.get("WORKHUB_ACCENT", ""))
 
 # How often (seconds) the notification bell refreshes itself.
 WORKHUB_BELL_POLL_SECONDS = int(os.environ.get("WORKHUB_BELL_POLL_SECONDS", "30"))
+
+# Testing aid: lets a superuser use the site as another user, including approving and signing
+# in their name (core/view_as.py). Keep it off on a server with real data.
+WORKHUB_ALLOW_VIEW_AS = env_bool("WORKHUB_ALLOW_VIEW_AS", False)
 
 # --- Security when running behind HTTPS ---------------------------------------
 if env_bool("DJANGO_SECURE_COOKIES", False):

@@ -45,6 +45,10 @@ Both of these run in debug mode over plain HTTP. They're for trying things out, 
 | `tv` | Wall screen | Open `/maintenance/board.html` on the workshop TV |
 | `admin` | System admin | Everything, including the Users and Groups pages |
 
+### Testing with several users
+
+With `WORKHUB_ALLOW_VIEW_AS=1`, which both launchers above set, a superuser such as `admin` can use the site as another user without logging out. Pick **Use as…** in the user menu to switch the current tab, or open **Side by side** to see two to four users on one screen, each in their own pane. An amber bar shows who you are using the site as. Whatever you do there really happens in that person's name; the audit log also records you. It is off by default. Leave it off on a server with real data, because it lets an admin approve and sign as anyone.
+
 ## Running it for real
 
 The real setup is a Linux box with [Docker Engine](https://docs.docker.com/engine/install/) (the free engine, not Docker Desktop), reachable only from the company network. It always runs over HTTPS with a certificate from a small CA you create yourself.

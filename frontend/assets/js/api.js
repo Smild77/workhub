@@ -12,6 +12,39 @@
   var BASE = "/api";
   var TIMEOUT_MS = 20000;
 
+  // ---- View as (docs/ARCHITECTURE.md) -----------------------------------------------------------
+  // The chosen user lives in window.name: one value per tab and per iframe pane, kept while moving
+  // between pages (sessionStorage is shared by same-origin panes, so it cannot be used). ?as=<id>
+  // sets it and is then removed from the address.
+  var AS_PREFIX = "wh-as:";
+  function storedAs() {
+    var m = /^wh-as:(\d+)$/.exec(window.name || "");
+    return m ? m[1] : "";
+  }
+  function clearAs() {
+    if (storedAs()) window.name = "";
+  }
+  var query = new URLSearchParams(location.search);
+  if (query.has("as")) {
+    if (/^\d+$/.test(query.get("as"))) window.name = AS_PREFIX + query.get("as");
+    query.delete("as");
+    var rest = query.toString();
+    history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+  }
+  // Logging in and the side by side page are always yourself.
+  if (location.pathname === "/login.html" || location.pathname === "/settings/multiview.html") clearAs();
+  // Fixed for the life of this page, so what it shows and who it sends as always agree.
+  var ACTING = storedAs();
+  // "Back" can bring an older page out of the browser's cache: load it again if the choice changed.
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted && storedAs() !== ACTING) location.reload();
+  });
+  window.whViewAs = {
+    id: function () { return ACTING; },
+    set: function (id) { window.name = AS_PREFIX + id; },
+    clear: clearAs,
+  };
+
   function ApiError(status, body, retryAfter) {
     body = body || {};
     this.name = "ApiError";
@@ -65,7 +98,7 @@
     try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
   }
 
-  function send(method, path, body, isForm, retried, asFile) {
+  function send(method, path, body, isForm, retried, asFile, asSelf) {
     var unsafe = method !== "GET";
     var prepare = unsafe ? csrfToken(retried) : Promise.resolve("");
     return prepare.then(function (token) {
@@ -74,6 +107,8 @@
       var headers = { Accept: "application/json" };
       var init = { method: method, credentials: "same-origin", signal: ctrl.signal, headers: headers };
       if (unsafe) headers["X-CSRFToken"] = token;
+      var actingAs = asSelf ? "" : ACTING;
+      if (actingAs) headers["X-WorkHub-As"] = actingAs;
       if (body !== undefined && body !== null) {
         if (isForm) init.body = body; // browser sets the multipart boundary
         else {
@@ -99,8 +134,15 @@
               location.replace("/change-password.html?next=" + encodeURIComponent(location.pathname + location.search));
               return new Promise(function () {}); // page is leaving
             }
+            // The server no longer lets this tab act as that user: go back to being yourself.
+            if (actingAs && res.status === 403 && (err.code === "view_as_not_allowed" || err.code === "view_as_target_not_allowed")) {
+              clearAs();
+              try { localStorage.setItem("wh-flash", "view_as.ended"); } catch (e) { /* ignore */ }
+              location.reload();
+              return new Promise(function () {}); // page is leaving
+            }
             // Stale CSRF cookie (e.g. after login): fetch a fresh one and try once more.
-            if (res.status === 403 && err.code === "csrf_failed" && !retried) return send(method, path, body, isForm, true, asFile);
+            if (res.status === 403 && err.code === "csrf_failed" && !retried) return send(method, path, body, isForm, true, asFile, asSelf);
             throw err;
           });
         })
@@ -114,6 +156,11 @@
 
   window.ApiError = ApiError;
   window.api = {
+    // As the logged-in person, even in a tab that is using the site as someone else.
+    self: {
+      get: function (path, params) { return send("GET", BASE + path + qs(params), undefined, false, false, false, true); },
+      post: function (path, body) { return send("POST", BASE + path, body === undefined ? {} : body, false, false, false, true); },
+    },
     get: function (path, params) { return send("GET", BASE + path + qs(params)); },
     post: function (path, body) { return send("POST", BASE + path, body === undefined ? {} : body); },
     put: function (path, body) { return send("PUT", BASE + path, body === undefined ? {} : body); },

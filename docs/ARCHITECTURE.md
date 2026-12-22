@@ -72,6 +72,17 @@
 - `/api/admin/*` (จัดการผู้ใช้/กลุ่ม, `core/user_api.py` + `core/user_admin.py`) ใช้ได้เฉพาะ `is_staff`/superuser (`@require_admin`) ถ้า `Profile.must_change_password` เป็นจริง ทุก endpoint ยกเว้น `/me`, `/config`, `/auth/csrf`, `/auth/logout`, `/auth/password` ตอบ 403 `password_change_required` (บังคับใน `core/auth.py`) หน้าเว็บส่งไป `/change-password.html`
 - ห้ามส่ง stack trace / ข้อความ exception ดิบออกไป
 
+### View as: ใช้งานในฐานะผู้ใช้อื่น (เครื่องมือทดสอบ)
+
+- ปิดเป็นค่าเริ่ม เปิดด้วย `WORKHUB_ALLOW_VIEW_AS=1` (`core/view_as.py`) เปิดแล้ว superuser ส่ง header `X-WorkHub-As: <user id>` ได้ ฝั่ง API จะใช้ `request.user` = เป้าหมาย และ `request.real_user` = ผู้ดูแล เฉพาะคำขอนั้น ไม่เปลี่ยน session และ CSRF เหมือนเดิม
+- ใช้กับ session เท่านั้น คำขอที่ใช้ API token ไม่สนใจ header นี้
+- เป้าหมายต้อง active และไม่ใช่ superuser (403 `view_as_target_not_allowed`), ปิดอยู่หรือผู้ส่งไม่ใช่ superuser = 403 `view_as_not_allowed`
+- `audit()` เติม `acting_admin` / `acting_admin_username` เองจาก context ของคำขอ (โค้ดใหม่ไม่ต้องทำอะไรเพิ่ม) ประวัติของรายการในหมวดต่างๆ เห็นเป็นชื่อเป้าหมาย
+- เปลี่ยนรหัสผ่านและสร้าง/เพิกถอน API token ไม่ได้ (403 `view_as_blocked`) เพราะจะมีผลต่อไปโดยไม่มีชื่อผู้ดูแล; `must_change_password` ของเป้าหมายไม่ถูกบังคับ (ของผู้ดูแลเองยังบังคับ)
+- หน้าเว็บเก็บตัวเลือกใน `window.name` (แยกต่อแท็บและต่อ iframe) ตั้งจาก `?as=<id>` แล้วลบออกจาก URL, `api.js` แนบ header ให้, `api.self.*` = เรียกในฐานะตัวเอง ร่างฟอร์ม (`formDraft`) แยกตามคน
+- ลิงก์ที่เบราว์เซอร์เปิดเอง (ไฟล์แนบ, `/print/*`, `/admin/`, รูป `<img src="/api/...">`) ไม่มี header จึงทำงานในฐานะผู้ดูแล
+- เฟรม: อนุญาตเฉพาะเว็บเดียวกัน (`X-Frame-Options: SAMEORIGIN` + CSP `frame-ancestors 'self'` ทั้ง Django และ nginx)
+
 ## 5. กติกาหน้าเว็บ (frontend/)
 
 - HTML ธรรมดา + **Alpine.js** (อยู่ใน `assets/vendor/`) ไม่มีขั้นตอน build ห้ามดึงอะไรจาก CDN

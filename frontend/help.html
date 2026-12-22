@@ -221,6 +221,17 @@
   <p class="muted">การติ๊ก "ผู้ดูแลระบบ" ให้ใครทำได้เฉพาะผู้ดูแลสูงสุด (superuser) ทุกการเปลี่ยนแปลงมีบันทึกใน Audit log โดยไม่เก็บรหัสผ่าน</p>
 </section>
 
+<section class="card help-section" id="view-as" x-show="isStaff" x-cloak>
+  <h2>12. ทดสอบด้วยหลายผู้ใช้ (ใช้งานในฐานะผู้อื่น)</h2>
+  <p>เครื่องมือทดสอบสำหรับผู้ดูแลสูงสุด (superuser) เมื่อระบบตั้ง <code>WORKHUB_ALLOW_VIEW_AS=1</code> เท่านั้น ห้ามเปิดบนเซิร์ฟเวอร์ที่มีข้อมูลจริง</p>
+  <ol class="steps-list">
+    <li><b>สลับแท็บนี้</b>: เมนูชื่อคุณ → "ใช้งานในฐานะ…" แล้วเลือกคน แถบสีเหลืองด้านบนบอกว่ากำลังเป็นใคร กด "กลับเป็นตัวเอง" เพื่อเลิก มีผลเฉพาะแท็บนี้ ปิดแท็บก็จบ</li>
+    <li><b>ดูหลายคนพร้อมกัน</b>: เมนูชื่อคุณ → <a href="/settings/multiview.html">ดูหลายคนพร้อมกัน</a> เลือก 2 ถึง 4 คนกับหน้าเริ่มต้น หลังอีกช่องทำงานแล้ว กด "โหลดใหม่" ที่ช่องของคุณเพื่อดูผล</li>
+    <li>สิ่งที่ทำ<b>เกิดขึ้นจริง</b>ในชื่อของคนนั้น (แจ้งซ่อม อนุมัติ ลงลายเซ็น) Audit log บันทึกชื่อคุณควบคู่ไว้</li>
+    <li>เปลี่ยนรหัสผ่านและ API token ของคนอื่นไม่ได้ ลิงก์ไฟล์แนบ หน้าพิมพ์ และลิงก์ที่สั่งเปิดในแท็บใหม่จากเบราว์เซอร์ จะเปิดในฐานะตัวคุณเอง</li>
+  </ol>
+</section>
+
 </div>
 
 <!-- ======================= English ======================= -->
@@ -427,6 +438,16 @@
   <p class="muted">Only a superuser can tick "System administrator" for someone. Every change is written to the Audit log, never including passwords.</p>
 </section>
 
+<section class="card help-section" id="view-as-en" x-show="isStaff" x-cloak>
+  <h2>12. Testing with several users (use as another user)</h2>
+  <p>A testing aid for superusers, only when the system has <code>WORKHUB_ALLOW_VIEW_AS=1</code>. Never turn it on where the data is real.</p>
+  <ol class="steps-list">
+    <li><b>Switch this tab</b>: your name menu → "Use as…" and pick a person. The amber bar at the top says who you are. Press "Back to yourself" to stop. It applies to this tab only and ends when you close it.</li>
+    <li><b>Side by side</b>: your name menu → <a href="/settings/multiview.html">Side by side</a>. Pick 2 to 4 users and a start page. After one pane has done something, press "Reload" on another to see it.</li>
+    <li>What you do <b>really happens</b> in that person's name (reports, approvals, signatures). The audit log records your name too.</li>
+    <li>You cannot change their password or API tokens. Attachment links, print pages and links you open in a new tab from the browser run as yourself.</li>
+  </ol>
+</section>
 
 </div>
 </div>
@@ -446,6 +467,7 @@
       <li><a href="#faq">คำถามที่พบบ่อย</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin">สำหรับผู้ดูแลระบบ</a></li>
       <li x-show="isStaff" x-cloak><a href="#users">จัดการผู้ใช้และกลุ่ม</a></li>
+      <li x-show="isStaff" x-cloak><a href="#view-as">ทดสอบด้วยหลายผู้ใช้</a></li>
     </ol>
     <ol class="pl-11 m-0" data-lang="en">
       <li><a href="#start-en">Getting started</a></li>
@@ -459,6 +481,7 @@
       <li><a href="#faq-en">FAQ</a></li>
       <li x-show="isStaff" x-cloak><a href="#admin-en">For administrators</a></li>
       <li x-show="isStaff" x-cloak><a href="#users-en">Users and groups</a></li>
+      <li x-show="isStaff" x-cloak><a href="#view-as-en">Testing with several users</a></li>
     </ol>
   </div>
 </aside>

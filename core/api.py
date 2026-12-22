@@ -22,7 +22,7 @@ from django.middleware.csrf import get_token
 from ninja import File, Router, UploadedFile
 from ninja.utils import check_csrf
 
-from . import registry
+from . import registry, view_as
 from .api_utils import paginate
 from .auth import session_auth
 from .errors import AppError, TooManyAttempts
@@ -99,12 +99,15 @@ def login_view(request, payload: LoginIn):
 
 @router.post("/auth/logout", response=OkOut)
 def logout_view(request):
+    if view_as.real_user(request):
+        request.user = request.real_user  # it is the administrator who logs out
     logout(request)
     return {"ok": True}
 
 
 @router.post("/auth/password", response=OkOut, auth=session_auth)  # never with an API token
 def change_password(request, payload: PasswordChangeIn):
+    view_as.forbid(request)
     user = request.user
     key = _attempt_key(request, user.get_username())  # same counter as login
     failures = cache.get(key, 0)
@@ -132,7 +135,8 @@ def _module_path(spec) -> str | None:
     return spec.frontend_path
 
 
-def _me(user) -> dict:
+def _me(user, real=None) -> dict:
+    """`real` is the administrator when `user` is someone they are using the site as."""
     profile = Profile.for_user(user)
     modules = []
     for spec in registry.all_modules():
@@ -156,7 +160,9 @@ def _me(user) -> dict:
         "groups": list(user.groups.values_list("name", flat=True)),
         "has_signature": bool(profile.signature),
         "department": profile.department,
-        "must_change_password": profile.must_change_password,
+        "must_change_password": profile.must_change_password and real is None,
+        "view_as_enabled": settings.WORKHUB_ALLOW_VIEW_AS and (real or user).is_superuser,
+        "acting_as": {"real_user": {"id": real.pk, "name": display_name(real)}} if real else None,
         "modules": modules,
         "unread": unread_count(user),
     }
@@ -164,7 +170,7 @@ def _me(user) -> dict:
 
 @router.get("/me", response=MeOut)
 def me(request):
-    return _me(request.user)
+    return _me(request.user, view_as.real_user(request))
 
 
 @router.put("/me/language", response=OkOut)
@@ -237,6 +243,12 @@ SIGNATURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 SIGNATURE_MAX_BYTES = 1024 * 1024  # 1 MB
 
 
+def _audit_signature(request, action: str) -> None:
+    """Changing someone else's signature (view as) must leave a trace."""
+    if view_as.real_user(request):
+        audit(request.user, "core", action, f"{action} for {request.user.get_username()}", request=request)
+
+
 @router.post("/me/signature", response=OkOut, auth=session_auth)
 def upload_signature(request, file: UploadedFile = File(...)):
     ext = os.path.splitext(file.name or "")[1].lower()
@@ -255,6 +267,7 @@ def upload_signature(request, file: UploadedFile = File(...)):
     if profile.signature:
         profile.signature.delete(save=False)  # remove the old file from disk
     profile.signature.save(f"signature-{request.user.pk}{ext}", file, save=True)
+    _audit_signature(request, "signature_upload")
     return {"ok": True}
 
 
@@ -265,6 +278,7 @@ def delete_signature(request):
         profile.signature.delete(save=False)
         profile.signature = None
         profile.save(update_fields=["signature"])
+        _audit_signature(request, "signature_remove")
     return {"ok": True}
 
 
@@ -372,6 +386,7 @@ def list_tokens(request):
 
 @router.post("/me/tokens", response=TokenCreatedOut, auth=session_auth)
 def create_token(request, payload: TokenIn):
+    view_as.forbid(request)
     name = payload.name.strip()
     if not name:
         raise ValidationError("Name is required", code="required", params={"field": "name"})
@@ -383,6 +398,7 @@ def create_token(request, payload: TokenIn):
 
 @router.delete("/me/tokens/{token_id}", response=OkOut, auth=session_auth)
 def revoke_token(request, token_id: int):
+    view_as.forbid(request)
     token = get_object_or_404(ApiToken, pk=token_id, user=request.user)
     token.revoked = True
     token.save(update_fields=["revoked"])
@@ -397,7 +413,7 @@ def revoke_token(request, token_id: int):
 def audit_list(request, q: str = "", module: str = "", action: str = "", page: int = 1, size: int = 50):
     if not request.user.is_staff:
         raise PermissionDenied("forbidden")
-    qs = AuditLog.objects.select_related("actor")
+    qs = AuditLog.objects.select_related("actor", "acting_admin")
     q = q.strip()
     if q:
         qs = qs.filter(
@@ -406,6 +422,7 @@ def audit_list(request, q: str = "", module: str = "", action: str = "", page: i
             | Q(actor__username__icontains=q)
             | Q(actor__first_name__icontains=q)
             | Q(actor__last_name__icontains=q)
+            | Q(acting_admin_username__icontains=q)
         )
     if module:
         qs = qs.filter(module=module)
@@ -419,6 +436,8 @@ def audit_list(request, q: str = "", module: str = "", action: str = "", page: i
             "id": e.pk,
             "created_at": e.created_at,
             "actor": display_name(e.actor) if e.actor_id else None,
+            "actor_username": e.actor.get_username() if e.actor_id else None,
+            "acting_admin": e.acting_admin_username or None,
             "module": e.module,
             "action": e.action,
             "message": e.message,

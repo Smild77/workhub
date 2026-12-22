@@ -72,6 +72,7 @@ def main():
     # 2. ตั้งค่า Environment สำหรับโหมด Pilot (รองรับการเข้าจากเครื่องอื่นในวง LAN)
     env = os.environ.copy()
     env["DJANGO_DEBUG"] = "1"
+    env["WORKHUB_ALLOW_VIEW_AS"] = "1"  # testing aid: admin can use the site as another user
     env["DJANGO_SECURE_COOKIES"] = "0"
     env["WORKHUB_TRUSTED_PROXIES"] = "0"
     env["DJANGO_ALLOWED_HOSTS"] = f"localhost,127.0.0.1,{lan_ip}"

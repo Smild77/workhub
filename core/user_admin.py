@@ -20,7 +20,7 @@ from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Lower
 
-from . import registry
+from . import registry, view_as
 from .errors import Conflict
 from .models import ApiToken, Level, ModuleAccess, Profile
 from .services import audit
@@ -314,7 +314,8 @@ def reset_password(actor, user, password: str, must_change_password: bool = True
     user.set_password(password)  # changes the session hash: every open session of this user ends
     user.save(update_fields=["password"])
     Profile.objects.update_or_create(user=user, defaults={"must_change_password": bool(must_change_password)})
-    if user.pk == actor.pk and request is not None:
+    # (Acting as that person: the session belongs to the administrator, leave it alone.)
+    if user.pk == actor.pk and request is not None and not view_as.real_user(request):
         update_session_auth_hash(request, user)  # do not log the administrator out of their own session
     # The account may be compromised: every API token of the person stops working too.
     revoked = ApiToken.objects.filter(user=user, revoked=False).update(revoked=True)

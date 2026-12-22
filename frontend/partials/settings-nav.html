@@ -1,4 +1,5 @@
 <nav class="tabs no-print mb-1" x-data="{p: location.pathname}" data-i18n-aria-label="um.nav.aria">
   <a href="/settings/users.html" :class="{active: p === '/settings/users.html'}" data-i18n="um.nav.users">Users</a>
   <a href="/settings/groups.html" :class="{active: p === '/settings/groups.html'}" data-i18n="um.nav.groups">Groups</a>
+  <a href="/settings/multiview.html" :class="{active: p === '/settings/multiview.html'}" x-show="$store.me.data && $store.me.data.view_as_enabled" x-cloak x-text="$t('view_as.side_by_side')"></a>
 </nav>

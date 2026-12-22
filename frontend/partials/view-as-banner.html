@@ -1,0 +1,4 @@
+<div class="view-as-banner no-print" x-data="viewAsBanner()" x-show="me && me.acting_as" x-cloak role="status">
+  <span x-text="me && me.acting_as ? $t('view_as.banner', {name: me.display_name, admin: me.acting_as.real_user.name}) : ''"></span>
+  <button type="button" class="btn small secondary" x-show="!framed" @click="stop()" data-i18n="view_as.return">Back to yourself</button>
+</div>

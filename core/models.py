@@ -143,6 +143,17 @@ class AuditLog(models.Model):
         related_name="+",
         verbose_name="ผู้กระทำ",
     )
+    # Set when an administrator did this while using the site as `actor` (core/view_as.py).
+    # The username is kept as text so it survives the account being deleted.
+    acting_admin = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="ผู้ดูแลที่ทำแทน",
+    )
+    acting_admin_username = models.CharField("ชื่อผู้ใช้ของผู้ดูแลที่ทำแทน", max_length=150, blank=True)
     module = models.CharField("หมวด", max_length=40, blank=True, db_index=True)
     action = models.CharField("การกระทำ", max_length=40, db_index=True)
     message = models.CharField("รายละเอียด", max_length=500)
