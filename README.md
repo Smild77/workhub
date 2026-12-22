@@ -1,129 +1,118 @@
 # WorkHub
 
-เว็บกลางของที่ทำงาน แบ่งเป็นหมวด แต่ละหมวดตั้งสิทธิ์ตามกลุ่ม/แผนกได้ ทุกอย่างอยู่ในเว็บที่เดียว ไม่ต้องส่งไฟล์ไปมาทางไลน์
+WorkHub is a small internal web app for a factory office. It replaces the habit of sending repair requests and paperwork back and forth over LINE. Everything lives in one place, and each part of the app has its own permissions per group, so people only see what they need.
 
-| หมวด | สถานะ |
-|---|---|
-| **แจ้งซ่อม**: แจ้ง → ช่างรับงาน → ซ่อม → ผู้แจ้งตรวจรับ → ปิดงาน | ✅ ใช้ได้แล้ว |
-| **รีวิวเอกสาร**: ส่งต่อให้คนรีวิวเป็นขั้นๆ รู้ว่าค้างอยู่ที่ใคร | ✅ ใช้ได้แล้ว (backend + หน้าเว็บ) |
-| **ฟอร์มเอกสาร**: กรอกในเว็บ ดาวน์โหลดเป็น Word/Excel ที่กรอกแล้ว ส่งรีวิวต่อได้ | ✅ ใช้ได้แล้ว (backend + หน้าเว็บ) |
+There are three modules right now:
 
-## มีอะไรบ้างในรอบนี้
+- **Repairs.** Someone reports a broken machine (optionally by scanning a QR code stuck on it), a technician picks it up, fixes it, writes a short report, and the person who reported it confirms the fix before the job is closed.
+- **Document review.** Send a document through a chain of reviewers, step by step, and always know whose desk it's sitting on.
+- **Document forms.** Fill in the company's own Word/Excel forms in the browser, download the filled file to print, and send it for review if the form needs approval.
 
-**ส่วนกลาง (ทุกหมวดใช้ร่วมกัน)**
-- **สิทธิ์ 4 ระดับต่อหมวด**: ไม่เห็นหมวดนี้ / ดูอย่างเดียว / ใช้งาน / ผู้ดูแลหมวด ผูกกับกลุ่ม ไม่ต้องตั้งทีละคน ถ้าอยู่หลายกลุ่มจะได้สิทธิ์ที่สูงที่สุด
-- **หน้า "งานของฉัน"**: รวมทุกอย่างที่รอเราอยู่จากทุกหมวด
-- **กระดิ่งแจ้งเตือนในเว็บ**: อัปเดตเองทุก 30 วินาที (ไม่ใช้ไลน์)
-- **ไฟล์แนบ**: ระบบเช็กสิทธิ์ก่อนให้เปิดไฟล์ทุกครั้ง ไม่มีลิงก์ไฟล์ที่ใครก็เปิดได้
-- **ประวัติการใช้งาน (audit log)**: บันทึกว่าใครทำอะไร เมื่อไหร่ จาก IP ไหน แก้หรือลบไม่ได้
-- **เลขที่เอกสารรันเอง** เช่น `MR-6912-0007` (ปี พ.ศ. 2 หลัก + เดือน, เริ่มนับใหม่ทุกเดือน; ตั้ง `WORKHUB_DOC_YEAR=ce` เพื่อใช้ ค.ศ. ได้ แต่ค่านี้ล็อกตั้งแต่เลขแรก)
-- **คู่มือในตัว** มีหน้า "คู่มือ" และปุ่ม `?` ข้างหัวข้อต่างๆ
-- วันที่แสดงเป็น พ.ศ. ใช้บนมือถือได้
-- **ธีมสว่าง/มืด/ตามระบบ** ปุ่มอยู่ที่แถบบนและหน้า login (จำต่อบัญชี) และตั้ง **สีหลัก** กับ **ชื่อระบบ** ได้ใน `.env`: `WORKHUB_ACCENT=#rrggbb`, `WORKHUB_SITE_NAME=...` (รายละเอียดใน `docs/ARCHITECTURE.md` หัวข้อธีม)
-- **เลขเวอร์ชัน** อยู่ในไฟล์ `VERSION` แสดงที่หน้าสถานะระบบพร้อม commit ที่รันอยู่ ประวัติการเปลี่ยนแปลงอยู่ใน `CHANGELOG.md`
+The UI is in Thai and English (switch with TH | EN in the top bar), works on phones, and has a light and dark theme. Dates show in the Buddhist calendar when the UI is in Thai.
 
-**หมวดแจ้งซ่อม**
-- ทะเบียนเครื่องจักร พร้อม **QR ติดเครื่อง** สแกนแล้วฟอร์มแจ้งซ่อมเปิดขึ้นพร้อมชื่อเครื่อง และมีหน้าพิมพ์ QR ทั้งหมดในครั้งเดียว
-- แจ้งซ่อมพร้อมรูป ระบุความเร่งด่วนได้ ใส่กำหนดเสร็จหรือไม่ใส่ก็ได้ ถ้าเลือก "ด่วนมาก" ระบบจะแจ้งหัวหน้าช่างด้วย
-- flow: **รอรับงาน → รับงานแล้ว → กำลังซ่อม ⇄ รออะไหล่ → ซ่อมเสร็จ รอตรวจรับ → ปิดงาน**
-  - ช่างต้องกรอกรายงานตอนกดเสร็จ (สาเหตุ / สิ่งที่แก้ / อะไหล่ / เวลา / รูปหลังซ่อม)
-  - ผู้แจ้งเป็นคนตรวจรับ ถ้ายังไม่หายกด "ส่งกลับ" พร้อมเหตุผล งานจะกลับไปที่ช่างคนเดิม
-  - หัวหน้าช่างมอบหมายงานได้ และทำแทนช่างได้
-- timeline ของแต่ละงานแสดงทุกการเปลี่ยนสถานะ ความคิดเห็น และไฟล์
-- แดชบอร์ด: แจ้งวันนี้ / ยังไม่เสร็จ / รอตรวจรับ / เกินกำหนด / ค้างนานสุด / เวลาซ่อมเฉลี่ย / งานค้างของช่างแต่ละคน / เครื่องที่เสียบ่อย
-- ค้นหาและกรองได้ทันทีโดยไม่ต้องโหลดหน้าใหม่
-- **จอห้องช่าง (ทีวี)**: หน้าจอใหญ่ อัปเดตตัวเองทุก 1 นาที
+## Trying it out
 
-## เริ่มใช้งาน
+You need Python 3.10 or newer. On Windows, tick "Add python.exe to PATH" when you install it.
 
-### บนเซิร์ฟเวอร์จริง (Linux + Docker Engine)
+**Just on your own machine:**
 
-เซิร์ฟเวอร์เป็น Linux ที่ติดตั้ง [Docker Engine](https://docs.docker.com/engine/install/) (ฟรี ไม่ใช่ Docker Desktop) ใช้ภายในวงแลนบริษัทเท่านั้น แต่ใช้ HTTPS เสมอ
+```
+scripts\local.cmd
+```
+
+Then open http://127.0.0.1:8000. It uses SQLite and fills the database with demo data the first time. Every demo account uses the password `demo1234`, including `admin`.
+
+**With other people on the same Wi-Fi/LAN** (e.g. a few technicians on their phones):
+
+```
+scripts\pilot.cmd          (Windows)
+./scripts/pilot.sh         (macOS / Linux)
+```
+
+It prints a LAN address and a QR code that phones can scan. On the first run `admin` gets the password `admin1234`; the other demo accounts keep `demo1234`. Change them, or add real users from the Users page. If phones can't connect, run the firewall command the script prints, once, in an admin PowerShell. Closing the window or pressing Ctrl+C stops everything.
+
+Both of these run in debug mode over plain HTTP. They're for trying things out, not for keeping real data long term. The machine running them has to stay awake.
+
+### Demo accounts
+
+| User | Who they are | Good for trying |
+|---|---|---|
+| `somchai`, `malee` | Production staff | Reporting repairs, confirming fixes, sending documents |
+| `wichai`, `anan` | Technicians | Taking jobs, waiting for parts, writing repair reports |
+| `prasert` | Maintenance lead | Assigning jobs, adding machines, printing QR codes |
+| `wipa` | Manager | Dashboards, final approvals, managing review routes and forms |
+| `nok`, `kanya` | Accounting | Approving the accounting step (either one is enough) |
+| `tv` | Wall screen | Open `/maintenance/board.html` on the workshop TV |
+| `admin` | System admin | Everything, including the Users and Groups pages |
+
+## Running it for real
+
+The real setup is a Linux box with [Docker Engine](https://docs.docker.com/engine/install/) (the free engine, not Docker Desktop), reachable only from the company network. It always runs over HTTPS with a certificate from a small CA you create yourself.
 
 ```bash
 git clone https://github.com/Smild77/workhub.git
 cd workhub
-./scripts/start.sh            # หรือ ./scripts/start.sh --demo เพื่อใส่ข้อมูลตัวอย่าง
+./scripts/start.sh            # add --demo if you want the demo data
 ```
 
-สคริปต์ทำให้ครบในครั้งเดียว ไม่ถามอะไร: สร้าง `.env` (รหัสสุ่ม) → สร้างใบรับรอง HTTPS ใน `deploy/certs/` → build และรันทุกบริการ → รอจนเว็บพร้อม → พิมพ์ที่อยู่ที่เปิดได้
+The script doesn't ask anything. It creates `.env` with random secrets, makes the HTTPS certificates in `deploy/certs/`, builds and starts everything, waits until the site answers, and prints the address. It also sets up a nightly backup in cron.
 
-บริการทั้งหมด: `db` (PostgreSQL), `web` (Django), `scheduler` (งานตามเวลา เช่น ลบแจ้งเตือนเก่า), `nginx` (ทางเข้า HTTPS พอร์ต 443; พอร์ต 80 เด้งไป https)
+What runs: `db` (PostgreSQL 16), `web` (Django), `scheduler` (reminders, cleanup and other timed jobs), and `nginx` (HTTPS on 443; port 80 redirects to it).
 
-**เปิดจากเครื่องอื่น:** `https://<IP ของเซิร์ฟเวอร์>` โดย IP ต้องอยู่ใน `DJANGO_ALLOWED_HOSTS` ในไฟล์ `.env` (สคริปต์ใส่ IP แรกของเครื่องให้ตอนสร้าง `.env`) ถ้าเพิ่ม IP/ชื่อใหม่: แก้ `.env` แล้วรัน `./scripts/make-certs.sh <IP>` และ `docker compose up -d`
+A few things you'll probably need:
 
-**ติดตั้ง `ca.crt` บนเครื่องผู้ใช้:** เบราว์เซอร์จะเตือน "ไม่ปลอดภัย" จนกว่าจะติดตั้งไฟล์ `deploy/certs/ca.crt` (ใบรับรองของ "CA บริษัท" ที่สร้างเอง) ติดตั้งครั้งเดียวต่อเครื่อง วิธีทำบน Windows / Android / iPhone อยู่ใน [deploy/certs/README.md](deploy/certs/README.md) ห้ามแจก `ca.key` และหลังออกใบรับรองเสร็จให้ย้าย `ca.key` ออกจากเซิร์ฟเวอร์ไปเก็บที่ปลอดภัย (nginx ใช้แค่ `server.crt`/`server.key`; ต้องใช้ `ca.key` ตอนต่ออายุเท่านั้น) — ดูรายละเอียดใน [deploy/certs/README.md](deploy/certs/README.md)
+- **Opening it from other PCs.** Go to `https://<server IP>`. The IP has to be in `DJANGO_ALLOWED_HOSTS` in `.env`. The script adds the machine's first IP for you. For a new IP or hostname, edit `.env`, run `./scripts/make-certs.sh <IP>`, then `docker compose up -d`.
+- **The "not secure" warning.** Browsers will complain until each device trusts `deploy/certs/ca.crt`. You only do it once per device; [deploy/certs/README.md](deploy/certs/README.md) shows how on Windows, Android and iPhone. Never hand out `ca.key`. Once the certificates are made, move `ca.key` off the server and keep it somewhere safe. You only need it again to renew.
+- **Ports.** `WORKHUB_HTTP_PORT` / `WORKHUB_HTTPS_PORT` in `.env`.
+- **Brand.** `WORKHUB_SITE_NAME` and `WORKHUB_ACCENT=#rrggbb` (the main colour) in `.env`.
+- **Document numbers.** They look like `MR-6912-0007`: prefix, two-digit Buddhist year, month, then a counter that restarts every month. Set `WORKHUB_DOC_YEAR=ce` before the first document if you want the Gregorian year. After that it's locked.
 
-เปลี่ยนพอร์ตได้ที่ `WORKHUB_HTTP_PORT` / `WORKHUB_HTTPS_PORT` ใน `.env` (ถ้า HTTPS ไม่ใช่ 443 ต้องพิมพ์ `https://<IP>:<พอร์ต>` เอง)
+### First-time setup without demo data
 
-### ลองบน Windows แบบไม่ใช้ Docker
+1. `./scripts/start.sh`
+2. Log in as `admin`. The password is `DJANGO_SUPERUSER_PASSWORD` in `.env`.
+3. User menu → **Users** → **Groups and access** tab: create a group per department and choose what each group can do in each module (none / view / use / manage). Someone in several groups gets the highest level.
+4. Technicians must be in the group named `ช่างซ่อมบำรุง` (or whatever `WORKHUB_TECHNICIAN_GROUP` says), and that group needs at least "use" on Repairs.
+5. **Users** → add people and tick their groups. New users have to pick their own password the first time they log in.
+6. Repairs → **Machines** → add your machines → **Print QR** and stick the codes on the machines.
 
-`scripts\local.cmd` (ต้องมี Python 3.10 ขึ้นไป) ใช้ SQLite กับข้อมูลตัวอย่าง แล้วเปิด **http://127.0.0.1:8000** เหมาะสำหรับลองเล่นเท่านั้น ไม่มี nginx / HTTPS (Django ส่งหน้าเว็บให้เอง)
+Don't expose it to the internet. And ask your manager or IT before putting real data in it, especially anything financial.
 
-(`scripts\start.cmd` ใช้รันชุด Docker บน Windows ด้วย Docker Desktop เพื่อทดลองเท่านั้น เซิร์ฟเวอร์จริงใช้ Linux)
-
-### บัญชีตัวอย่าง (เมื่อใช้ `--demo` หรือ `local.cmd`)
-
-รหัสผ่าน `demo1234` ทุกบัญชี:
-
-| ผู้ใช้ | บทบาท | ลองดูอะไร |
-|---|---|---|
-| `somchai`, `malee` | ฝ่ายผลิต (ใช้งาน) | แจ้งซ่อม ตรวจรับ ส่งกลับ |
-| `wichai`, `anan` | ช่าง (ใช้งาน) | รับงาน ซ่อม รออะไหล่ กรอกรายงาน |
-| `prasert` | หัวหน้าช่าง (ผู้ดูแลหมวด) | มอบหมายงาน เพิ่มเครื่อง พิมพ์ QR ตั้งค่าผู้ใช้ |
-| `wipa` | ผู้บริหาร (แจ้งซ่อม: ดูอย่างเดียว · รีวิว: ผู้ดูแลหมวด) | ดูแดชบอร์ด · อนุมัติเรื่องขั้นสุดท้าย · มอบให้ prasert ทำแทนสัปดาห์หน้า |
-| `nok`, `kanya` | ฝ่ายบัญชี (รีวิว: ใช้งาน) | อนุมัติในขั้นฝ่ายบัญชี (คนใดคนหนึ่งพอ) |
-| `tv` | จอห้องช่าง | เปิด `/maintenance/board.html` บนทีวี |
-| `admin` | ผู้ดูแลระบบ | รหัสผ่านอยู่ในไฟล์ `.env` (`DJANGO_SUPERUSER_PASSWORD`) |
-
-### ใช้งานจริง (ไม่ใส่ข้อมูลตัวอย่าง)
-
-1. `./scripts/start.sh` (ไม่ต้องใส่ `--demo`)
-2. เข้าสู่ระบบด้วย `admin` (ดูรหัสใน `.env`) → เมนูชื่อ → **ตั้งค่าระบบ**
-3. **Groups** → สร้างกลุ่มตามแผนก แล้วตั้ง "สิทธิ์ในแต่ละหมวด" ในหน้ากลุ่ม (หน้าตั้งค่าระบบเป็น Django admin ส่วนใหญ่เป็นภาษาอังกฤษ)
-   - ช่างต้องอยู่กลุ่มชื่อ `ช่างซ่อมบำรุง` (เปลี่ยนชื่อได้ที่ `WORKHUB_TECHNICIAN_GROUP` ใน `.env`) และกลุ่มนี้ต้องมีสิทธิ์แจ้งซ่อมระดับ "ใช้งาน" ขึ้นไป
-4. **Users** → เพิ่มคน แล้วเลือกกลุ่มให้ (คนที่ติ๊ก "Staff status" จะเข้าหน้าตั้งค่าระบบและหน้าสถานะระบบได้)
-5. แจ้งซ่อม → เครื่องจักร → **เพิ่มเครื่อง** → **พิมพ์ QR** ไปติดที่เครื่อง
-
-⚠️ อย่าเปิดให้เข้าจากอินเทอร์เน็ตโดยตรง และ **ขออนุญาตหัวหน้า/IT ก่อนเอาข้อมูลจริงขึ้นระบบ** โดยเฉพาะเอกสารการเงิน
-
-## สำรองข้อมูล
+## Backups
 
 ```bash
-./scripts/backup.sh                                   # ได้ไฟล์ backups/db-*.sql.gz และ backups/media-*.tar.gz (เก็บไว้ 14 ชุดล่าสุด)
-./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz   # ⚠️ ข้อมูลปัจจุบันจะถูกแทนที่
+./scripts/backup.sh       # writes backups/db-*.sql.gz and backups/media-*.tar.gz, keeps the last 14
+./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz   # replaces the current data!
 ```
 
-`./scripts/start.sh` ตั้ง cron สำรองข้อมูลทุกคืน 23:30 ให้เอง (ไม่ซ้ำถ้ารันซ้ำ, ดูด้วย `crontab -l`; ถ้าเครื่องไม่มี `crontab` สคริปต์จะบอกว่าไม่ได้ตั้ง) และ `./scripts/update.sh` สำรองก่อนอัปเดตทุกครั้ง ถ้าสำรองไม่สำเร็จจะหยุดไม่อัปเดต ควรก๊อปโฟลเดอร์ `backups` ไปเก็บไว้อีกเครื่องเป็นระยะ
+`start.sh` installs a nightly backup at 23:30 (check with `crontab -l`), and `update.sh` takes a backup before every update and stops if the backup fails. Copy the `backups` folder to another machine now and then. A backup on the same disk won't help when that disk dies.
 
-### ซ้อมกู้ข้อมูล (restore drill) — ทำก่อนใช้งานจริง และซ้ำทุกไตรมาส
+### Practise a restore
 
-สำรองที่กู้ไม่ได้ = ไม่มีสำรอง ซ้อมในโปรเจกต์ compose แยก (ไม่แตะข้อมูลจริง):
+A backup you've never restored is a guess. Do this once before going live, then every few months. It uses a separate Compose project, so your real data isn't touched.
 
-1. [ ] `./scripts/backup.sh` ได้ไฟล์ `backups/db-*.sql.gz` และ `media-*.tar.gz` ชุดใหม่
-2. [ ] เปิดโปรเจกต์ทดลองคนละพอร์ต: `export COMPOSE_PROJECT_NAME=wh-drill WORKHUB_HTTP_PORT=8080 WORKHUB_HTTPS_PORT=8443` แล้ว `docker compose up -d --build` (ฐานข้อมูลและไฟล์แนบเป็นชุดใหม่ว่างเปล่า แยกจากของจริง)
-3. [ ] กู้ชุดที่เพิ่งสำรอง: `./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz` (ในเชลล์เดียวกับข้อ 2 จึงกู้เข้าโปรเจกต์ทดลอง ไม่ใช่ของจริง)
-4. [ ] เปิด `https://<IP>:8443` ล็อกอินด้วยผู้ใช้จริง ตรวจ `/health.html`
-5. [ ] เช็กข้อมูล: จำนวนใบแจ้งซ่อม/คำขอรีวิว/เอกสารเท่าของจริง, เปิดใบล่าสุดดูไฟล์แนบและรูป, ดาวน์โหลดเอกสาร .docx สักใบแล้วเปิดได้
-6. [ ] ลบของทดลอง: `docker compose down -v` แล้ว `unset COMPOSE_PROJECT_NAME WORKHUB_HTTP_PORT WORKHUB_HTTPS_PORT`
+1. Run `./scripts/backup.sh` and check you got a new pair of files.
+2. Start a throwaway copy on other ports: `export COMPOSE_PROJECT_NAME=wh-drill WORKHUB_HTTP_PORT=8080 WORKHUB_HTTPS_PORT=8443`, then `docker compose up -d --build`.
+3. In that same shell, restore the files you just made: `./scripts/restore.sh backups/db-XXXX.sql.gz backups/media-XXXX.tar.gz`.
+4. Open `https://<IP>:8443`, log in with a real account, and look at `/health.html`.
+5. Compare: same number of repair jobs, reviews and documents as the real site? Open the newest one and check its photos and attachments. Download a form and make sure it opens in Word.
+6. Clean up: `docker compose down -v`, then `unset COMPOSE_PROJECT_NAME WORKHUB_HTTP_PORT WORKHUB_HTTPS_PORT`.
 
-จดวันที่ซ้อมและผลไว้ ถ้าขั้นไหนไม่ผ่าน ให้แก้ก่อนเอาข้อมูลจริงขึ้น
+Write down when you did it and what happened. Fix anything that failed before real data goes in.
 
-## อัปเดตเวอร์ชัน
+## Updating
 
 ```bash
 ./scripts/update.sh
 ```
 
-ดึงโค้ดใหม่ (`git pull --ff-only`) → build → รีสตาร์ท → รอจนเว็บพร้อม แล้วพิมพ์เวอร์ชัน (ข้อมูลเดิมยังอยู่ ระบบอัปเดตโครงสร้างฐานข้อมูลให้เอง)
-เลขเวอร์ชันอยู่ในไฟล์ `VERSION` และดูว่าแต่ละเวอร์ชันเปลี่ยนอะไรได้ใน `CHANGELOG.md`
+It backs up, pulls the latest code (`git pull --ff-only`), rebuilds, restarts, waits until the site is up and prints the version. Your data stays; database changes are applied automatically. The version number is in `VERSION` and what changed is in `CHANGELOG.md`.
 
-## หน้าสถานะระบบ
+## Health page
 
-ผู้ดูแล (Staff) เปิด **เมนูชื่อ → สถานะระบบ** (`/health.html`) เพื่อดู: ฐานข้อมูลปกติไหม, พื้นที่ดิสก์เหลือเท่าไร, สำรองข้อมูลล่าสุดเมื่อไร (ถ้าเกิน 36 ชั่วโมงจะขึ้นสีแดง), งานตามเวลาทำงานล่าสุดเมื่อไร และเวอร์ชันที่รันอยู่
-ระบบอื่นเช็กว่าเว็บยังตอบอยู่ได้ที่ `GET /api/health/live` (ไม่ต้อง login)
+Admins can open user menu → **System health** (`/health.html`). It shows whether the database is fine, how much disk is left, when the last backup ran (red after 36 hours), when the timed jobs last ran, and which version is running. For outside monitoring there's `GET /api/health/live`, which needs no login.
 
-## สำหรับคนพัฒนาต่อ
+## Development
 
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
@@ -132,78 +121,50 @@ export DJANGO_DEBUG=1                                 # Windows: set DJANGO_DEBU
 python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver
-python manage.py test                                 # เทสต์ทั้งหมด (เพิ่ม --parallel 4 ให้เร็วขึ้นได้)
-python manage.py run_jobs --list                      # ดูงานตามเวลา (--force ชื่องาน = สั่งรันทันที)
 ```
 
-ถ้าไม่ตั้ง `DATABASE_URL` จะใช้ SQLite (`db.sqlite3`) ส่วนตอนใช้จริงใน Docker ใช้ PostgreSQL 16
+Without `DATABASE_URL` it uses SQLite (`db.sqlite3`). Docker uses PostgreSQL 16.
 
-### เทสต์ในเบราว์เซอร์ (e2e) และ CI
+```bash
+python manage.py test                  # all Django tests (add --parallel 4 to speed up)
+python manage.py run_jobs --list       # timed jobs; --force <name> runs one now
+```
 
-`tests/e2e/` เปิดเบราว์เซอร์จริง (Playwright) ไล่เส้นทางหลักของแต่ละหมวด: แจ้งซ่อม (แจ้ง → รับงาน → ซ่อมเสร็จ → ตรวจรับ), รีวิว (ส่ง → อนุมัติครบทุกขั้น), ฟอร์มเอกสาร (กรอก → ส่ง → อนุมัติ → ดาวน์โหลดแล้วเปิดไฟล์ Word) เทสต์สตาร์ท `runserver` เองบนพอร์ตว่างพร้อมฐานข้อมูล SQLite ใหม่ที่ใส่ `seed_demo` ไม่แตะข้อมูลจริง
+The browser tests in `tests/e2e/` drive a real Chromium through the main path of each module: report → take → fix → confirm a repair, send a review through every step, and fill → send → approve → download a form and open the Word file. They start their own server on a free port with a fresh demo database.
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
-playwright install chromium            # ครั้งเดียว (Linux เปล่าๆ: playwright install --with-deps chromium)
-pytest tests/e2e                       # ถ้า Chromium ของ Playwright เปิดไม่ได้: E2E_CHROME_PATH=/usr/bin/google-chrome pytest tests/e2e
+playwright install chromium            # once (on a bare Linux box: playwright install --with-deps chromium)
+pytest tests/e2e
 ```
 
-GitHub Actions (`.github/workflows/test.yml`) รันทุก push/PR: งาน `unit` ตรวจว่าไม่มี model ที่ลืมทำ migration แล้วรัน `manage.py test` บน PostgreSQL 16, งาน `e2e` รันเทสต์เบราว์เซอร์ข้างบน
+If Playwright's Chromium won't start, point it at another one: `E2E_CHROME_PATH=/usr/bin/google-chrome pytest tests/e2e`.
 
-### โครงสร้างโค้ด
+GitHub Actions runs both on every push and pull request: Django tests against PostgreSQL 16 (plus a check for missing migrations), then the browser tests.
+
+### How the code is laid out
 
 ```
-config/          settings (ทุกค่าที่ต่างกันระหว่างเครื่องมาจาก environment / .env)
-core/            ส่วนกลาง
-  registry.py    ทะเบียนหมวด: เมนู, ตัวเลือกสิทธิ์, กล่องในหน้า "งานของฉัน"
-  permissions.py get_level(), @require_level(...)
-  services.py    notify(), audit(), save_attachments(), next_document_number()
-  images.py      shrink_image(): ย่อรูปที่อัปโหลด (สูงสุด 1600 px)
-  models.py      ModuleAccess, Notification, Attachment, AuditLog, DocumentCounter, JobRun
-  jobs.py        งานตามเวลา: @job("ชื่อ", every_minutes=N) (แอปอื่นเพิ่มได้ใน <แอป>/jobs.py)
-  health.py      /api/health และ /api/health/live
-maintenance/     หมวดแจ้งซ่อม
-  services.py    กฎของ flow ทั้งหมดอยู่ไฟล์นี้ (ใครกดอะไรได้ตอนสถานะไหน + แจ้งเตือนใคร)
-  selectors.py   การอ่านข้อมูล: รายการ, KPI, แดชบอร์ด (cache 30 วินาที)
-  api.py         /api/maintenance/* (บางเพราะ logic อยู่ใน services)
-  work.py        กล่องงานที่หมวดนี้ส่งไปแสดงในหน้า "งานของฉัน"
-reviews/         หมวดรีวิวเอกสาร (สเปกใน docs/REVIEWS.md)
-  services.py    กฎ flow ทั้งหมด: ส่งเรื่อง ตัดสิน ส่งเวอร์ชันใหม่ ยกเลิก คนทำแทน สายรีวิว
-  selectors.py   การอ่านข้อมูล + ตัวกรองสิทธิ์ "เห็นเฉพาะเรื่องที่เกี่ยวข้อง"
-  api.py         /api/reviews/*
-  signals.py     review_finished, changes_requested (ให้หมวดอื่น เช่น documents ฟัง)
-  jobs.py        reviews.remind: เตือนผู้รีวิวที่ค้าง (WORKHUB_REVIEW_REMIND_DAYS)
-  demo.py        ข้อมูลตัวอย่างสำหรับ seed_demo
-documents/       หมวดฟอร์มเอกสาร (สเปกใน docs/DOCUMENTS.md)
-  templating/    อ่านแม่แบบ .docx/.xlsx ({{ ชื่อ:ชนิด }}), ตรวจไฟล์อัปโหลด, สร้างไฟล์, บาทไทย/วันที่ไทย
-  services.py    กฎทั้งหมด: ร่าง ส่งรีวิว แก้ ยกเลิก นำเข้า/เปิดใช้แม่แบบ สร้างไฟล์ตอนดาวน์โหลด
-  api.py         /api/documents/*
-  receivers.py   ฟัง signal จาก reviews (เฉพาะเรื่องที่ source_module = documents)
-  demo.py        หมวด แม่แบบ และเอกสารตัวอย่างสำหรับ seed_demo
-templates/       มีแค่ 500.html (หน้าเว็บจริงอยู่ใน frontend/)
-scripts/         start / update / backup / restore / make-certs / entrypoint
-deploy/          nginx.conf และใบรับรอง HTTPS (deploy/certs ไม่ขึ้น git)
-frontend/        หน้าเว็บ (HTML + Alpine.js) nginx เป็นคนส่ง
-tests/e2e/       เทสต์เบราว์เซอร์ (Playwright + pytest)
+config/        settings; anything that differs between machines comes from the environment / .env
+core/          the shared parts: users and groups, permissions, notifications,
+               attachments, audit log, document numbers, timed jobs, health check
+maintenance/   repairs
+reviews/       document review (spec in docs/REVIEWS.md)
+documents/     document forms (spec in docs/DOCUMENTS.md)
+demo/          seed_demo, the demo data
+frontend/      the web pages: plain HTML + Alpine.js, served by nginx, talking to /api
+deploy/        nginx config and HTTPS certificates (certs are not in git)
+scripts/       start, update, backup, restore, certificates, local and pilot launchers
+pilot/         the LAN pilot runner used by pilot.cmd / pilot.sh
+tests/e2e/     browser tests (Playwright + pytest)
 ```
 
-### เพิ่มหมวดใหม่ (เช่น รีวิวเอกสาร)
+Each module keeps its rules in `services.py` (who can do what, in which state, and who gets notified), its reads in `selectors.py`, and a thin `api.py` on top. The frontend never decides permissions on its own; it shows whatever the API says the user can do.
 
-1. `python manage.py startapp review` แล้วเพิ่มเข้า `INSTALLED_APPS`
-2. ใน `review/apps.py` → `ready()` เรียก `registry.register(ModuleSpec(key="review", ..., frontend_path="/review/", my_work=...))` (key ต้องตรงกับที่ลงทะเบียนไว้แล้วใน `core/apps.py` สิทธิ์ที่ตั้งไว้ก่อนจะใช้ต่อได้เลย; ถ้าไฟล์แนบของหมวดต้องเช็กสิทธิ์รายเรื่อง ใส่ `can_view_object=` ด้วย ดู `reviews/apps.py`)
-3. ใช้ `@require_level("review", Level.USE)` ที่ endpoint ใน `api.py` และใช้ `notify()` / `audit()` / `save_attachments()` / `next_document_number("RV")` จาก `core.services`
-4. ลบ ModuleSpec ของหมวดนั้นออกจาก `core/apps.py` (ถ้ามี)
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the conventions: API shapes and error codes, how the frontend is put together, translations, theming, and how to add a new module.
 
-## ยังไม่ได้ทำ (รอบถัดไป)
+## Not done yet
 
-- แจ้งเตือนเด้งบนมือถือ (Web Push / PWA)
-- นำเข้ารายชื่อเครื่องจาก Excel และ export รายงานแจ้งซ่อมเป็น Excel
-- แผนบำรุงรักษาเชิงป้องกัน (PM) จากประวัติเครื่อง
-
-## ทดลองใช้ในวง LAN (เครื่องเราเป็น server ชั่วคราว)
-
-- Windows: ดับเบิลคลิก `scripts\pilot.cmd` · macOS/Linux: `./scripts/pilot.sh`
-- เครื่องอื่น/มือถือใน Wi-Fi เดียวกันเข้าตาม URL หรือ QR ที่ขึ้นบนจอ
-- รันครั้งแรกสร้างข้อมูลตัวอย่าง: `admin` / `admin1234`, บัญชีอื่นรหัส `demo1234` — เปลี่ยนรหัสหรือเพิ่มผู้ใช้เองในระบบ
-- งานตามเวลา (เตือนเรื่องค้าง ฯลฯ) รันคู่กันอัตโนมัติ · กด Ctrl+C ปิดทั้งหมด
-- เป็นโหมดทดลอง (DEBUG, HTTP ไม่เข้ารหัส) อย่าใช้เก็บข้อมูลจริงระยะยาว; เครื่องต้องไม่ sleep ระหว่างใช้
+- Push notifications on phones
+- Importing users and machines from Excel, and exporting repair reports to Excel
+- Preventive maintenance plans based on each machine's history
