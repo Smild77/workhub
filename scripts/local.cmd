@@ -45,6 +45,8 @@ if errorlevel 1 (
 )
 
 set "DJANGO_DEBUG=1"
+rem Testing aid: admin can use the site as another user (user menu, "Use as..."). Never on a real server.
+set "WORKHUB_ALLOW_VIEW_AS=1"
 call "%VPY%" manage.py migrate -v0
 if errorlevel 1 exit /b 1
 call "%VPY%" manage.py seed_demo
