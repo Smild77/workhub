@@ -30,7 +30,8 @@ class AuditApiTests(ApiTestCase):
         self.assertEqual(body["count"], AuditLog.objects.count())
         self.assertEqual(
             set(body["items"][0]),
-            {"id", "created_at", "actor", "module", "action", "message", "object_repr", "ip_address"},
+            {"id", "created_at", "actor", "module", "action", "message", "object_repr", "ip_address",
+             "actor_username", "acting_admin"},
         )
         self.assertEqual(body["items"][0]["actor"], "Sam")
         self.assertEqual(self.client.get("/api/audit?module=maintenance").json()["count"], 1)

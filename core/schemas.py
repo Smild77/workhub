@@ -39,6 +39,15 @@ class ModuleOut(Schema):
     path: str | None  # where to link from the menu (frontend page of the module)
 
 
+class RealUserOut(Schema):
+    id: int
+    name: str
+
+
+class ActingAsOut(Schema):
+    real_user: RealUserOut
+
+
 class MeOut(Schema):
     id: int
     username: str
@@ -54,6 +63,8 @@ class MeOut(Schema):
     has_signature: bool
     department: str
     must_change_password: bool
+    view_as_enabled: bool
+    acting_as: ActingAsOut | None
     modules: list[ModuleOut]
     unread: int
 
@@ -133,6 +144,8 @@ class AuditOut(Schema):
     id: int
     created_at: datetime
     actor: str | None
+    actor_username: str | None
+    acting_admin: str | None
     module: str
     action: str
     message: str

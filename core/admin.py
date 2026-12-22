@@ -66,9 +66,9 @@ class AttachmentAdmin(admin.ModelAdmin):
 
 @admin.register(AuditLog)
 class AuditLogAdmin(admin.ModelAdmin):
-    list_display = ["created_at", "actor", "module", "action", "message", "ip_address"]
+    list_display = ["created_at", "actor", "acting_admin_username", "module", "action", "message", "ip_address"]
     list_filter = ["module", "action"]
-    search_fields = ["message", "object_repr", "actor__username"]
+    search_fields = ["message", "object_repr", "actor__username", "acting_admin_username"]
 
     def has_add_permission(self, request):
         return False

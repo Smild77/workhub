@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from . import view_as
 from .images import check_upload, shrink_image
 from .models import Attachment, AuditLog, DocumentCounter, Notification, SystemSetting
 
@@ -95,6 +96,10 @@ def audit(actor, module: str, action: str, message: str, obj=None, request=None)
         message=message[:500],
         ip_address=client_ip(request),
     )
+    admin = view_as.acting_admin(request)
+    if admin is not None:
+        entry.acting_admin = admin
+        entry.acting_admin_username = admin.get_username()
     if obj is not None:
         entry.content_type = ContentType.objects.get_for_model(obj)
         entry.object_id = obj.pk

@@ -13,6 +13,7 @@ from ninja import NinjaAPI
 from ninja.errors import AuthenticationError, HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 
+from core import view_as
 from core.api import router as core_router
 from core.auth import API_AUTH
 from core.errors import AppError, TooManyAttempts
@@ -50,7 +51,8 @@ def on_auth_error(request, exc):
 
 @api.exception_handler(PermissionDenied)
 def on_forbidden(request, exc):
-    code = str(exc) if str(exc) in {"csrf_failed", "password_change_required"} else "forbidden"
+    known = {"csrf_failed", "password_change_required", *view_as.ERROR_CODES}
+    code = str(exc) if str(exc) in known else "forbidden"
     return _error(request, 403, code, "You don't have permission to do this")
 
 

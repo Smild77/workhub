@@ -4,12 +4,15 @@ How API callers prove who they are. Used by config/api.py for every endpoint.
 * Browser: Django session cookie (set by POST /api/auth/login). Unsafe methods
   must send the X-CSRFToken header — ninja's SessionAuth checks it.
 * Scripts / other systems: "Authorization: Bearer wh_..." (core.models.ApiToken).
+
+X-WorkHub-As (core/view_as.py) works with the session only; token requests ignore it.
 """
 
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from ninja.security import HttpBearer, SessionAuth
 
+from . import view_as
 from .models import ApiToken, Profile
 
 # While Profile.must_change_password is set, only these endpoints work (exact paths).
@@ -56,7 +59,9 @@ class ActiveSessionAuth(SessionAuth):
         if user is not None and not user.is_active:
             return None
         if user is not None:
+            # The logged-in person's own flag. It is not enforced for a user they act as.
             enforce_password_change(request, user)
+            user = view_as.apply(request, user)
         return user
 
 
