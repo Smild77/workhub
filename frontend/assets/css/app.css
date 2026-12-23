@@ -667,7 +667,7 @@ table.rowtable { width: 100%; border-collapse: collapse; }
 
 
 /* =====================================================================
-   Shell: one top bar (desktop) / compact bar + bottom tabs (phone)
+   Shell: side menu (720px and wider, sidebar.js) / compact top bar + bottom tabs (phone)
    ===================================================================== */
 .topbar {
   background: var(--header); color: var(--header-text);
@@ -763,6 +763,59 @@ table.rowtable { width: 100%; border-collapse: collapse; }
   .page { padding-bottom: calc(var(--tabbar-h) + 1.5rem); }
   .toast { bottom: calc(var(--tabbar-h) + 0.75rem) !important; }
   .fab { bottom: calc(var(--tabbar-h) + 0.75rem); }
+}
+
+/* Side menu. --side: room kept free next to the page, --side-w: how wide the menu is right now. */
+:root { --side: 0px; }
+.side-head { display: contents; }
+.side-toggle { display: none; }
+@media screen and (min-width: 720px) {
+  :root { --side: 68px; --side-w: 68px; }
+  :root[data-side="open"] { --side-w: 236px; }
+  body:has(> .topbar) { padding-left: var(--side); }
+  /* The header itself only holds the "using as" bar; the menu is taken out of the page. */
+  .topbar { background: none; border-bottom: 0; }
+  .topbar-inner {
+    position: fixed; inset: 0 auto 0 0; width: var(--side-w); max-width: none; min-height: 0; margin: 0;
+    flex-direction: column; align-items: stretch; gap: 0.75rem; padding: 0.9rem 0.75rem 0.75rem;
+    background: var(--header); border-right: 1px solid var(--border);
+  }
+  .side-head { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; }
+  .side-head .brand { padding-left: 0.4rem; }
+  .side-toggle { display: inline-flex; color: var(--muted); }
+  .modnav { flex-direction: column; margin: 0; min-height: 0; overflow-y: auto; }
+  .modnav a { padding: 0.65rem 0.75rem; gap: 0.65rem; flex-shrink: 0; }
+  .top-actions { flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+  .top-actions > a.top-btn, .user-menu { flex: 1 1 100%; }
+  .top-actions > a.top-btn, .user-menu summary { justify-content: flex-start; gap: 0.65rem; padding: 0.5rem 0.75rem; }
+  .bell .count { position: static; margin-left: auto; }
+  .lang-switch { margin: 0.2rem 0 0.2rem auto; }
+  .theme-toggle { margin-left: 0.05rem; }
+  .user-name { max-width: 9.5rem; }
+  .user-menu .menu { inset: auto auto calc(100% + 6px) 0; max-height: calc(100vh - 5rem); overflow-y: auto; }
+  .page { padding-top: 1.4rem; }
+  .sticky-side { top: 3.25rem; }
+  .toast { margin-left: calc(var(--side) / 2); }
+
+  /* Closed: icons only, the names stay readable for screen readers. */
+  :root:not([data-side="open"]) .side-head { flex-direction: column; gap: 0.5rem; }
+  :root:not([data-side="open"]) .side-head .brand { padding: 0; }
+  :root:not([data-side="open"]) :is(.brand-name, .modnav a span, .side-label) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  :root:not([data-side="open"]) :is(.modnav a, .top-actions > a.top-btn, .user-menu summary) { justify-content: center; padding-inline: 0; }
+  :root:not([data-side="open"]) .top-actions { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+  :root:not([data-side="open"]) .top-actions > * { flex: none; }
+  :root:not([data-side="open"]) .bell .count { position: absolute; top: 2px; right: 2px; }
+  :root:not([data-side="open"]) .lang-switch { flex-direction: column; margin: 0.2rem 0; }
+}
+@media screen and (min-width: 1200px) {
+  :root[data-side="open"] { --side: 236px; }
+}
+@media screen and (min-width: 720px) and (max-width: 1199px) {
+  /* On top of the page. The shade takes the click that closes it, so nothing below is opened by mistake. */
+  :root[data-side="open"] .topbar-inner { z-index: 1; box-shadow: var(--shadow-lg); }
+  :root[data-side="open"] .topbar::after { content: ""; position: fixed; inset: 0; background: var(--scrim); }
 }
 
 /* Toast */

@@ -279,6 +279,8 @@
           var self = this;
           self.themePref = whTheme.pref();
           whTheme.onChange(function (pref) { self.themePref = pref; });
+          self.sideOpen = whSide.isOpen();
+          whSide.onChange(function (open) { self.sideOpen = open; });
           Alpine.store("me").load().then(function (me) {
             if (me) Alpine.store("bell").start(me.unread);
           });
@@ -288,7 +290,7 @@
         get lang() { return Alpine.store("i18n").lang; },
         get brandName() { return Alpine.store("config").siteName; },
         get brandMark() { return (Alpine.store("config").siteName || "W").trim().charAt(0).toUpperCase(); },
-        // Modules that are ready (hidden: not-ready ones are dead links) for the top menu and the phone tabs.
+        // Modules that are ready (hidden: not-ready ones are dead links) for the side menu and the phone tabs.
         get readyModules() { return this.modules.filter(function (m) { return m.ready && m.path; }); },
         // ---- Theme button: System -> Light -> Dark
         themePref: "system",
@@ -303,6 +305,12 @@
           this.themePref = next;
           if (this.me) api.put("/me/theme", { theme: next }).catch(function () { /* local choice still works */ });
         },
+        // ---- Side menu: open or icons only (sidebar.js)
+        sideOpen: true,
+        get sideLabel() { return this.$t(this.sideOpen ? "nav.side_close" : "nav.side_open"); },
+        toggleSide: function () { whSide.toggle(); },
+        // Tooltip with the name, needed only while the names are hidden.
+        sideTip: function (text) { return this.sideOpen ? null : text; },
         // Menu entries: "my work" is added in the HTML, these are the modules.
         get modules() { return this.me ? this.me.modules.slice().sort(function (a, b) { return a.order - b.order; }) : []; },
         isHome: function () { return location.pathname === "/" || location.pathname === "/index.html"; },
@@ -393,5 +401,10 @@
     document.querySelectorAll("details.tip[open], details.user-menu[open]").forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
+    var side = document.querySelector(".topbar-inner");
+    if (side && whSide.isOver() && !side.contains(e.target)) whSide.close();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && window.whSide && whSide.isOver()) whSide.close();
   });
 })();

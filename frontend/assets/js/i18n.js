@@ -53,6 +53,15 @@
       });
   }
 
+  // The translations can arrive before the browser has read the whole page. Wait for the rest,
+  // or the elements further down keep their English placeholder text.
+  function whenParsed() {
+    if (document.readyState !== "loading") return Promise.resolve();
+    return new Promise(function (resolve) {
+      document.addEventListener("readystatechange", resolve, { once: true });
+    });
+  }
+
   var i18n = {
     lang: SUPPORTED.indexOf(storageGet(STORAGE_KEY)) >= 0 ? storageGet(STORAGE_KEY) : "th",
     ready: false,
@@ -114,6 +123,7 @@
       var wanted = Promise.all([load(lang), lang === "th" ? null : load("th")]);
       return wanted
         .catch(function () { /* keep going with whatever we have */ })
+        .then(whenParsed)
         .then(function () {
           i18n.lang = lang;
           i18n.ready = true;

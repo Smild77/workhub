@@ -104,6 +104,7 @@
 - **สีทุกสีอยู่ใน token** ของ `app.css` ห้ามเขียน hex/rgb ในกฎอื่น (มีเทสต์เช็ก) ดูหัวข้อ "ธีม (Theming)" ด้านล่าง ห้ามใช้ `style=""` ที่ตั้งสี/ระยะซ้ำๆ — ใช้คลาสช่วย (`mb-1`, `fs-sm` ...) หรือเพิ่มคลาสใหม่
 - **ห้ามใช้ `window.confirm/alert`** ใช้ `confirmDialog({title, message, confirm, cancel})` ใน `ui.js` (คืน Promise<boolean>, `<dialog>` แบบ modal, Esc ปิด, โฟกัสเริ่มที่ปุ่มยกเลิก) กับทุกการลบ/ยกเลิก/เพิกถอน
 - ฟอร์มยาวเก็บร่างในเครื่องด้วย `formDraft(key)` (ไม่เก็บไฟล์) และล้างเมื่อส่งสำเร็จ
+- จอกว้างตั้งแต่ 720px: เมนูอยู่ด้านซ้าย เปิด/ย่อได้ (`assets/js/sidebar.js` ตั้ง `<html data-side="open|closed">` ก่อนวาดหน้าแรก) ตั้งแต่ 1200px ขึ้นไปดันเนื้อหาไปทางขวาและจำค่าใน `localStorage["wh-side"]` ต่ำกว่านั้นเริ่มแบบย่อเสมอและเปิดทับหน้า ระยะที่เว้นไว้คือ `--side`
 - มือถือ (< 720px): แถบบนเดียว + แถบเมนูล่าง (`.tabbar`) แสดงเฉพาะหมวดที่ `ready` และผู้ใช้มีสิทธิ์; แถบปุ่มของฟอร์มใช้ `.sticky-actions` (ติดเหนือแถบล่าง)
 
 ## 6. ภาษา
@@ -114,7 +115,7 @@
 
 ### ธีม (Theming)
 
-- ผู้ใช้เลือกได้ 3 แบบ: ตามระบบ (ค่าเริ่ม) / สว่าง / มืด ปุ่มอยู่ที่แถบบนและหน้า login กดวนไปเรื่อยๆ ลำดับการเลือกค่า: `localStorage["wh-theme"]` → `Profile.theme` (จาก `/api/me`, `PUT /api/me/theme`) → ค่าของระบบปฏิบัติการ (`prefers-color-scheme`, ตามสดๆ ในโหมดตามระบบ)
+- ผู้ใช้เลือกได้ 3 แบบ: ตามระบบ (ค่าเริ่ม) / สว่าง / มืด ปุ่มอยู่ที่เมนูและหน้า login กดวนไปเรื่อยๆ ลำดับการเลือกค่า: `localStorage["wh-theme"]` → `Profile.theme` (จาก `/api/me`, `PUT /api/me/theme`) → ค่าของระบบปฏิบัติการ (`prefers-color-scheme`, ตามสดๆ ในโหมดตามระบบ)
 - `assets/js/theme.js` โหลดแบบ synchronous บนสุดของ `partials/head.html` (CSP ห้าม inline script) ตั้ง `<html data-theme="light|dark">` และ `<meta name="theme-color">` ก่อนวาดหน้าแรก จึงไม่กระพริบ ตอนพิมพ์ (`beforeprint`) บังคับเป็นสว่าง
 - `app.css` ส่วนบนสุดเป็นบล็อก token: ค่าคงที่ (`:root`), ชุดสว่าง (`:root, :root[data-theme=light]`), ชุดมืด (`:root[data-theme=dark], .board-body`) + สำเนาชุดมืดใน `@media (prefers-color-scheme: dark)` สำหรับกรณีไม่มี JS + สำเนาชุดสว่างใน `@media print` เทสต์ `ThemeCssTests` เช็กว่าสำเนาเหมือนกันทุกตัว และไม่มีสีตรงๆ นอกบล็อก token
 - กลุ่มสีสถานะใช้ชื่อเดียวกันทุกเฉด: `--success`, `--success-soft`, `--success-line`, `--success-solid` (ข้อความ / พื้นอ่อน / เส้นขอบ / พื้นเข้มสำหรับตัวหนังสือขาว) เช่นเดียวกับ `warn danger info violet indigo orange` ป้ายสถานะใช้ soft+text ทุกอัน ค่า contrast ต่ำสุดของทุกคลาส `.badge.*` ทั้งสองธีมคือ 4.98:1 (ต้อง ≥ 4.5)

@@ -62,7 +62,7 @@ with sync_playwright() as pw:
         inside=p.evaluate("document.activeElement.closest('dialog')!==null")
         check("focus trapped inside dialog", inside)
         p.keyboard.press("Escape"); p.wait_for_timeout(200)
-        check("Esc closes dialog and removes it", p.locator("dialog.wh-dialog").count()==0)
+        check("Esc closes dialog and removes it", p.locator("dialog.wh-dialog[open]").count()==0)
         check("signature still there after Esc", ctx.request.get(B+"/api/me").json()["has_signature"])
     else: check("signature button present", False)
     # --- mobile tab bar

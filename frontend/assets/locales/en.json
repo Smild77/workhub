@@ -18,6 +18,8 @@
   },
   "nav": {
     "my_work": "My work",
+    "side_close": "Collapse menu",
+    "side_open": "Expand menu",
     "help": "Help",
     "notifications": "Notifications",
     "all_notifications": "All notifications",
@@ -49,7 +51,7 @@
     "welcome_lead": "Everything is in one place. No more sending files by LINE.",
     "welcome_1": "(this page) collects what is waiting for you",
     "welcome_bell": "The bell",
-    "welcome_2": "at the top right shows a red number when something is new",
+    "welcome_2": "shows a red number when something is new",
     "welcome_3": "See a ? button anywhere? Tap it for an explanation. Read everything in the",
     "welcome_ok": "Got it",
     "see_all": "See all {n} items →",
