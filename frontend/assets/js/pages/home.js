@@ -29,6 +29,11 @@ function homePage() {
     get readyModules() { return this.modules.filter(function (m) { return m.ready && m.path; }); },
     // Boxes with something in them (empty boxes are noise; one friendly card shows when all are empty).
     get visibleSections() { return this.sections.filter(function (s) { return s.items.length || s.count > 0; }); },
+    // A stopped machine nobody has accepted yet: shown above everything else.
+    get stopped() {
+      var box = this.sections.filter(function (s) { return s.module === "maintenance" && s.key === "unassigned"; })[0];
+      return (box && box.items.filter(function (it) { return it.priority === 4; })[0]) || null;
+    },
     // "New ..." buttons for what this person may start (USE level or more).
     get quick() {
       var me = Alpine.store("me");
@@ -64,12 +69,6 @@ function homePage() {
     reviewDays: function (n) {
       if (!n) return i18n.t("review.since_today");
       return n === 1 ? i18n.t("review.day_one") : i18n.t("review.days_n", { n: n });
-    },
-
-    // "today" / "3 days" for open tickets, the report date for finished ones.
-    age: function (it) {
-      if (!it.is_active) return fmt.date(it.created_at);
-      return it.age_days === 0 ? i18n.t("common.today") : i18n.t("maintenance.age_days", { n: it.age_days });
     },
   };
 }

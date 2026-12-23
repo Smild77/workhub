@@ -6,14 +6,11 @@
 </head>
 <body>
 <!--# include virtual="/partials/header.html" -->
-<main class="page" x-data="homePage()">
+<main class="page flat" x-data="homePage()">
   <div class="hello">
-    <div>
-      <h1 x-text="me ? $t('home.hello', {name: me.display_name}) : '\u00a0'"></h1>
-      <p class="muted m-0" x-show="!loading && !error" x-cloak>
-        <template x-if="total > 0"><span x-text="$t('home.waiting', {n: $fmt.number(total)})"></span></template>
-        <template x-if="total === 0"><span x-text="$t('home.nothing_waiting')"></span></template>
-      </p>
+    <div class="row gap-0-1">
+      <h1 data-i18n="nav.my_work">My work</h1>
+      <span class="muted" x-show="!loading && !error" x-cloak x-text="total ? $t('home.waiting', {n: $fmt.number(total)}) : $t('home.nothing_waiting')"></span>
     </div>
     <div class="quick" x-show="quick.length" x-cloak>
       <template x-for="(q, i) in quick" :key="q.key">
@@ -22,7 +19,15 @@
     </div>
   </div>
 
-  <section class="card welcome mb-1" x-show="welcome" x-cloak>
+  <template x-if="stopped">
+    <section class="alert-strip" :aria-label="$t('home.stopped')">
+      <span class="prio p-4" aria-hidden="true"></span>
+      <div><b x-text="stopped.place + ' · ' + stopped.title"></b><small x-text="$t('home.stopped') + ' · ' + $fmt.ago(stopped.created_at)"></small></div>
+      <a class="btn" :href="safeUrl(stopped.url)" x-text="$t('home.stopped_open')"></a>
+    </section>
+  </template>
+
+  <section class="card welcome m-page" x-show="welcome" x-cloak>
     <h2 x-text="$t('home.welcome_title')"></h2>
     <p class="m-0" x-text="$t('home.welcome_lead')"></p>
     <ol>
@@ -38,66 +43,30 @@
     <button type="button" class="btn small secondary ml-1" @click="loadWork()" x-text="$t('common.retry')"></button>
   </div>
 
-  <!-- Loading placeholders -->
-  <div class="grid grid-2" x-show="loading" x-cloak aria-hidden="true">
-    <section class="card flush"><div class="skeleton"><span></span><span></span><span></span></div></section>
-    <section class="card flush"><div class="skeleton"><span></span><span></span><span></span></div></section>
-  </div>
+  <div class="skeleton" x-show="loading" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
 
-  <section class="card empty-state" x-show="!loading && !error && !visibleSections.length" x-cloak>
+  <section class="empty-state" x-show="!loading && !error && !visibleSections.length" x-cloak>
     <svg class="icon empty-ico"><use href="#i-inbox"/></svg>
     <h2 x-text="$t('home.all_clear_title')"></h2>
     <p x-text="$t('home.all_clear_lead')"></p>
-    <div class="quick justify-center">
-      <template x-for="(q, i) in quick" :key="q.key">
-        <a class="btn" :class="{secondary: i > 0}" :href="safeUrl(q.url)"><svg class="icon"><use href="#i-plus"/></svg><span x-text="$t(q.label)"></span></a>
-      </template>
-    </div>
   </section>
 
-  <div class="grid grid-2" x-show="!loading && visibleSections.length" x-cloak>
-    <template x-for="s in visibleSections" :key="s.module + '/' + s.key">
-      <section class="card flush" :class="s.tone">
-        <div class="card-head">
-          <h2>
-            <span x-text="$t(s.module + '.work.' + s.key)"></span>
-            <span class="badge count" x-text="s.count"></span>
-            <details class="tip" x-show="tip(s)"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="tip(s)"></div></details>
-          </h2>
-          <small class="muted" x-text="$t('modules.' + s.module)"></small>
-        </div>
-        <template x-if="s.items.length">
-          <div>
-            <ul class="rows">
-              <template x-for="it in s.items" :key="it.number || it.id || it.url">
-                <li>
-                  <a class="trow" :href="safeUrl(it.url)">
-                    <!--# include virtual="/partials/work-maintenance.html" -->
-                    <!--# include virtual="/partials/work-documents.html" -->
-                    <!--# include virtual="/partials/work-review.html" -->
-                  </a>
-                </li>
-              </template>
-            </ul>
-            <a class="more" x-show="s.more_url" :href="safeUrl(s.more_url)" x-text="$t('home.see_all', {n: s.count})"></a>
-          </div>
-        </template>
-      </section>
-    </template>
-  </div>
-
-  <h2 class="mt-15" data-i18n="home.all_modules">All modules</h2>
-  <div class="module-cards">
-    <template x-for="m in readyModules" :key="m.key">
-      <a class="card module-card" :href="safeUrl(m.path)">
-        <h3><svg class="icon"><use :href="'#i-' + moduleIcon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span></h3>
-        <p class="muted m-0 mb-06" x-text="$t('modules.' + m.key + '_desc')"></p>
-        <span class="badge" :class="'level-' + m.level" x-text="$t('home.your_access', {level: $t('levels.' + m.level)})"></span>
-      </a>
-    </template>
-  </div>
+  <template x-for="s in visibleSections" :key="s.module + '/' + s.key">
+    <section x-show="!loading">
+      <h2 class="sect-head">
+        <span x-text="$t(s.module + '.work.' + s.key)"></span>
+        <span class="badge count" x-text="s.count"></span>
+        <details class="tip" x-show="tip(s)"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="tip(s)"></div></details>
+        <a x-show="s.more_url" :href="safeUrl(s.more_url)" x-text="$t('home.see_all', {n: s.count})"></a>
+      </h2>
+      <template x-if="s.module === 'maintenance' && s.items.length"><div><!--# include virtual="/partials/work-maintenance.html" --></div></template>
+      <template x-if="s.module === 'documents' && s.items.length"><div><!--# include virtual="/partials/work-documents.html" --></div></template>
+      <template x-if="s.module === 'review' && s.items.length"><div><!--# include virtual="/partials/work-review.html" --></div></template>
+    </section>
+  </template>
 </main>
 <script src="/assets/js/pages/documents/common.js"></script>
+<script src="/assets/js/pages/maintenance/common.js"></script>
 <script src="/assets/js/pages/home.js"></script>
 </body>
 </html>

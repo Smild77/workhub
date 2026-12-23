@@ -293,6 +293,7 @@ class ThemeCssTests(TestCase):
         light = next(t for t in self.tokens_of(':root[data-theme="light"]') if len(t) > 20)
         dark = next(t for t in self.tokens_of(':root[data-theme="dark"], .board-body') if len(t) > 20)
         fixed = {k for t in self.tokens_of(":root") for k in t}
-        defined = set(light) | fixed
-        self.assertEqual(sorted(used - defined - {"--tv-card"} - set(k for t in self.tokens_of(".board-body") for k in t)), [])
+        inside_one_component = {"--st", "--pie", "--b2", "--b3", "--swatch"}  # set by the rule or the page that uses them
+        defined = set(light) | fixed | inside_one_component
+        self.assertEqual(sorted(used - defined - set(k for t in self.tokens_of(".board-body") for k in t)), [])
         self.assertEqual(sorted(set(light) - set(dark)), [], "token missing in the dark palette")

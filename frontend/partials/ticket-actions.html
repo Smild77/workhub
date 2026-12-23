@@ -1,0 +1,32 @@
+<!-- What this person can do with the repair now. The surrounding x-data is maintTicketPage from ticket.js. -->
+<div class="actions" x-show="actionKeys.length" x-cloak>
+  <template x-for="k in actionKeys" :key="k">
+    <div>
+      <template x-if="k === 'complete'">
+        <div>
+          <a class="btn success block" :href="'/maintenance/complete.html?no=' + encodeURIComponent(t.number)" x-text="$t('maintenance.action.complete')"></a>
+          <p class="help muted m-0 mt-025 fs-sm" x-text="$t('maintenance.action_hint.complete')"></p>
+        </div>
+      </template>
+      <template x-if="!needsNote(k) && k !== 'complete'">
+        <div>
+          <button type="button" class="btn block" :class="btnStyle(k)" :disabled="busy" @click="run(k)" x-text="$t('maintenance.action.' + k)"></button>
+          <p class="help muted m-0 mt-025 fs-sm" x-show="hasHint(k)" x-text="hasHint(k) ? $t('maintenance.action_hint.' + k) : ''"></p>
+        </div>
+      </template>
+      <template x-if="needsNote(k)">
+        <div class="action-note">
+          <button type="button" class="btn block" :class="btnStyle(k)" @click="toggleNote(k)" x-text="$t('maintenance.action.' + k)"></button>
+          <form class="note-box mt-05" x-show="openNote === k" x-cloak @submit.prevent="run(k, noteText)" novalidate>
+            <div class="field" :class="{'has-error': noteError}">
+              <label :for="'note-' + k"><span x-text="$t('maintenance.note_label.' + k)"></span> <span class="req">*</span></label>
+              <textarea :id="'note-' + k" rows="2" x-model="noteText"></textarea>
+              <p class="error" x-show="noteError" x-text="noteError"></p>
+            </div>
+            <button class="btn" :class="k === 'reject' ? 'danger' : 'secondary'" type="submit" :disabled="busy" x-text="$t('maintenance.confirm_action', {label: $t('maintenance.action.' + k)})"></button>
+          </form>
+        </div>
+      </template>
+    </div>
+  </template>
+</div>

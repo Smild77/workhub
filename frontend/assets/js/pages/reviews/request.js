@@ -1,5 +1,6 @@
 // One review request: where it stands, stepper with every reviewer, versions, timeline and the actions the API allows.
-function reviewRequestPage() {
+// `number` is given when it is the side panel of the list; the page itself reads ?no= from the address.
+function reviewRequestPage(number) {
   var MARKS = { approved: "✓", changes: "↺", rejected: "✕", pending: "…", not_needed: "–" };
   return {
     no: "",
@@ -35,7 +36,8 @@ function reviewRequestPage() {
     init: function () {
       var self = this;
       var p = rv.params();
-      self.no = p.no || "";
+      self.no = number || p.no || "";
+      if (number) p = {};
       Alpine.store("me").load().then(function (me) {
         if (!me) return;
         if (!self.no) { self.loading = false; self.notFound = true; return; }
@@ -69,7 +71,7 @@ function reviewRequestPage() {
     // Show a RequestDetail (from GET or from any action) and reset the forms.
     render: function (t) {
       this.t = t;
-      document.title = t.number + " " + t.title;
+      if (!number) document.title = t.number + " " + t.title;
       this.turn = t.turn_options.length ? t.turn_options[0].assignment_id : 0;
       this.comment = "";
       this.dErrs = {};
@@ -138,6 +140,17 @@ function reviewRequestPage() {
       if (state === "done" && s.finished_at) return i18n.t("review.step.passed", { date: fmt.date(s.finished_at) });
       return "";
     },
+    // Side panel: who decides in this step ("A or B" when one of them is enough) and the files of the latest version.
+    stepPeople: function (s) {
+      var names = s.assignments.filter(function (a) { return a.decision !== "not_needed"; }).map(function (a) { return a.reviewer.name; });
+      return names.join(s.rule === "any" ? " " + i18n.t("review.or") + " " : ", ");
+    },
+    get latestFiles() {
+      var t = this.t;
+      var v = t ? t.versions.filter(function (x) { return x.version === t.version; })[0] : null;
+      return v ? v.files : [];
+    },
+
     decisionMark: function (d) { return MARKS[d] || "?"; },
     whoText: function (a) {
       if (a.decided_by && a.decided_by.id !== a.reviewer.id) return i18n.t("review.on_behalf", { by: a.decided_by.name, name: a.reviewer.name });
@@ -184,6 +197,7 @@ function reviewRequestPage() {
         function (t) {
           self.busy = false;
           self.render(t);
+          self.$dispatch("request-changed");
           Alpine.store("toast").show(i18n.t("review.toast." + decision));
           Alpine.store("bell").refresh();
         },
@@ -211,6 +225,7 @@ function reviewRequestPage() {
         function (t) {
           self.busy = false;
           self.render(t);
+          self.$dispatch("request-changed");
           Alpine.store("toast").show(i18n.t("review.toast.resubmit"));
           Alpine.store("bell").refresh();
         },
@@ -234,6 +249,7 @@ function reviewRequestPage() {
           function (t) {
             self.busy = false;
             self.render(t);
+            self.$dispatch("request-changed");
             Alpine.store("toast").show(i18n.t("review.toast.cancel"));
           },
           function (err) { self.failed(err); }

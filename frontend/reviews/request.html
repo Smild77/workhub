@@ -25,7 +25,7 @@
     <div class="page-head">
       <div class="minw-0">
         <h1 class="wrap-any" x-text="t.title"></h1>
-        <p class="sub row gap-035">
+        <p class="sub row gap-0-1">
           <span x-text="t.number"></span>
           <span class="badge" :class="'rs-' + t.status" x-text="$t('review.status.' + t.status)"></span>
           <span class="badge overdue" x-show="t.is_overdue" x-text="$t('review.overdue')"></span>
@@ -39,78 +39,11 @@
     <div class="grid grid-main">
       <div class="stack">
         <!-- Where it stands + what I can do -->
-        <section class="card" :class="{attention: can('decide') || can('resubmit')}">
+        <section class="card">
           <h2 x-text="$t('review.next.title')">Where it stands</h2>
           <p class="mb-075" :class="{'stuck-note': t.status === 'in_review' && rv.isOld(t)}" x-text="nextText"></p>
 
-          <!-- Decide -->
-          <form x-show="can('decide') && options.length" x-cloak @submit.prevent novalidate>
-            <h3 x-text="$t('review.decide.title')">Your decision</h3>
-            <p class="help muted m-0 mb-06" x-text="$t('review.decide.version', {n: t.version})"></p>
-            <div class="radio-row" x-show="options.length > 1" x-cloak role="radiogroup" :aria-label="$t('review.decide.as')">
-              <template x-for="o in options" :key="o.assignment_id">
-                <label :class="{on: turn === o.assignment_id}"><input type="radio" name="turn" :value="o.assignment_id" :checked="turn === o.assignment_id" @change="turn = o.assignment_id">
-                  <span x-text="o.on_behalf_of ? $t('review.decide.as_other', {name: o.on_behalf_of.name}) : $t('review.decide.as_me')"></span></label>
-              </template>
-            </div>
-            <p class="muted" x-show="options.length === 1 && options[0].on_behalf_of" x-cloak x-text="options.length === 1 && options[0].on_behalf_of ? $t('review.decide.for_other', {name: options[0].on_behalf_of.name}) : ''"></p>
-            <div class="field" :class="{'has-error': dErrs.comment}">
-              <label for="d_comment"><span x-text="$t('review.decide.comment')">Comment</span>
-                <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body"><span x-text="$t('review.decide.comment_tip')"></span> <a class="code-hl" href="/help.html#review" x-text="$t('review.read_guide')"></a></div></details></label>
-              <textarea id="d_comment" rows="3" x-model="comment" :placeholder="$t('review.decide.comment_ph')"></textarea>
-              <p class="error" x-show="dErrs.comment" x-text="dErrs.comment"></p>
-            </div>
-            <p class="error text-danger" x-show="dErrs.other" x-text="dErrs.other"></p>
-            <div class="decide-btns" x-show="confirm !== 'reject'">
-              <button type="button" class="btn success" :disabled="busy" @click="decide('approve')" x-text="$t('review.decision.approve')"></button>
-              <button type="button" class="btn secondary" :disabled="busy" @click="decide('changes')" x-text="$t('review.decision.changes')"></button>
-              <button type="button" class="btn danger" :disabled="busy" @click="decide('reject')" x-text="$t('review.decision.reject')"></button>
-            </div>
-            <div class="note-box action-note note-danger" x-show="confirm === 'reject'" x-cloak>
-              <p class="m-0 mb-05"><b x-text="$t('review.decision.reject_confirm')"></b></p>
-              <div class="btn-row">
-                <button type="button" class="btn danger" :disabled="busy" @click="decide('reject', true)" x-text="$t('review.decision.reject_yes')"></button>
-                <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('common.cancel')"></button>
-              </div>
-            </div>
-          </form>
-
-          <!-- Resubmit -->
-          <form x-show="can('resubmit')" x-cloak @submit.prevent="resubmit()" novalidate>
-            <h3 x-text="$t('review.resubmit.title')">Send a new version</h3>
-            <p class="help muted m-0 mb-06" x-text="$t('review.resubmit.help', {n: t.version + 1, step: stoppedStepName})"></p>
-            <div class="field" :class="{'has-error': rErrs.note}">
-              <label for="r_note" x-text="$t('review.resubmit.note')">What did you change?</label>
-              <textarea id="r_note" rows="3" x-model="rNote" :placeholder="$t('review.resubmit.note_ph')"></textarea>
-              <p class="error" x-show="rErrs.note" x-text="rErrs.note"></p>
-            </div>
-            <div class="field" :class="{'has-error': rErrs.files}">
-              <label for="r_files" x-text="$t('review.resubmit.files')">New files</label>
-              <input type="file" id="r_files" multiple :accept="rv.ACCEPT" @change="addFiles(rFiles, $event.target)">
-              <ul class="picked-files" x-show="rFiles.length" x-cloak>
-                <template x-for="(file, i) in rFiles" :key="i"><li><span x-text="file.name + ' · ' + rv.size(file.size)"></span><button type="button" class="btn ghost small" @click="rFiles.splice(i, 1)" :aria-label="$t('review.form.remove_file', {name: file.name})">×</button></li></template>
-              </ul>
-              <p class="error" x-show="rErrs.files" x-text="rErrs.files"></p>
-            </div>
-            <p class="error text-danger" x-show="rErrs.other" x-text="rErrs.other"></p>
-            <button class="btn" type="submit" :disabled="busy" x-text="$t('review.resubmit.send')"></button>
-          </form>
-
-          <!-- Cancel -->
-          <div x-show="can('cancel')" x-cloak :class="{'action-sep': (can('decide') && options.length) || can('resubmit')}">
-            <button type="button" class="btn ghost small" x-show="confirm !== 'cancel'" @click="confirm = 'cancel'" x-text="$t('review.cancel.button')"></button>
-            <div class="note-box" x-show="confirm === 'cancel'" x-cloak>
-              <p class="m-0 mb-05"><b x-text="$t('review.cancel.confirm')"></b></p>
-              <div class="field">
-                <label for="c_note" class="muted fw-500" x-text="$t('review.cancel.note')">Reason (optional)</label>
-                <textarea id="c_note" rows="2" x-model="cancelNote"></textarea>
-              </div>
-              <div class="btn-row">
-                <button type="button" class="btn danger" :disabled="busy" @click="cancel()" x-text="$t('review.cancel.yes')"></button>
-                <button type="button" class="btn ghost" @click="confirm = ''" x-text="$t('review.cancel.no')"></button>
-              </div>
-            </div>
-          </div>
+          <!--# include virtual="/partials/reviews-actions.html" -->
         </section>
 
         <!-- Details -->

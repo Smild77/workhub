@@ -88,7 +88,7 @@ class ThemeJsTests(SimpleTestCase):
         res = subprocess.run(["node", "-e", THEME_SCRIPT, str(theme)], capture_output=True, text=True, timeout=30, check=True)
         out = json.loads(res.stdout)
         self.assertEqual(out["default"], ["light", "system"])
-        self.assertEqual(out["afterSet"], ["dark", "dark", "#172033"])
+        self.assertEqual(out["afterSet"], ["dark", "dark", "#101512"])
         self.assertEqual(out["afterReload"], ["dark", "dark"])
         self.assertEqual(out["profileIgnored"], "dark")
         self.assertEqual(out["profileUsed"], "dark")

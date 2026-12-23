@@ -8,9 +8,13 @@
       <button type="button" class="top-btn side-toggle" @click="toggleSide()" :aria-expanded="sideOpen" :title="sideLabel" :aria-label="sideLabel"><svg class="icon"><use href="#i-sidebar"/></svg></button>
     </div>
     <nav class="modnav" data-i18n-aria-label="nav.modules">
-      <a href="/" :class="{active: isHome()}" :title="sideTip($t('nav.my_work'))"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="nav.my_work">My work</span></a>
-      <template x-for="m in readyModules" :key="m.key">
-        <a :href="safeUrl(m.path)" :class="{active: isActive(m)}" :title="sideTip($t('modules.' + m.key))"><svg class="icon"><use :href="icon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span></a>
+      <div class="nav-title" data-i18n="nav.groups.work">Work</div>
+      <a href="/" :class="{active: isHome()}" :title="sideTip($t('nav.my_work'))"><svg class="icon"><use href="#i-tasks"/></svg><span data-i18n="nav.my_work">My work</span></a>
+      <template x-for="i in menu" :key="i.path">
+        <div>
+          <div class="nav-title" x-show="i.group" x-text="i.group"></div>
+          <a :href="safeUrl(i.path)" :class="{active: i.active}" :title="sideTip(i.label)"><svg class="icon"><use :href="i.icon"/></svg><span x-text="i.label"></span></a>
+        </div>
       </template>
     </nav>
     <span class="spacer"></span>
@@ -21,12 +25,23 @@
       </a>
       <a class="top-btn hide-mobile" href="/help.html" data-i18n-title="nav.help" data-i18n-aria-label="nav.help"><svg class="icon"><use href="#i-help"/></svg><span class="side-label" data-i18n="nav.help">Help</span></a>
       <button type="button" class="top-btn theme-toggle" @click="cycleTheme()" :title="themeLabel" :aria-label="themeLabel"><svg class="icon"><use :href="themeIcon"/></svg></button>
+      <details class="look-menu">
+        <summary class="top-btn" data-i18n-title="theme.accent" data-i18n-aria-label="theme.accent"><svg class="icon"><use href="#i-palette"/></svg></summary>
+        <div class="menu" role="group" data-i18n-aria-label="theme.accent">
+          <b data-i18n="theme.accent">Main colour</b>
+          <div class="swatches">
+            <template x-for="c in accents" :key="c.key">
+              <button type="button" :style="'--swatch:' + c.hex" :aria-pressed="accentPick === c.own" :title="$t('theme.accents.' + c.key)" :aria-label="$t('theme.accents.' + c.key)" @click="pickAccent(c.own)"></button>
+            </template>
+          </div>
+        </div>
+      </details>
       <div class="lang-switch" role="group" data-i18n-aria-label="nav.language">
         <button type="button" :class="{active: lang === 'th'}" :aria-pressed="lang === 'th'" @click="switchLang('th')">TH</button>
         <button type="button" :class="{active: lang === 'en'}" :aria-pressed="lang === 'en'" @click="switchLang('en')">EN</button>
       </div>
       <details class="user-menu" x-show="me" x-cloak>
-        <summary class="top-btn" data-i18n-aria-label="nav.profile" :title="sideTip(me && me.display_name)"><svg class="icon"><use href="#i-user"/></svg><span class="user-name side-label hide-mobile" x-text="me && me.display_name"></span></summary>
+        <summary class="top-btn" data-i18n-aria-label="nav.profile" :title="sideTip(me && me.display_name)"><span class="avatar" x-text="me && (me.display_name || '').trim().charAt(0)"></span><span class="user-name side-label hide-mobile"><span x-text="me && me.display_name"></span><span class="user-role" x-text="me && me.groups.join(', ')"></span></span></summary>
         <div class="menu">
           <div class="menu-head"><span x-text="me && me.display_name"></span><template x-if="me && me.groups.length"><span><br><span x-text="me.groups.join(', ')"></span></span></template></div>
           <a href="/profile.html" data-i18n="nav.profile">Profile</a>
@@ -49,7 +64,7 @@
   </div>
   <!-- Phone: bottom tabs instead of the side menu (only modules that are ready and allowed) -->
   <nav class="tabbar" x-show="me && readyModules.length" x-cloak data-i18n-aria-label="nav.modules">
-    <a href="/" :class="{active: isHome()}"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="nav.my_work">My work</span></a>
+    <a href="/" :class="{active: isHome()}"><svg class="icon"><use href="#i-tasks"/></svg><span data-i18n="nav.my_work">My work</span></a>
     <template x-for="m in readyModules" :key="'t' + m.key">
       <a :href="safeUrl(m.path)" :class="{active: isActive(m)}"><svg class="icon"><use :href="icon(m.key)"/></svg><span x-text="$t('modules.' + m.key)"></span></a>
     </template>

@@ -1,30 +1,21 @@
-<!-- Review request rows. The page provides `rows` (array of RequestItem). -->
-<ul class="rows">
-  <template x-for="it in rows" :key="it.number">
-    <li>
-      <a class="trow" :href="'/reviews/request.html?no=' + encodeURIComponent(it.number)">
-        <div class="t-main">
-          <div class="t-title"><span class="t-num" x-text="it.number"></span><span x-text="it.title"></span></div>
-          <div class="t-meta">
-            <span x-text="$t('review.by', {name: it.submitter.name})"></span>
-            <span x-show="it.route" x-text="it.route ? it.route.name : ''"></span>
-            <span x-show="it.version > 1" x-text="$t('review.version_n', {n: it.version})"></span>
-            <span x-show="it.due_date" x-text="$t('review.due', {date: $fmt.date(it.due_date)})"></span>
-          </div>
-          <div class="t-wait" :class="{old: rv.isOld(it)}">
-            <template x-if="it.status === 'in_review'"><span><span x-text="$t('review.waiting_on', {names: it.waiting_on.join(', ')})"></span> · <b x-text="rv.days(rv.daysSince(it.waiting_since))"></b></span></template>
-            <template x-if="it.status === 'changes'"><span x-text="$t('review.waiting_submitter', {name: it.submitter.name})"></span></template>
-          </div>
-        </div>
-        <div class="t-side">
-          <span class="t-badges">
-            <span class="badge turn" x-show="it.my_turn" x-text="rv.isDelegate(it) ? $t('review.your_turn_delegate') : $t('review.your_turn')"></span>
-            <span class="badge overdue" x-show="it.is_overdue" x-text="$t('review.overdue')"></span>
-            <span class="badge" :class="'rs-' + it.status" x-text="$t('review.status.' + it.status)"></span>
-          </span>
-          <span class="t-age" :title="$t('review.sent_at', {when: $fmt.datetime(it.created_at)})" x-text="$fmt.ago(it.created_at)"></span>
-        </div>
-      </a>
-    </li>
-  </template>
-</ul>
+<!-- Review list. The page provides `rows` (array of RequestItem). A page with a side panel also has `sel` (the opened
+     number) and listens to the "row-open" event; everywhere else a row is just a link. -->
+<table class="table list requests">
+  <thead><tr>
+    <th class="w-no" x-text="$t('review.col.number')"></th><th x-text="$t('review.col.title')"></th>
+    <th class="w-who" x-text="$t('review.col.submitter')"></th><th class="w-place" x-text="$t('review.col.waiting_on')"></th>
+    <th class="w-due" x-text="$t('review.col.waited')"></th><th class="w-state" x-text="$t('review.col.status')"></th>
+  </tr></thead>
+  <tbody>
+    <template x-for="it in rows" :key="it.number">
+      <tr :class="{sel: $data.sel === it.number}" @click="$dispatch('row-open', {no: it.number, click: $event})">
+        <td class="c-no" x-text="it.number" :title="$t('review.sent_at', {when: $fmt.datetime(it.created_at)})"></td>
+        <td class="c-title"><a :href="'/reviews/request.html?no=' + encodeURIComponent(it.number)"><span x-text="it.title"></span></a></td>
+        <td x-text="it.submitter.name"></td>
+        <td class="sub" :class="{none: it.status !== 'in_review' && it.status !== 'changes'}" x-text="it.status === 'in_review' ? it.waiting_on.join(', ') : it.status === 'changes' ? it.submitter.name : '-'"></td>
+        <td :class="{late: rv.isOld(it) || it.is_overdue, none: it.status !== 'in_review'}" :title="it.is_overdue ? $t('review.overdue') : null" x-text="it.status === 'in_review' ? rv.days(rv.daysSince(it.waiting_since)) : '-'"></td>
+        <td class="c-state"><span class="badge" :class="'rs-' + it.status + (it.my_turn ? ' turn' : '')" x-text="it.my_turn ? (rv.isDelegate(it) ? $t('review.your_turn_delegate') : $t('review.your_turn')) : $t('review.status.' + it.status)"></span></td>
+      </tr>
+    </template>
+  </tbody>
+</table>

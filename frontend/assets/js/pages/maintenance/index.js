@@ -17,6 +17,7 @@ function maintIndexPage() {
     dash: null,
     machines: [],
     people: [],
+    sel: "", // the repair opened in the side panel (wide screens only)
     _seq: 0,
 
     init: function () {
@@ -85,6 +86,7 @@ function maintIndexPage() {
         function (r) {
           if (seq !== self._seq) return;
           self.rows = r.items;
+          self.sel = whPanel.keep(self.sel, r.items);
           self.pages = r.pages;
           self.page = r.page;
           self.loading = false;
@@ -93,6 +95,9 @@ function maintIndexPage() {
         function (err) { if (seq !== self._seq) return; self.loading = false; self.error = errorText(err); }
       );
     },
+
+    open: function (e) { if (whPanel.take(e.click)) this.sel = e.no; },
+    closePanel: function () { this.sel = ""; whPanel.closed(); },
 
     // A filter changed: back to page 1.
     apply: function () { this.page = 1; this.writeUrl(); return this.load(); },

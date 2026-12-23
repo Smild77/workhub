@@ -14,7 +14,8 @@
     "next": "Next",
     "page_of": "Page {page} of {pages}",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "send": "Send"
   },
   "nav": {
     "my_work": "My work",
@@ -30,7 +31,13 @@
     "health": "System health",
     "logout": "Log out",
     "audit": "Audit log",
-    "users": "Users"
+    "users": "Users",
+    "groups": {
+      "work": "Work",
+      "documents": "Documents",
+      "plant": "Plant",
+      "more": "More"
+    }
   },
   "auth": {
     "login_title": "Log in · WorkHub",
@@ -43,7 +50,6 @@
     "change_old": "Password you were given"
   },
   "home": {
-    "hello": "Hello {name}",
     "waiting": "{n} items are waiting for you",
     "nothing_waiting": "Nothing is waiting for you right now 👍",
     "report_repair": "Report a repair",
@@ -55,12 +61,12 @@
     "welcome_3": "See a ? button anywhere? Tap it for an explanation. Read everything in the",
     "welcome_ok": "Got it",
     "see_all": "See all {n} items →",
-    "all_modules": "All modules",
-    "your_access": "Your access: {level}",
     "new_review": "New review request",
     "fill_form": "Fill a form",
     "all_clear_title": "All clear",
-    "all_clear_lead": "Nothing is waiting for you. Start something new below."
+    "all_clear_lead": "Nothing is waiting for you. Start something new below.",
+    "stopped": "Machine is stopped, nobody has accepted the job",
+    "stopped_open": "Open the job"
   },
   "notifications": {
     "title": "Notifications",
@@ -633,7 +639,30 @@
       "due_date": "due date",
       "assignee": "technician"
     },
-    "cancel_confirm": "Cancel this repair request?"
+    "cancel_confirm": "Cancel this repair request?",
+    "col": {
+      "number": "No.",
+      "title": "Problem",
+      "place": "Machine / area",
+      "technician": "Technician",
+      "due": "Due",
+      "status": "Status"
+    },
+    "status_short": {
+      "new": "New",
+      "accepted": "Accepted",
+      "in_progress": "In repair",
+      "waiting_parts": "Needs parts",
+      "done": "To check",
+      "closed": "Closed",
+      "cancelled": "Cancelled"
+    },
+    "nobody": "Nobody yet",
+    "no_due": "No date",
+    "days_late": "{n} days late",
+    "tomorrow": "Tomorrow",
+    "open_full": "Open the full page",
+    "today": "Today"
   },
   "audit": {
     "title": "Audit log",
@@ -985,7 +1014,18 @@
       "changes_needed": "A reviewer asked for changes. Fix it and press 'Send new version'.",
       "my_waiting": "Requests you sent that are still in review, with who they wait on and for how many days.",
       "stuck": "Requests where the reviewer has not decided for longer than the set number of days. Nudge them, or replace the reviewer."
-    }
+    },
+    "col": {
+      "number": "No.",
+      "title": "Subject",
+      "submitter": "Sent by",
+      "step": "Waiting at step",
+      "waiting_on": "Waiting on",
+      "waited": "Waited",
+      "status": "Status"
+    },
+    "or": "or",
+    "open_full": "Open the full page"
   },
   "documents": {
     "title": "Document forms",
@@ -1044,7 +1084,7 @@
       "search_ph": "Number, subject or requester"
     },
     "range": {
-      "all": "All",
+      "all": "Any date",
       "today": "Today",
       "week": "This week",
       "month": "This month",
@@ -1307,6 +1347,14 @@
       "changes_needed": "A reviewer asked for changes. Open it, fix it and send it again.",
       "my_drafts": "Saved but not sent. Open it to carry on or send it.",
       "in_review": "Sent and waiting for the reviewers. It also says who it is stuck with and for how many days."
+    },
+    "col": {
+      "number": "No.",
+      "title": "Subject",
+      "waiting_on": "Waiting on",
+      "amount": "Amount",
+      "date": "Date",
+      "status": "Status"
     }
   },
   "confirm": {
@@ -1317,7 +1365,14 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark",
-    "label": "Theme: {mode} (tap to change)"
+    "label": "Theme: {mode} (tap to change)",
+    "accent": "Main colour (this browser only)",
+    "accents": {
+      "company": "Company colour",
+      "blue": "Blue",
+      "teal": "Teal",
+      "slate": "Slate"
+    }
   },
   "form": {
     "draft_saved": "Draft kept on this device",

@@ -1,0 +1,43 @@
+<!-- The opened repair next to the list. The surrounding x-data is maintTicketPage(number) from ticket.js. -->
+<div class="panel">
+  <div class="panel-top"><span x-text="no"></span>
+    <button type="button" class="btn ghost small" @click="$dispatch('panel-close')" :title="$t('common.close')" :aria-label="$t('common.close')"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="err-box m-0" x-show="error" x-cloak role="alert" x-text="error"></div>
+  <div class="skeleton" x-show="loading && !t" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+  <template x-if="t">
+    <div class="panel">
+      <h2 class="wrap-any" x-text="t.title"></h2>
+      <p class="prewrap" x-show="t.description" x-text="t.description"></p>
+      <!--# include virtual="/partials/ticket-actions.html" -->
+      <hr>
+      <dl class="kv">
+        <dt x-text="$t('maintenance.col.status')"></dt><dd><span class="badge" :class="'s-' + t.status" x-text="$t('maintenance.status.' + t.status)"></span></dd>
+        <dt x-text="$t('maintenance.info.priority')"></dt><dd><span class="prio" :class="'p-' + t.priority" aria-hidden="true"></span> <span x-text="$t('maintenance.priority.' + t.priority)"></span></dd>
+        <dt x-text="$t('maintenance.info.machine')"></dt>
+        <dd><template x-if="t.machine"><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(t.machine.code)" x-text="t.machine.code + ' ' + t.machine.name"></a></template><span x-show="!t.machine" x-text="t.location || '-'"></span></dd>
+        <dt x-text="$t('maintenance.info.reporter')"></dt><dd x-text="t.reporter.name"></dd>
+        <dt x-text="$t('maintenance.info.technician')"></dt><dd :class="{muted: !t.assignee}" x-text="t.assignee ? t.assignee.name : $t('maintenance.info.none_yet')"></dd>
+        <dt x-text="$t('maintenance.info.due')"></dt><dd :class="{'text-danger': t.is_overdue, muted: !t.due_date}" x-text="t.due_date ? $fmt.date(t.due_date) + (t.is_overdue ? ' (' + mx.due(t) + ')' : '') : $t('maintenance.info.no_due')"></dd>
+      </dl>
+      <hr>
+      <div>
+        <h3 x-text="$t('maintenance.timeline.title')"></h3>
+        <ul class="timeline">
+          <template x-for="e in t.events.slice(0, 4)" :key="e.id">
+            <li :class="'k-' + e.kind">
+              <div><b x-text="e.actor || $t('maintenance.system')"></b> <span x-text="mx.eventText(e)"></span></div>
+              <div class="ev-time" x-text="$fmt.ago(e.created_at)" :title="$fmt.datetime(e.created_at)"></div>
+              <div class="ev-note" x-show="e.note" x-text="e.note"></div>
+            </li>
+          </template>
+        </ul>
+      </div>
+      <form class="input-row" x-show="can('comment')" x-cloak @submit.prevent="sendComment()" novalidate>
+        <input type="text" x-model="commentText" :placeholder="$t('maintenance.comment.placeholder')" :aria-label="$t('maintenance.comment.label')">
+        <button class="btn secondary" type="submit" :disabled="busy" x-text="$t('common.send')"></button>
+        <p class="error text-danger m-0" x-show="cErrs.text" x-text="cErrs.text"></p>
+      </form>
+      <a :href="'/maintenance/ticket.html?no=' + encodeURIComponent(t.number)" x-text="$t('maintenance.open_full')"></a>
+    </div>
+  </template>
+</div>

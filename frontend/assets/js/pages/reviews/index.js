@@ -15,6 +15,7 @@ function reviewIndexPage() {
     error: "",
     dash: null,
     routes: [],
+    sel: "", // the request opened in the side panel (wide screens only)
     _seq: 0,
 
     init: function () {
@@ -80,6 +81,7 @@ function reviewIndexPage() {
         function (r) {
           if (seq !== self._seq) return;
           self.rows = r.items;
+          self.sel = whPanel.keep(self.sel, r.items);
           self.pages = r.pages;
           self.page = r.page;
           self.loading = false;
@@ -88,6 +90,9 @@ function reviewIndexPage() {
         function (err) { if (seq !== self._seq) return; self.loading = false; self.rows = []; self.error = errorText(err); }
       );
     },
+
+    open: function (e) { if (whPanel.take(e.click)) this.sel = e.no; },
+    closePanel: function () { this.sel = ""; whPanel.closed(); },
 
     apply: function () { this.page = 1; this.writeUrl(); return this.load(); },
     // Another box: the other filters stay (they are only narrowing the search).

@@ -1,0 +1,27 @@
+<!-- The opened request next to the list. The surrounding x-data is reviewRequestPage(number) from request.js. -->
+<div class="panel">
+  <div class="panel-top"><span x-text="no"></span>
+    <button type="button" class="btn ghost small" @click="$dispatch('panel-close')" :title="$t('common.close')" :aria-label="$t('common.close')"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="err-box m-0" x-show="error" x-cloak role="alert" x-text="error"></div>
+  <div class="skeleton" x-show="loading && !t" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
+  <template x-if="t">
+    <div class="panel">
+      <div><h2 class="wrap-any m-0" x-text="t.title"></h2><span class="muted" x-text="$t('review.by', {name: t.submitter.name})"></span></div>
+      <p class="prewrap" x-show="t.description" x-text="t.description"></p>
+      <ul class="file-lines" x-show="latestFiles.length">
+        <template x-for="f in latestFiles" :key="f.id"><li><a :href="safeUrl(f.url)" target="_blank" rel="noopener"><svg class="icon"><use href="#i-forms"/></svg><span x-text="f.name"></span></a></li></template>
+      </ul>
+      <hr>
+      <ol class="route-lines" :aria-label="$t('review.progress.title')">
+        <li><span class="ring done" aria-hidden="true"></span><b x-text="$t('review.col.submitter')"></b><span x-text="t.submitter.name"></span></li>
+        <template x-for="s in t.steps" :key="s.order">
+          <li :class="{muted: stepState(s) === 'skipped'}"><span class="ring" :class="stepState(s)" aria-hidden="true"></span><b x-text="s.name"></b><span x-text="stepPeople(s)"></span></li>
+        </template>
+      </ol>
+      <p class="muted" x-text="nextText"></p>
+      <hr>
+      <!--# include virtual="/partials/reviews-actions.html" -->
+      <a :href="'/reviews/request.html?no=' + encodeURIComponent(t.number)" x-text="$t('review.open_full')"></a>
+    </div>
+  </template>
+</div>

@@ -3,7 +3,8 @@
  * Loaded synchronously at the top of partials/head.html (the CSP forbids inline scripts).
  *
  *   localStorage "wh-theme"   = "system" | "light" | "dark"   (this browser's choice, wins)
- *   localStorage "wh-accent"  = "#rrggbb"                      (cached from /api/config)
+ *   localStorage "wh-accent"  = "#rrggbb"                      (company colour, cached from /api/config)
+ *   localStorage "wh-accent-own" = "#rrggbb"                   (picked in the menu for this browser, wins)
  *   <html data-theme="light|dark">  the theme that is shown now
  *   <html data-theme-pref="system|light|dark">  what the user picked
  * After /api/me answers, ui.js calls whTheme.fromProfile(me.theme): used only when this browser has
@@ -14,8 +15,10 @@
 
   var KEY = "wh-theme";
   var ACCENT_KEY = "wh-accent";
+  var OWN_KEY = "wh-accent-own";
+  var DEFAULT_ACCENT = "#1d7349"; // = --accent in app.css
   var MODES = ["system", "light", "dark"];
-  var BAR = { light: "#ffffff", dark: "#172033" }; // <meta name="theme-color"> per theme (= --header)
+  var BAR = { light: "#f7f9f8", dark: "#101512" }; // <meta name="theme-color"> per theme (= --header)
   var root = document.documentElement;
   var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   var listeners = [];
@@ -49,6 +52,8 @@
 
   function validHex(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v); }
 
+  function showAccent() { root.style.setProperty("--accent", whTheme.accentPick() || whTheme.companyAccent()); }
+
   var whTheme = {
     modes: MODES,
     pref: function () { return stored() || "system"; },
@@ -70,15 +75,18 @@
     setAccent: function (hex) {
       if (!validHex(hex)) return;
       write(ACCENT_KEY, hex);
-      root.style.setProperty("--accent", hex);
+      showAccent();
     },
+    companyAccent: function () { var hex = read(ACCENT_KEY); return validHex(hex) ? hex : DEFAULT_ACCENT; },
+    accentPick: function () { var hex = read(OWN_KEY); return validHex(hex) ? hex : ""; },
+    // "" goes back to the company colour.
+    pickAccent: function (hex) { write(OWN_KEY, validHex(hex) ? hex : ""); showAccent(); },
   };
   window.whTheme = whTheme;
 
   // Before first paint.
   apply(whTheme.pref());
-  var accent = read(ACCENT_KEY);
-  if (validHex(accent)) root.style.setProperty("--accent", accent);
+  showAccent();
 
   // System mode follows the operating system live.
   if (media) {
@@ -90,6 +98,7 @@
   // Other tab changed the choice.
   window.addEventListener("storage", function (e) {
     if (e.key === KEY) apply(whTheme.pref());
+    if (e.key === OWN_KEY) showAccent();
   });
 
   // Printing is always on the light palette (also covered in CSS for browsers without these events).

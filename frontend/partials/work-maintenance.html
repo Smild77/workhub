@@ -1,18 +1,20 @@
-<!-- A repair ticket row inside a "My work" box (home). `it` = item from /api/me/work, `s` = the box. -->
-<template x-if="s.module === 'maintenance'"><div class="t-main">
-                      <div class="t-title"><span class="t-num" x-text="it.number || ''"></span><span x-text="it.title || it.label || ''"></span></div>
-                      <div class="t-meta">
-                        <span x-show="it.place" x-text="it.place"></span>
-                        <span x-show="it.assignee" x-text="$t('maintenance.technician', {name: it.assignee})"></span>
-                        <span x-show="!it.assignee && it.status === 'new'" x-text="$t('maintenance.unassigned')"></span>
-                        <span x-show="it.due_date" x-text="$t('maintenance.due', {date: $fmt.date(it.due_date)})"></span>
-                      </div>
-                    </div></template>
-                    <template x-if="s.module === 'maintenance'"><div class="t-side" x-show="it.status">
-                      <span class="t-badges">
-                        <span class="badge" :class="'p-' + it.priority" x-show="it.priority >= 3" x-text="$t('maintenance.priority.' + it.priority)"></span>
-                        <span class="badge overdue" x-show="it.is_overdue" x-text="$t('maintenance.overdue')"></span>
-                        <span class="badge" :class="'s-' + it.status" x-text="$t('maintenance.status.' + it.status)"></span>
-                      </span>
-                      <span class="t-age" :class="{old: it.is_active && it.age_days >= 3}" :title="$t('maintenance.reported_at', {when: $fmt.datetime(it.created_at)})" x-text="age(it)"></span>
-                    </div></template>
+<!-- Repairs inside a "My work" section (home). `s` = the section, s.items = items from /api/me/work. -->
+<table class="table list">
+  <thead><tr>
+    <th class="w-no" x-text="$t('maintenance.col.number')"></th><th x-text="$t('maintenance.col.title')"></th>
+    <th class="w-place" x-text="$t('maintenance.col.place')"></th><th class="w-who" x-text="$t('maintenance.col.technician')"></th>
+    <th class="w-due" x-text="$t('maintenance.col.due')"></th><th class="w-state" x-text="$t('maintenance.col.status')"></th>
+  </tr></thead>
+  <tbody>
+    <template x-for="it in s.items" :key="it.number">
+      <tr>
+        <td class="c-no" x-text="it.number" :title="$t('maintenance.reported_at', {when: $fmt.datetime(it.created_at)})"></td>
+        <td class="c-title"><a :href="safeUrl(it.url)"><span class="prio" :class="'p-' + it.priority" role="img" :aria-label="$t('maintenance.priority.' + it.priority)" :title="$t('maintenance.priority.' + it.priority)"></span><span x-text="it.title"></span></a></td>
+        <td class="sub" x-text="it.place"></td>
+        <td :class="{none: !it.assignee}" x-text="it.assignee || $t('maintenance.nobody')"></td>
+        <td :class="{late: it.is_overdue, none: !it.due_date}" x-text="mx.due(it)"></td>
+        <td class="c-state"><span class="badge" :class="'s-' + it.status" x-text="$t('maintenance.status_short.' + it.status)"></span></td>
+      </tr>
+    </template>
+  </tbody>
+</table>
