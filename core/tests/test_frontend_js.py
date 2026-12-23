@@ -95,3 +95,80 @@ class ThemeJsTests(SimpleTestCase):
         self.assertEqual(out["systemFollowsOs"], "dark")
         self.assertEqual(out["cycle"], ["light", "dark", "system"])
         self.assertEqual(out["badStored"], "system")
+
+
+SIDE_SCRIPT = r"""
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[1], "utf8");
+function boot(store, wide) {
+  const attrs = {};
+  const media = { matches: wide, addEventListener(_e, fn) { this.fn = fn; } };
+  const win = {
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    matchMedia: () => media,
+  };
+  const root = { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] };
+  new Function("window", "document", src)(win, { documentElement: root });
+  return { side: win.whSide, now: () => attrs["data-side"], resize(w) { media.matches = w; media.fn(); } };
+}
+const out = {};
+const store = {};
+let page = boot(store, true);
+out.first = page.now();
+page.side.toggle();
+out.collapsed = [page.now(), store["wh-side"]];
+out.nextPage = boot(store, true).now();
+page.resize(false); page.side.toggle();
+out.narrowOpen = [page.now(), page.side.isOver(), store["wh-side"]];
+page.side.close(); page.resize(true);
+out.wideAgain = page.now();
+out.narrowStart = boot({ "wh-side": "open" }, false).now();
+console.log(JSON.stringify(out));
+"""
+
+
+@skipUnless(shutil.which("node"), "node is not installed")
+class SideMenuJsTests(SimpleTestCase):
+    def test_choice_is_kept_on_wide_screens_only(self):
+        js = Path(settings.BASE_DIR) / "frontend/assets/js/sidebar.js"
+        out = subprocess.run(["node", "-e", SIDE_SCRIPT, str(js)], capture_output=True, text=True, timeout=30, check=True).stdout
+        self.assertEqual(json.loads(out), {
+            "first": "open",
+            "collapsed": ["closed", "closed"],
+            "nextPage": "closed",
+            "narrowOpen": ["open", True, "closed"],
+            "wideAgain": "closed",
+            "narrowStart": "closed",
+        })
+
+
+I18N_SCRIPT = r"""
+const fs = require("fs");
+const src = fs.readFileSync(process.argv[1], "utf8");
+const late = { textContent: "My work", getAttribute: () => "nav.my_work" }; // further down the page
+const found = [];
+const waiting = [];
+const doc = {
+  readyState: "loading",
+  documentElement: { classList: { add() {}, remove() {} }, lang: "" },
+  addEventListener: (name, fn) => { if (name === "readystatechange") waiting.push(fn); },
+  querySelectorAll: (q) => (q === "[data-i18n]" ? found : []),
+};
+const win = { localStorage: { getItem: () => null, setItem() {} } };
+const fetch = async () => ({ ok: true, json: async () => ({ nav: { my_work: "งานของฉัน" } }) });
+new Function("window", "document", "fetch", "setTimeout", "clearTimeout", src)(win, doc, fetch, () => 0, () => {});
+setImmediate(() => { // the translations are here, the rest of the page arrives now
+  found.push(late);
+  doc.readyState = "interactive";
+  waiting.forEach((fn) => fn());
+  setImmediate(() => console.log(late.textContent));
+});
+"""
+
+
+@skipUnless(shutil.which("node"), "node is not installed")
+class TranslationOrderTests(SimpleTestCase):
+    def test_elements_read_after_the_translations_are_translated_too(self):
+        js = Path(settings.BASE_DIR) / "frontend/assets/js/i18n.js"
+        out = subprocess.run(["node", "-e", I18N_SCRIPT, str(js)], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.stdout.strip(), "งานของฉัน", out.stderr)

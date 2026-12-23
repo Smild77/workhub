@@ -8,7 +8,7 @@ There are three modules right now:
 - **Document review.** Send a document through a chain of reviewers, step by step, and always know whose desk it's sitting on.
 - **Document forms.** Fill in the company's own Word/Excel forms in the browser, download the filled file to print, and send it for review if the form needs approval.
 
-The UI is in Thai and English (switch with TH | EN in the top bar), works on phones, and has a light and dark theme. Dates show in the Buddhist calendar when the UI is in Thai.
+The UI is in Thai and English (switch with TH | EN in the menu), works on phones, and has a light and dark theme. Dates show in the Buddhist calendar when the UI is in Thai.
 
 ## Trying it out
 

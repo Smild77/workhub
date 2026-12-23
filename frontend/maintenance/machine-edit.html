@@ -17,7 +17,7 @@
     <div class="field" :class="{'has-error': errs.code}">
       <label for="m_code"><span data-i18n="maintenance.machines.code">Code</span> <span class="req">*</span></label>
       <input type="text" id="m_code" x-model="f.code" maxlength="30" autocapitalize="characters" @input="f.code = f.code.toUpperCase()">
-      <p class="help" data-i18n="maintenance.machine_form.code_help">Used in links and the QR code. Use English letters, numbers and dashes, e.g. CNC-01.</p>
+      <p class="help" data-i18n="maintenance.machine_form.code_help">Used in links and the QR code. Use English letters, numbers and dashes, e.g. MIX-01.</p>
       <p class="error" x-show="errs.code" x-text="errs.code"></p>
     </div>
     <div class="field" :class="{'has-error': errs.name}">

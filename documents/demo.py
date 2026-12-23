@@ -38,8 +38,8 @@ GROUP_LEVELS = {
 NO_ACCESS_GROUPS = ["จอแสดงผล"]
 
 DEPARTMENTS = {
-    "somchai": "ฝ่ายผลิต",
-    "malee": "ฝ่ายผลิต",
+    "somchai": "ผสมยา",
+    "malee": "บรรจุ",
     "wichai": "ซ่อมบำรุง",
     "anan": "ซ่อมบำรุง",
     "prasert": "ซ่อมบำรุง",
@@ -230,7 +230,7 @@ def seed(users: dict, groups: dict) -> None:
     # 1-2. Drafts nobody sent yet.
     since = timezone.now()
     d = create("somchai", "FN-01", "เบิกค่าน้ำมันรถส่งของ เดือนนี้", expense(
-        pay_to="ปั๊มน้ำมันหน้านิคม", purpose="ค่าน้ำมันรถกระบะส่งของ 4 ครั้ง", item_1="น้ำมันดีเซล 4 ครั้ง", amount_1="3200",
+        pay_to="ปั๊มน้ำมันหน้าโรงงาน", purpose="ค่าน้ำมันรถกระบะส่งของ 4 ครั้ง", item_1="น้ำมันดีเซล 4 ครั้ง", amount_1="3200",
     ))
     _backdate(d, 0.1, 0.1, since)
     since = timezone.now()
@@ -247,10 +247,10 @@ def seed(users: dict, groups: dict) -> None:
 
     # 4. Stuck at accounting for 4 days.
     since = timezone.now()
-    d = create("malee", "PO-01", "ขอซื้อถุงมือและแว่นนิรภัย", {
+    d = create("malee", "PO-01", "ขอซื้อถุงมือและหมวกคลุมผม", {
         "vendor": "บริษัท เซฟตี้ซัพพลาย จำกัด", "need_by": (today + timedelta(days=7)).isoformat(),
-        "item_1": "ถุงมือผ้าเคลือบยาง", "qty_1": "60", "price_1": "35",
-        "item_2": "แว่นนิรภัย", "qty_2": "30", "price_2": "48.50",
+        "item_1": "ถุงมือไนไตร (กล่อง 100 ชิ้น)", "qty_1": "20", "price_1": "135",
+        "item_2": "หมวกคลุมผม (แพ็ก 100 ชิ้น)", "qty_2": "10", "price_2": "88.50",
     }, submit=True)
     decide("prasert", d, comment="ตามจำนวนพนักงานแล้ว")
     _backdate(d, 6, 4, since)
@@ -299,15 +299,15 @@ def seed(users: dict, groups: dict) -> None:
     # 9. Cancelled by the requester while it was being reviewed.
     since = timezone.now()
     d = create("somchai", "FN-01", "เบิกค่าอาหารทำงานล่วงเวลา", expense(
-        pay_to="ร้านข้าวต้มนิคม", purpose="อาหารพนักงานทำโอที", item_1="ข้าวกล่อง 20 กล่อง", amount_1="1000",
+        pay_to="ร้านข้าวต้มหน้าโรงงาน", purpose="อาหารพนักงานทำโอที", item_1="ข้าวกล่อง 20 กล่อง", amount_1="1000",
     ), submit=True)
     services.cancel(users["somchai"], Document.objects.get(pk=d.pk), note="ส่งผิดหมวด จะส่งใหม่")
     _backdate(d, 4, 3, since)
 
     # 10. A memo without a review route: done as soon as it is sent.
     since = timezone.now()
-    d = create("wichai", "GN-01", "แจ้งหยุดซ่อมบำรุงเครื่องฉีดวันเสาร์", {
-        "to_whom": "ทุกแผนก", "body": "ขอแจ้งหยุดเครื่องฉีด INJ-02 วันเสาร์นี้ 08.00-17.00 น. เพื่อเปลี่ยนชุดฮีตเตอร์\nขออภัยในความไม่สะดวก",
+    d = create("wichai", "GN-01", "แจ้งหยุดซ่อมบำรุงเครื่องบรรจุขวดวันเสาร์", {
+        "to_whom": "ทุกแผนก", "body": "ขอแจ้งหยุดเครื่องบรรจุขวด FIL-02 วันเสาร์นี้ 08.00-17.00 น. เพื่อเปลี่ยนชุดซีลหัวบรรจุ\nขออภัยในความไม่สะดวก",
     }, submit=True)
     _backdate(d, 2, 2, since)
 

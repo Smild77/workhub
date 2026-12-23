@@ -209,7 +209,7 @@ def seed(users: dict, groups: dict) -> None:
     since = timezone.now()
     r = submit(
         "malee", PURCHASE, "เบิกเงินสดย่อย ค่าอะไหล่ปั๊มลม",
-        "ซื้อสายพานและลูกปืนจากร้านในนิคม จ่ายเงินสดไปก่อน",
+        "ซื้อสายพานและลูกปืนจากร้านใกล้โรงงาน จ่ายเงินสดไปก่อน",
         [sample_pdf("Receipt air compressor parts"), sample_png("Receipt photo")], due_in=-1,
     )
     decide("prasert", r, comment="ราคาเหมาะสม อนุมัติครับ")
@@ -222,7 +222,7 @@ def seed(users: dict, groups: dict) -> None:
         "wichai", GENERAL, "แผนบำรุงรักษาเชิงป้องกัน (PM) ประจำปี",
         "ตารางรอบ PM ของเครื่องจักรทั้งหมดในโรงงาน", [sample_pdf("PM plan draft")],
     )
-    decide("prasert", r, "changes", "ตารางยังไม่ครบเครื่อง INJ-02 และ CNV-03 กรุณาเพิ่มก่อนครับ")
+    decide("prasert", r, "changes", "ตารางยังไม่ครบเครื่อง FIL-02 และ CNV-03 กรุณาเพิ่มก่อนครับ")
     _backdate(r, 3, 2, since)
 
     # 4. Version 2 sent after changes were asked, waiting for the chief again.

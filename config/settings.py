@@ -208,7 +208,7 @@ WORKHUB_SITE_NAME = os.environ.get("WORKHUB_SITE_NAME", "WorkHub")
 # Accent colour of the UI (hex, #rgb or #rrggbb), e.g. the friend's company colour. Everything else
 # (hover, soft tints, dark-mode variant) is derived from it in CSS. It must keep 5.5:1 contrast with white
 # text (buttons; 5.5 so the tinted badges stay AA too). Anything invalid or too light falls back to the default.
-DEFAULT_ACCENT = "#3f51b5"
+DEFAULT_ACCENT = "#1d7349"
 
 
 def _accent(raw: str) -> str:
