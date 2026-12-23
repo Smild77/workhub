@@ -10,7 +10,7 @@ def test_repair_happy_path(users, base_url):
     p = users.as_user("somchai")
     p.goto(base_url + "/maintenance/new.html")
     p.wait_for_selector("#n_title")
-    p.select_option("#n_machine", "CNC-01")
+    p.select_option("#n_machine", "MIX-01")
     p.fill("#n_title", "E2E: spindle makes noise")
     p.get_by_role("button", name="Send request").click()
     p.wait_for_url("**/maintenance/ticket.html?no=*")

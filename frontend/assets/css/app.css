@@ -8,7 +8,7 @@
 
 /* ---- Tokens that never change with the theme -------------------------------------------------- */
 :root {
-  --accent: #3f51b5;          /* default brand colour (indigo); replaced by WORKHUB_ACCENT */
+  --accent: #1d7349;          /* default brand colour (green); replaced by WORKHUB_ACCENT */
   --on-solid: #ffffff;        /* text on solid coloured backgrounds (buttons, solid badges) */
   --paper: #ffffff;           /* QR codes, signature backing, printed look: always white */
   --ink: #000000;             /* QR modules: always black */

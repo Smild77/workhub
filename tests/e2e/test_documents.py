@@ -15,7 +15,7 @@ def test_document_happy_path(users, base_url):
     s.wait_for_selector("#v_title")
     s.fill("#v_title", "E2E expense")
     s.fill("#v_pay_to", "E2E Supplier Co.")
-    s.fill("#v_purpose", "Bearings for CNC-01")
+    s.fill("#v_purpose", "Bearings for MIX-01")
     s.fill("#v_item_1", "Bearing 6205")
     s.fill("#v_amount_1", "1200")
     s.fill("#v_item_2", "Grease")
@@ -51,5 +51,5 @@ def test_document_happy_path(users, base_url):
     text = "\n".join(p.text for p in document.paragraphs) + "\n".join(
         c.text for t in document.tables for row in t.rows for c in row.cells
     )
-    assert "E2E Supplier Co." in text and "Bearings for CNC-01" in text and number in text
+    assert "E2E Supplier Co." in text and "Bearings for MIX-01" in text and number in text
     assert "1,250.50" in text

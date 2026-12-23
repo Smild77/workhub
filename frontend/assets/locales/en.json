@@ -581,7 +581,7 @@
     },
     "machine_form": {
       "edit_title": "Edit machine {code}",
-      "code_help": "Used in links and the QR code. Use English letters, numbers and dashes, e.g. CNC-01.",
+      "code_help": "Used in links and the QR code. Use English letters, numbers and dashes, e.g. MIX-01.",
       "is_active": "In use",
       "code_warning": "If you change the machine code, the QR stickers already on the machine stop working and must be printed again."
     },
