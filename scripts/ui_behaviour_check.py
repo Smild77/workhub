@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     check("system+light OS", p.evaluate("document.documentElement.dataset.theme")=="light")
     p.emulate_media(color_scheme="dark"); p.wait_for_timeout(200)
     check("system follows OS change live", p.evaluate("document.documentElement.dataset.theme")=="dark")
-    meta=p.evaluate("document.querySelector('meta[name=theme-color]').content"); check("theme-color meta follows", meta=="#172033", meta)
+    meta=p.evaluate("document.querySelector('meta[name=theme-color]').content"); check("theme-color meta follows", meta=="#101512", meta)
     p.emulate_media(color_scheme="light")
     # login page toggle
     lp=br.new_context().new_page(); lp.goto(B+"/login.html"); lp.wait_for_selector(".theme-toggle")
@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     check("QR card white in dark theme", info[0]=="rgb(255, 255, 255)" and info[1]=="rgb(255, 255, 255)", info)
     # --- TV board dark in light mode
     bp=login(br,"tv",1280,"light").new_page(); bp.add_init_script("localStorage.setItem('wh-theme','light')"); bp.goto(B+"/maintenance/board.html"); bp.wait_for_timeout(800)
-    bg=bp.evaluate("getComputedStyle(document.body).backgroundColor"); check("TV board dark when theme is light", bg=="rgb(14, 21, 34)", bg)
+    bg=bp.evaluate("getComputedStyle(document.body).backgroundColor"); check("TV board dark when theme is light", bg=="rgb(20, 26, 23)", bg)
     # --- print stays light
     dp.goto(B+"/maintenance/index.html"); dp.wait_for_timeout(600); dp.emulate_media(media="print")
     pb=dp.evaluate("getComputedStyle(document.body).backgroundColor"); pc=dp.evaluate("getComputedStyle(document.querySelector('.card')||document.body).backgroundColor")

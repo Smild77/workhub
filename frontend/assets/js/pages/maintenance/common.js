@@ -25,6 +25,16 @@
       return it.age_days === 0 ? i18n.t("common.today") : i18n.t("maintenance.age_days", { n: it.age_days });
     },
 
+    // The due date the way people say it: "5 days late", "today", "tomorrow", else the date.
+    due: function (it) {
+      if (!it.due_date) return i18n.t("maintenance.no_due");
+      if (!it.is_active) return fmt.date(it.due_date);
+      var today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+      var left = Math.round((Date.parse(it.due_date) - Date.parse(today)) / 86400000);
+      if (left < 0) return i18n.t("maintenance.days_late", { n: -left });
+      return left === 0 ? i18n.t("maintenance.today") : left === 1 ? i18n.t("maintenance.tomorrow") : fmt.date(it.due_date);
+    },
+
     // File extension for the tile of a non-image file.
     ext: function (name) {
       var m = /\.([A-Za-z0-9]{1,5})$/.exec(name || "");

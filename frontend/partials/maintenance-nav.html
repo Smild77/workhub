@@ -1,4 +1,5 @@
-<nav class="tabs no-print mb-1" x-data="{p: location.pathname}" data-i18n-aria-label="maintenance.nav.aria">
+<!-- Phones only: on wider screens these pages are in the side menu. -->
+<nav class="tabs subnav only-mobile no-print" x-data="{p: location.pathname}" data-i18n-aria-label="maintenance.nav.aria">
   <a href="/maintenance/" :class="{active: p === '/maintenance/' || p === '/maintenance/index.html'}" data-i18n="maintenance.nav.overview">Overview / list</a>
   <a href="/maintenance/machines.html" :class="{active: p.indexOf('/maintenance/machine') === 0}" data-i18n="maintenance.nav.machines">Machines</a>
   <a href="/maintenance/board.html" data-i18n="maintenance.nav.board">Technician board (TV)</a>

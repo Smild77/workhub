@@ -311,6 +311,40 @@
         toggleSide: function () { whSide.toggle(); },
         // Tooltip with the name, needed only while the names are hidden.
         sideTip: function (text) { return this.sideOpen ? null : text; },
+        // ---- Main colour of this browser: "" = the company colour from the server
+        accentPick: whTheme.accentPick(),
+        get accents() {
+          this.accentPick; // re-render after a click
+          return [
+            { key: "company", own: "", hex: whTheme.companyAccent() },
+            { key: "blue", own: "#1f5fa8", hex: "#1f5fa8" },
+            { key: "teal", own: "#0f6c74", hex: "#0f6c74" },
+            { key: "slate", own: "#3b4653", hex: "#3b4653" },
+          ];
+        },
+        pickAccent: function (hex) { whTheme.pickAccent(hex); this.accentPick = hex; },
+        // Side menu below "my work": the modules in groups. `group` is the heading, on the first entry of a group.
+        get menu() {
+          var self = this, p = location.pathname, out = [];
+          var machines = p.indexOf("/maintenance/machine") === 0 || p.indexOf("/maintenance/qr-sheet") === 0;
+          var add = function (group, items) {
+            items.forEach(function (i, n) { i.group = n || !group ? "" : self.$t("nav.groups." + group); out.push(i); });
+          };
+          var entry = function (m) {
+            return { path: m.path, label: self.$t("modules." + m.key), icon: self.icon(m.key), active: self.isActive(m) && !(m.key === "maintenance" && machines) };
+          };
+          var by = function (keys) { return self.readyModules.filter(function (m) { return keys.indexOf(m.key) >= 0; }); };
+          add("", by(["maintenance"]).map(entry)); // same group as "my work"
+          add("documents", by(["review", "documents"]).map(entry));
+          if (by(["maintenance"]).length) {
+            add("plant", [
+              { path: "/maintenance/machines.html", label: self.$t("maintenance.nav.machines"), icon: "#i-machine", active: machines },
+              { path: "/maintenance/board.html", label: self.$t("maintenance.nav.board"), icon: "#i-monitor", active: false },
+            ]);
+          }
+          add("more", self.readyModules.filter(function (m) { return ["maintenance", "review", "documents"].indexOf(m.key) < 0; }).map(entry));
+          return out;
+        },
         // Menu entries: "my work" is added in the HTML, these are the modules.
         get modules() { return this.me ? this.me.modules.slice().sort(function (a, b) { return a.order - b.order; }) : []; },
         isHome: function () { return location.pathname === "/" || location.pathname === "/index.html"; },
@@ -396,9 +430,29 @@
     });
   });
 
-  // Close the (?) tips and the user menu when tapping somewhere else.
+  // A list with the opened row next to it. On a narrow screen there is no panel and a row opens its own page.
+  var PANEL_KEY = "wh-panel";
+  window.whPanel = {
+    wide: function () { return window.matchMedia("(min-width: 1200px)").matches; },
+    // A click on a row: true = show it in the panel (the link is not followed). Ctrl/middle click still opens a tab.
+    take: function (e) {
+      if (!this.wide() || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return false;
+      e.preventDefault();
+      storage.remove(PANEL_KEY);
+      return true;
+    },
+    closed: function () { storage.set(PANEL_KEY, "closed"); },
+    // After loading: keep the opened row if it is still listed, else open the first one (unless the panel was closed).
+    keep: function (no, rows) {
+      if (!this.wide() || storage.get(PANEL_KEY) === "closed") return "";
+      if (rows.some(function (r) { return r.number === no; })) return no;
+      return rows.length ? rows[0].number : "";
+    },
+  };
+
+  // Close the (?) tips and the small menus when tapping somewhere else.
   document.addEventListener("click", function (e) {
-    document.querySelectorAll("details.tip[open], details.user-menu[open]").forEach(function (d) {
+    document.querySelectorAll("details.tip[open], details.user-menu[open], details.look-menu[open]").forEach(function (d) {
       if (!d.contains(e.target)) d.removeAttribute("open");
     });
     var side = document.querySelector(".topbar-inner");

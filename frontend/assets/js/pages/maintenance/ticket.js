@@ -1,5 +1,6 @@
 // Ticket detail: status, next step, actions (only what the API says), files, timeline, comments, assign.
-function maintTicketPage() {
+// `number` is given when it is the side panel of the list; the page itself reads ?no= from the address.
+function maintTicketPage(number) {
   var ORDER = ["new", "accepted", "in_progress", "done", "closed"];
   var BUTTON_ORDER = ["complete", "accept", "start", "verify", "wait_parts", "reject", "cancel"];
   var NOTE_ACTIONS = ["wait_parts", "reject", "cancel"];
@@ -24,7 +25,8 @@ function maintTicketPage() {
     init: function () {
       var self = this;
       var p = mx.params();
-      self.no = p.no || "";
+      self.no = number || p.no || "";
+      if (number) p = {};
       Alpine.store("me").load().then(function (me) {
         if (!me) return;
         if (!self.no) { self.loading = false; self.error = errorText({ code: "not_found" }); return; }
@@ -53,7 +55,7 @@ function maintTicketPage() {
     render: function (t) {
       var self = this;
       self.t = t;
-      document.title = t.number + " " + t.title;
+      if (!number) document.title = t.number + " " + t.title;
       self.assignId = t.assignee ? String(t.assignee.id) : "";
       if (t.actions.indexOf("assign") >= 0 && !self.people.length) {
         api.get("/maintenance/people").then(function (list) { self.people = list; }, function () {});
@@ -140,6 +142,7 @@ function maintTicketPage() {
           self.openNote = "";
           self.noteText = "";
           self.render(t);
+          self.$dispatch("ticket-changed");
           Alpine.store("toast").show(i18n.t("maintenance.toast." + key));
           Alpine.store("bell").refresh();
         },
@@ -186,7 +189,7 @@ function maintTicketPage() {
         function (t) {
           self.busy = false;
           self.commentText = "";
-          self.$refs.cfiles.value = "";
+          if (self.$refs.cfiles) self.$refs.cfiles.value = "";
           self.render(t);
           Alpine.store("toast").show(i18n.t("maintenance.toast.comment"));
         },

@@ -1,4 +1,4 @@
-<nav class="tabs no-print mb-1" x-data="{p: location.pathname}" data-i18n-aria-label="review.nav.aria">
+<nav class="tabs subnav no-print mb-1" x-data="{p: location.pathname}" data-i18n-aria-label="review.nav.aria">
   <a href="/reviews/" :class="{active: p === '/reviews/' || p === '/reviews/index.html'}" data-i18n="review.nav.overview">Overview</a>
   <a href="/reviews/new.html" x-show="$store.me.level('review') >= 2" x-cloak :class="{active: p === '/reviews/new.html'}" data-i18n="review.nav.new">New request</a>
   <a href="/reviews/routes.html" x-show="$store.me.level('review') >= 3" x-cloak :class="{active: p.indexOf('/reviews/route') === 0}" data-i18n="review.nav.routes">Routes</a>

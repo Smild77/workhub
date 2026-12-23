@@ -6,12 +6,12 @@
 </head>
 <body>
 <!--# include virtual="/partials/header.html" -->
-<main class="page" x-data="maintMachinesPage()">
+<main class="page flat" x-data="maintMachinesPage()">
   <div class="page-head">
-    <div>
-      <h1 data-i18n="maintenance.machines.title">Machines</h1>
-      <p class="sub" data-i18n="maintenance.machines.sub">Machine register and repair history. Stick a QR code on the machine so people can scan it to report a repair.</p>
-    </div>
+    <h1><span data-i18n="maintenance.machines.title">Machines</span>
+      <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.machines.sub')"></div></details></h1>
+    <input class="search" type="search" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('maintenance.machines.search_ph')" :aria-label="$t('maintenance.filter.search')">
+    <label class="inline-check"><input type="checkbox" x-model="inactive" @change="apply()"> <span data-i18n="maintenance.machines.show_inactive">Show retired machines</span></label>
     <div class="btn-row" x-show="canManage" x-cloak>
       <a class="btn secondary" href="/maintenance/qr-sheet.html"><svg class="icon"><use href="#i-qr"/></svg><span data-i18n="maintenance.machines.print_all">Print all QR codes</span></a>
       <a class="btn" href="/maintenance/machine-edit.html"><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="maintenance.machines.add">Add machine</span></a>
@@ -19,31 +19,26 @@
   </div>
   <!--# include virtual="/partials/maintenance-nav.html" -->
 
-  <form class="row mb-1" @submit.prevent="apply()">
-    <input class="maxw-360" type="search" x-model="q" @input.debounce.400ms="apply()" :placeholder="$t('maintenance.machines.search_ph')" :aria-label="$t('maintenance.filter.search')">
-    <label class="row gap-03 fs-09"><input type="checkbox" x-model="inactive" @change="apply()"> <span data-i18n="maintenance.machines.show_inactive">Show retired machines</span></label>
-  </form>
-
   <div class="err-box" x-show="error" x-cloak role="alert">
     <span x-text="error"></span>
     <button type="button" class="btn small secondary ml-1" @click="load()" x-text="$t('common.retry')"></button>
   </div>
 
-  <section class="card flush">
+  <section class="edge">
     <div class="skeleton" x-show="loading && !items.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="table-wrap" x-show="items.length" x-cloak>
-      <table class="table">
+    <div x-show="items.length" x-cloak>
+      <table class="table list">
         <thead><tr>
-          <th data-i18n="maintenance.machines.code">Code</th><th data-i18n="maintenance.machines.name">Name</th>
-          <th data-i18n="maintenance.machines.location">Area</th><th class="num" data-i18n="maintenance.machines.open">Open jobs</th>
+          <th class="w-no" data-i18n="maintenance.machines.code">Code</th><th data-i18n="maintenance.machines.name">Name</th>
+          <th class="w-place" data-i18n="maintenance.machines.location">Area</th><th class="w-state" data-i18n="maintenance.machines.open">Open jobs</th>
         </tr></thead>
         <tbody>
           <template x-for="m in items" :key="m.code">
             <tr>
-              <td><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(m.code)"><b x-text="m.code"></b></a> <span class="badge" x-show="!m.is_active" x-text="$t('maintenance.machines.retired')"></span></td>
-              <td x-text="m.name"></td>
-              <td x-text="m.location || '-'"></td>
-              <td class="num"><span class="badge s-new" x-show="m.open_count" x-text="m.open_count"></span><span class="muted" x-show="!m.open_count">0</span></td>
+              <td x-text="m.code"></td>
+              <td class="c-title"><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(m.code)"><span x-text="m.name"></span></a></td>
+              <td class="sub" x-text="(m.location || '-') + (m.is_active ? '' : ' · ' + $t('maintenance.machines.retired'))"></td>
+              <td class="c-state" :class="{none: !m.open_count}" x-text="m.open_count || '-'"></td>
             </tr>
           </template>
         </tbody>

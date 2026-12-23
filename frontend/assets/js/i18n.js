@@ -1,6 +1,6 @@
 /*
  * WorkHub i18n (TH | EN).
- *   t("home.hello", {name: "A"})   -> translated text, {name} is replaced
+ *   t("home.waiting", {n: 3})   -> translated text, {name} is replaced
  *   i18n.setLanguage("en")         -> switch language everywhere
  *   fmt.date / fmt.datetime / fmt.ago / fmt.number  -> Thai = Buddhist year, English = Gregorian
  * In HTML:  data-i18n, data-i18n-placeholder, data-i18n-title, data-i18n-aria-label,

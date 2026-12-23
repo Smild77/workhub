@@ -20,10 +20,10 @@
     <div class="page-head">
       <div class="minw-0">
         <h1 class="wrap-any" x-text="t.title"></h1>
-        <p class="sub row gap-035">
+        <p class="sub row gap-0-1">
           <span x-text="t.number"></span>
           <span class="badge" :class="'s-' + t.status" x-text="$t('maintenance.status.' + t.status)"></span>
-          <span class="badge" :class="'p-' + t.priority" x-show="t.priority >= 3" x-text="$t('maintenance.priority.' + t.priority)"></span>
+          <span class="badge" x-show="t.priority >= 3"><span class="prio" :class="'p-' + t.priority" aria-hidden="true"></span><span x-text="$t('maintenance.priority.' + t.priority)"></span></span>
           <span class="badge overdue" x-show="t.is_overdue" x-text="$t('maintenance.overdue')"></span>
           <span class="badge" x-show="t.reopen_count" :title="$t('maintenance.reopened_hint')" x-text="$t('maintenance.reopened', {n: t.reopen_count})"></span>
           <a href="/help.html#status" class="muted fs-sm" x-text="$t('maintenance.what_status')">What does this status mean?</a>
@@ -38,40 +38,10 @@
 
     <div class="grid grid-main">
       <div class="stack">
-        <section class="card" :class="{attention: actionKeys.length}">
+        <section class="card" >
           <h2 x-text="$t('maintenance.next.title')">Next step</h2>
           <p class="mb-075" x-text="nextText"></p>
-          <div class="actions" x-show="actionKeys.length" x-cloak>
-            <template x-for="k in actionKeys" :key="k">
-              <div>
-                <template x-if="k === 'complete'">
-                  <div>
-                    <a class="btn success block" :href="'/maintenance/complete.html?no=' + encodeURIComponent(t.number)" x-text="$t('maintenance.action.complete')"></a>
-                    <p class="help muted m-0 mt-025 fs-sm" x-text="$t('maintenance.action_hint.complete')"></p>
-                  </div>
-                </template>
-                <template x-if="!needsNote(k) && k !== 'complete'">
-                  <div>
-                    <button type="button" class="btn block" :class="btnStyle(k)" :disabled="busy" @click="run(k)" x-text="$t('maintenance.action.' + k)"></button>
-                    <p class="help muted m-0 mt-025 fs-sm" x-show="hasHint(k)" x-text="hasHint(k) ? $t('maintenance.action_hint.' + k) : ''"></p>
-                  </div>
-                </template>
-                <template x-if="needsNote(k)">
-                  <div class="action-note">
-                    <button type="button" class="btn block" :class="btnStyle(k)" @click="toggleNote(k)" x-text="$t('maintenance.action.' + k)"></button>
-                    <form class="note-box mt-05" x-show="openNote === k" x-cloak @submit.prevent="run(k, noteText)" novalidate>
-                      <div class="field" :class="{'has-error': noteError}">
-                        <label :for="'note-' + k"><span x-text="$t('maintenance.note_label.' + k)"></span> <span class="req">*</span></label>
-                        <textarea :id="'note-' + k" rows="2" x-model="noteText"></textarea>
-                        <p class="error" x-show="noteError" x-text="noteError"></p>
-                      </div>
-                      <button class="btn" :class="k === 'reject' ? 'danger' : 'secondary'" type="submit" :disabled="busy" x-text="$t('maintenance.confirm_action', {label: $t('maintenance.action.' + k)})"></button>
-                    </form>
-                  </div>
-                </template>
-              </div>
-            </template>
-          </div>
+          <!--# include virtual="/partials/ticket-actions.html" -->
         </section>
 
         <section class="card">

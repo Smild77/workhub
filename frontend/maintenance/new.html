@@ -71,11 +71,13 @@
     </div>
     <div class="grid grid-2 gap-0-1">
       <div class="field" :class="{'has-error': errs.priority}">
-        <label for="n_priority"><span data-i18n="maintenance.form.priority">Priority</span>
+        <label id="n_priority_label"><span data-i18n="maintenance.form.priority">Priority</span>
           <details class="tip"><summary :aria-label="$t('common.explain')" :title="$t('common.explain')">?</summary><div class="tip-body" x-text="$t('maintenance.form.priority_tip')"></div></details></label>
-        <select id="n_priority" x-model.number="f.priority">
-          <template x-for="n in [1,2,3,4]" :key="n"><option :value="n" x-text="$t('maintenance.priority.' + n)"></option></template>
-        </select>
+        <div class="pick-list" role="radiogroup" aria-labelledby="n_priority_label">
+          <template x-for="n in [1,2,3,4]" :key="n">
+            <label :class="{on: f.priority === n}"><input type="radio" name="priority" :value="n" x-model.number="f.priority"><span class="prio" :class="'p-' + n" aria-hidden="true"></span><span x-text="$t('maintenance.priority.' + n)"></span></label>
+          </template>
+        </div>
         <p class="error" x-show="errs.priority" x-text="errs.priority"></p>
       </div>
       <div class="field" :class="{'has-error': errs.due_date}">
