@@ -149,6 +149,12 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(run.finish(), 0)
         self.assertIn("Windows Firewall ให้มือถือเข้าได้", run.output)
 
+        # Pressing Allow in that alert is enough by itself.
+        powershell(f"Remove-NetFirewallRule -DisplayName '{RULE}'; Set-NetFirewallRule -Name '{blocked}' -Action Allow -Enabled True")
+        run = Launcher(r"scripts\check-pc.cmd", "--phones")
+        self.assertEqual(run.finish(), 0)
+        self.assertIn("Windows Firewall ให้มือถือเข้าได้", run.output)
+
     def test_6_broken_venv_is_made_again(self):
         config = SITE / ".venv" / "pyvenv.cfg"
         config.write_text("home = C:\\gone\nversion = 3.13.0\n")

@@ -17,7 +17,9 @@ if not defined PY goto failed
 rem The rest is in Python: packages, port, firewall.
 call %PY% scripts\check_pc.py %*
 if errorlevel 1 goto failed
-if not defined WH_LAUNCHER pause
+if defined WH_LAUNCHER exit /b 0
+echo Ready. Start it with scripts\local.cmd (this PC only) or scripts\pilot.cmd (phones too).
+pause
 exit /b 0
 
 :failed

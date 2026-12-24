@@ -61,14 +61,49 @@ class CheckPcTests(SimpleTestCase):
         self.assertIn("Python 3.13", check_pc.explain("ERROR: No matching distribution found for Pillow==13.0.0"))
         self.assertIn("ปิดหน้าต่าง", check_pc.explain("ERROR: [WinError 5] Access is denied: 'x.pyd'"))
 
-    def test_firewall_block_goes_before_the_new_rule(self):
-        found = mock.Mock(stdout="BLOCK TCP Query User{1}C:\\it's\\python.exe\n")
-        with mock.patch.object(check_pc, "powershell", return_value=found):
-            commands = check_pc.firewall_commands("C:\\it's\\python.exe")
-        self.assertEqual(commands[0], "Disable-NetFirewallRule -Name 'TCP Query User{1}C:\\it''s\\python.exe'")
-        self.assertIn("-LocalPort 8000", commands[1])
-        with mock.patch.object(check_pc, "powershell", return_value=mock.Mock(stdout="OPEN\n")):
-            self.assertEqual(check_pc.firewall_commands("python.exe"), [])
+    def firewall(self, *rules, networks=("Private",)):
+        parsed = [(f"rule {i}", check_pc.parse_rule(f"v2.33|Active=TRUE|Dir=In|{rule}|")) for i, rule in enumerate(rules)]
+        commands = check_pc.firewall_commands(r"C:\Py\python.exe", parsed, set(networks))
+        return [re.sub(r"New-.*-LocalPort 8000", "open the port", command) for command in commands]
+
+    def test_firewall_already_lets_phones_in(self):
+        ours = r"Action=Allow|Protocol=6|LPort=8000|Name=WorkHub Pilot 8000"
+        pressed_allow = r"Action=Allow|Protocol=6|Profile=Private|App=C:\py\python.exe|Name=python.exe"
+        self.assertEqual(self.firewall(ours), [])
+        self.assertEqual(self.firewall(pressed_allow), [])
+        # ... which Windows remembers as "not on public networks"
+        self.assertEqual(self.firewall(pressed_allow, r"Action=Block|Profile=Public|App=C:\py\python.exe"), [])
+        self.assertEqual(self.firewall(pressed_allow, networks=["Public"]), ["open the port"])
+
+    def test_firewall_needs_opening(self):
+        self.assertEqual(self.firewall(), ["open the port"])
+        self.assertEqual(
+            self.firewall(
+                r"Action=Allow|Protocol=17|LPort=8000|Name=UDP only",
+                r"Action=Allow|Protocol=6|LPort=80|LPort=443|Name=other ports",
+                r"Action=Allow|Protocol=6|App=C:\Other\python.exe|Name=another Python",
+            ),
+            ["open the port"],
+        )
+
+    def test_firewall_block_after_pressing_cancel(self):
+        cancel = r"Action=Block|Protocol=6|App=C:\py\python.exe|Name=python.exe"
+        ours = r"Action=Allow|Protocol=6|LPort=8000"
+        self.assertEqual(self.firewall(cancel), ["Disable-NetFirewallRule -Name 'rule 0'", "open the port"])
+        self.assertEqual(self.firewall(ours, cancel), ["Disable-NetFirewallRule -Name 'rule 1'"])
+
+    def test_firewall_stays_closed_without_an_administrator(self):
+        out = io.StringIO()
+        with (
+            redirect_stdout(out),
+            mock.patch("builtins.input", return_value="y"),
+            mock.patch.object(check_pc, "powershell", return_value=mock.Mock(stdout="Private\n")) as powershell,
+            mock.patch.object(check_pc, "firewall_rules", return_value=[]),
+        ):
+            check_pc.open_firewall("python.exe", ["New-NetFirewallRule -DisplayName 'x'"])
+        self.assertIn("-Verb RunAs", powershell.call_args_list[0][0][0])
+        self.assertIn("New-NetFirewallRule -DisplayName ''x''", powershell.call_args_list[0][0][0])
+        self.assertIn("ส่งคำสั่งข้างบนให้ IT", out.getvalue())
 
     def test_same_oldest_python_everywhere(self):
         for name in ("scripts/check-pc.cmd", "scripts/pilot.sh"):

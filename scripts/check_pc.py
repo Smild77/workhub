@@ -176,24 +176,61 @@ def powershell(script):
     )
 
 
-def firewall_commands(program):
-    """The PowerShell commands still needed before phones get in. Empty when it is open.
+def firewall_rules():
+    """Every Windows Firewall rule as (name, {field: [values]}).
 
-    Pressing Cancel when Windows first asks about Python leaves rules that block it,
-    and those win over any rule that allows the port, so they have to go too.
+    From the registry: no admin rights needed, and the same in every language (netsh is not).
     """
-    program = program.replace("'", "''")
-    found = powershell(
-        "$ErrorActionPreference = 'SilentlyContinue'; "
-        "Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True | Where-Object "
-        f"{{ ($_ | Get-NetFirewallApplicationFilter).Program -eq '{program}' }} | ForEach-Object {{ 'BLOCK ' + $_.Name }}; "
-        f"Get-NetFirewallRule -DisplayName '{RULE}' | Where-Object {{ $_.Enabled -eq 'True' }} | ForEach-Object {{ 'OPEN' }}"
-    ).stdout.splitlines()
-    commands = [
-        "Disable-NetFirewallRule -Name '{}'".format(line[6:].replace("'", "''"))
-        for line in found if line.startswith("BLOCK ")
-    ]
-    if "OPEN" not in found:
+    import winreg
+
+    path = r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules"
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as key:
+        values = [winreg.EnumValue(key, i)[:2] for i in range(winreg.QueryInfoKey(key)[1])]
+    return [(name, parse_rule(text)) for name, text in values]
+
+
+def parse_rule(text):
+    """"v2.33|Action=Allow|Dir=In|LPort=80|LPort=443|" -> {"Action": ["Allow"], ..., "LPort": ["80", "443"]}"""
+    rule = {}
+    for part in text.split("|"):
+        field, equals, value = part.partition("=")
+        if equals:
+            rule.setdefault(field, []).append(value)
+    return rule
+
+
+def current_networks():
+    """What Windows calls the networks this PC is on: {"Private"}, {"Public"}, {"Domain"}, ..."""
+    names = powershell("Get-NetConnectionProfile | ForEach-Object { $_.NetworkCategory }").stdout.split()
+    return {"Domain" if name == "DomainAuthenticated" else name for name in names} or {"Public"}
+
+
+def firewall_commands(program, rules, networks):
+    """The PowerShell commands still needed before phones get in. Empty when they already do.
+
+    Pressing Allow when Windows first asks about Python is enough. Pressing Cancel leaves
+    rules that block it, and those win over any rule that opens the port, so they go first.
+    """
+    port, blocked, opened = str(PORT), [], set()
+    for name, rule in rules:
+        here = networks & set(rule.get("Profile", networks))  # no Profile: on every network
+        if "App" in rule:
+            about_us = os.path.expandvars(rule["App"][0]).lower() == program.lower()
+        else:
+            about_us = port in rule.get("LPort", [])
+        applies = (
+            rule.get("Active") == ["TRUE"]
+            and rule.get("Dir") == ["In"]
+            and rule.get("Protocol", ["6"]) == ["6"]  # TCP
+            and port in rule.get("LPort", [port])
+        )
+        if here and about_us and applies:
+            if rule["Action"] == ["Block"]:
+                blocked.append(name.replace("'", "''"))
+            else:
+                opened |= here
+    commands = [f"Disable-NetFirewallRule -Name '{name}'" for name in blocked]
+    if opened != networks:
         commands.append(
             f"New-NetFirewallRule -DisplayName '{RULE}' -Direction Inbound -Action Allow -Protocol TCP -LocalPort {PORT}"
         )
@@ -212,7 +249,7 @@ def open_firewall(program, commands):
             "Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden "
             f"-ArgumentList '-NoProfile','-Command','{inner}'"
         )
-        if not firewall_commands(program):
+        if not firewall_commands(program, firewall_rules(), current_networks()):
             print(f"  เปิดแล้ว เลิกใช้เมื่อไหร่ ปิดคืนด้วย: Remove-NetFirewallRule -DisplayName '{RULE}'")
             return
         print("  [X] ยังเปิดไม่ได้ น่าจะไม่มีสิทธิ์แอดมิน ส่งคำสั่งข้างบนให้ IT เปิดให้")
@@ -239,8 +276,9 @@ def main(args):
     row(not packages, packages or f"แพ็กเกจของ WorkHub ครบ {len(wanted())} ตัว")
 
     program = venv["program"] if venv else getattr(sys, "_base_executable", sys.executable)
-    firewall = firewall_commands(program) if "--phones" in args and WINDOWS else None
-    if firewall is not None:
+    firewall = []
+    if "--phones" in args and WINDOWS:
+        firewall = firewall_commands(program, firewall_rules(), current_networks())
         row(not firewall, "Windows Firewall " + ("ยังไม่ให้มือถือเข้า" if firewall else "ให้มือถือเข้าได้"))
 
     if packages or firewall:
