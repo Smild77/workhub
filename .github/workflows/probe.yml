@@ -1,0 +1,35 @@
+name: probe
+on: {push: {branches: [check-pc-probe]}}
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $pw = ConvertTo-SecureString ('Wh!' + [guid]::NewGuid().ToString()) -AsPlainText -Force
+          New-LocalUser -Name whuser -Password $pw | Out-Null
+          Add-LocalGroupMember -Group Users -Member whuser -ErrorAction SilentlyContinue
+          New-NetFirewallRule -DisplayName 'WorkHub Pilot 8000' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8000 | Out-Null
+          New-NetFirewallRule -Name 'TCP Query User{T}C:\x\python.exe' -DisplayName 'python.exe' -Direction Inbound -Action Block -Program 'C:\x\python.exe' -Profile Public | Out-Null
+          $cred = New-Object System.Management.Automation.PSCredential('whuser', $pw)
+          @'
+          whoami
+          "admin: " + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+          "--- Get-NetFirewallRule"
+          try { @(Get-NetFirewallRule -DisplayName 'WorkHub Pilot 8000' -ErrorAction Stop).Count } catch { "ERROR " + $_.Exception.Message }
+          "--- registry"
+          $k = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
+          try { $p = Get-ItemProperty $k -ErrorAction Stop; $all = $p.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -like 'v2*' }; "rules: " + @($all).Count; $all | Where-Object { $_.Value -like '*WorkHub Pilot*' -or $_.Name -like '*{T}*' } | ForEach-Object { $_.Name + '  =>  ' + $_.Value } } catch { "ERROR " + $_.Exception.Message }
+          "--- network"
+          try { Get-NetConnectionProfile -ErrorAction Stop | ForEach-Object { "$($_.InterfaceAlias): $($_.NetworkCategory)" } } catch { "ERROR " + $_.Exception.Message }
+          '@ | Set-Content C:\Users\Public\probe.ps1
+          foreach ($who in 'normal account','administrator') {
+            "########## $who"
+            if ($who -eq 'administrator') { powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\Public\probe.ps1 }
+            else {
+              Start-Process powershell -Credential $cred -WorkingDirectory C:\Users\Public -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','C:\Users\Public\probe.ps1' -Wait -RedirectStandardOutput C:\Users\Public\out.txt -RedirectStandardError C:\Users\Public\err.txt
+              Get-Content C:\Users\Public\out.txt; Get-Content C:\Users\Public\err.txt
+            }
+          }
+          exit 0
