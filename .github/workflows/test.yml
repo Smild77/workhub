@@ -67,5 +67,3 @@ jobs:
           python-version: "3.13"
       - name: Fresh PC, missing packages, busy port, firewall, no Python
         run: python -X utf8 tests/windows/test_launchers.py
-        env:
-          WORKHUB_TEST_WINGET: "1"

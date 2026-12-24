@@ -12,7 +12,7 @@ The UI is in Thai and English (switch with TH | EN in the menu), works on phones
 
 ## Trying it out
 
-You need Python 3.11 or newer and nothing else. Both launchers below check the PC first. If Python, a package or a firewall rule is missing, they say so, show the command, and ask before running it. When everything is there they just start, with no internet needed. To check without starting the site, run `scripts\check-pc.cmd` (add `--phones` to include the firewall).
+You need Python 3.11 or newer and nothing else. Both launchers below check the PC first. If Python, a package or a firewall rule is missing, they say so, show the command, and ask before running it. On macOS and Linux you install Python itself by hand. When everything is there they just start, with no internet needed. To check without starting the site, run `scripts\check-pc.cmd` (add `--phones` to include the firewall).
 
 **Just on your own machine:**
 
@@ -146,7 +146,9 @@ pytest tests/e2e
 
 If Playwright's Chromium won't start, point it at another one: `E2E_CHROME_PATH=/usr/bin/google-chrome pytest tests/e2e`.
 
-GitHub Actions runs both on every push and pull request: Django tests against PostgreSQL 16 (plus a check for missing migrations), then the browser tests.
+The Windows launchers are tested by running the real `.cmd` files with typed answers: fresh PC, busy port, no internet, broken `.venv`, firewall, no Python. That changes firewall rules, so leave it to CI (`tests/windows/test_launchers.py`). Set `WORKHUB_TEST_WINGET=1` there to install Python for real as well.
+
+GitHub Actions runs all of these on every push and pull request. The Django tests run against PostgreSQL 16, with a check for missing migrations.
 
 ### How the code is laid out
 
@@ -160,9 +162,11 @@ documents/     document forms (spec in docs/DOCUMENTS.md)
 demo/          seed_demo, the demo data
 frontend/      the web pages: plain HTML + Alpine.js, served by nginx, talking to /api
 deploy/        nginx config and HTTPS certificates (certs are not in git)
-scripts/       start, update, backup, restore, certificates, local and pilot launchers
+scripts/       start, update, backup, restore, certificates, local and pilot launchers,
+               and the PC check they run first (check-pc.cmd, check_pc.py)
 pilot/         the LAN pilot runner used by pilot.cmd / pilot.sh
 tests/e2e/     browser tests (Playwright + pytest)
+tests/windows/ runs the .cmd launchers on a real Windows machine (CI)
 ```
 
 Each module keeps its rules in `services.py` (who can do what, in which state, and who gets notified), its reads in `selectors.py`, and a thin `api.py` on top. The frontend never decides permissions on its own; it shows whatever the API says the user can do.
