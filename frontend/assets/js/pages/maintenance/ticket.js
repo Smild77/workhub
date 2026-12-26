@@ -34,7 +34,8 @@ function maintTicketPage(number) {
           if (p.created) Alpine.store("toast").show(i18n.t("maintenance.toast.created"));
           else if (p.saved) Alpine.store("toast").show(i18n.t("maintenance.toast.saved"));
           else if (p.completed) Alpine.store("toast").show(i18n.t("maintenance.toast.completed"));
-          if (p.created || p.saved || p.completed) history.replaceState(null, "", location.pathname + "?no=" + encodeURIComponent(self.no));
+          else if (p.logged) Alpine.store("toast").show(i18n.t("maintenance.toast.logged"));
+          if (p.created || p.saved || p.completed || p.logged) history.replaceState(null, "", location.pathname + "?no=" + encodeURIComponent(self.no));
         });
       }, function (err) { self.loading = false; self.error = errorText(err); });
     },
@@ -63,6 +64,7 @@ function maintTicketPage(number) {
     },
 
     can: function (a) { return !!this.t && this.t.actions.indexOf(a) >= 0; },
+    get sentBack() { return mx.rejectNote(this.t); },
     get actionKeys() {
       var self = this;
       return BUTTON_ORDER.filter(function (k) { return self.can(k); });
@@ -70,10 +72,21 @@ function maintTicketPage(number) {
     needsNote: function (k) { return NOTE_ACTIONS.indexOf(k) >= 0; },
     hasHint: function (k) { return HINTS.indexOf(k) >= 0; },
     btnStyle: function (k) { return STYLES[k] || ""; },
+    // A job recorded after the fact (t.is_log) has its own words for the same actions.
+    actionText: function (k) { return i18n.t((this.t && this.t.is_log ? "maintenance.action_log." : "maintenance.action.") + k); },
+    noteLabel: function (k) { return i18n.t((this.t && this.t.is_log && k === "reject" ? "maintenance.note_label_log." : "maintenance.note_label.") + k); },
 
     get steps() {
       var t = this.t;
       if (!t || t.status === "cancelled") return [];
+      if (t.is_log) {
+        var closed = t.status === "closed", sentBack = t.status === "in_progress";
+        return [
+          { key: "logged", state: sentBack ? "current" : "done" },
+          { key: "done", state: closed ? "done" : sentBack ? "todo" : "current" },
+          { key: "closed", state: closed ? "done" : "todo" },
+        ];
+      }
       var current = t.status === "waiting_parts" ? "in_progress" : t.status;
       var idx = ORDER.indexOf(current);
       return ORDER.map(function (key, i) {
@@ -85,6 +98,8 @@ function maintTicketPage(number) {
       var t = this.t;
       if (!t) return "";
       var name = t.assignee ? t.assignee.name : "";
+      if (t.is_log && t.status === "done") return i18n.t("maintenance.next.log_done");
+      if (t.is_log && t.status === "in_progress") return i18n.t("maintenance.next.log_in_progress", { name: name });
       switch (t.status) {
         case "new": return t.assignee ? i18n.t("maintenance.next.new_assigned", { name: name }) : i18n.t("maintenance.next.new");
         case "accepted": return i18n.t("maintenance.next.accepted", { name: name });
@@ -102,12 +117,12 @@ function maintTicketPage(number) {
     get filesAfter() { return this.filesOf("after"); },
     get filesOther() { return this.filesOf("comment"); },
 
-    // Server said the status is not what we showed: reload.
+    // Server said the status (or the entry) is not what we showed: reload.
     failed: function (err) {
       var self = this;
       self.busy = false;
       if (err.status === 409) {
-        Alpine.store("toast").show(i18n.t("maintenance.status_changed"), "error");
+        Alpine.store("toast").show(err.code === "entry_changed" ? errorText(err) : i18n.t("maintenance.status_changed"), "error");
         self.load();
         return;
       }
@@ -126,7 +141,7 @@ function maintTicketPage(number) {
       self.noteError = "";
       if (self.needsNote(key) && !(note || "").trim()) { self.noteError = i18n.t("errors.note_required"); return; }
       if (key === "cancel") {
-        return confirmDialog({ title: i18n.t("maintenance.cancel_confirm"), confirm: i18n.t("maintenance.confirm_action", { label: i18n.t("maintenance.action.cancel") }) }).then(function (ok) {
+        return confirmDialog({ title: i18n.t(self.t.is_log ? "maintenance.cancel_confirm_log" : "maintenance.cancel_confirm"), confirm: i18n.t("maintenance.confirm_action", { label: self.actionText("cancel") }) }).then(function (ok) {
           if (ok) self.send(key, note);
         });
       }
@@ -136,7 +151,10 @@ function maintTicketPage(number) {
     send: function (key, note) {
       var self = this;
       self.busy = true;
-      api.post(self.url() + "/actions/" + key, self.needsNote(key) ? { note: note.trim() } : {}).then(
+      var body = self.needsNote(key) ? { note: note.trim() } : {};
+      // A log is signed as it is on screen: the server refuses if it was edited in between.
+      if (key === "verify" && self.t.is_log) body.updated_at = self.t.updated_at;
+      api.post(self.url() + "/actions/" + key, body).then(
         function (t) {
           self.busy = false;
           self.openNote = "";

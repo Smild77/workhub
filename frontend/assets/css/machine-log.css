@@ -1,0 +1,82 @@
+/* Machine record sheet (maintenance/machine-log.html only: its @page is landscape).
+ * The table looks like the paper form it replaces. Colours are app.css tokens. */
+
+.sheet-tools select { width: auto; min-width: 7rem; }
+.sheet-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.sheet-table :is(th, td) { border: 1px solid var(--border-strong); padding: 0.35rem 0.5rem; vertical-align: top; overflow-wrap: anywhere; }
+.sheet-table th { font-weight: 600; font-size: 0.8125rem; text-align: center; vertical-align: middle; }
+.sheet-table col.c-date { width: 5.6rem; }
+.sheet-table col.c-symptom { width: 22%; }
+.sheet-table col.c-cost { width: 7.2rem; }
+.sheet-table col:is(.c-worker, .c-checker) { width: 7.5rem; }
+.sheet-title { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 8rem; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+.sheet-title b { margin-right: 0.6rem; }
+.sheet-title span { font-weight: 400; }
+.sheet-title .sheet-no { text-align: right; font-size: 0.8125rem; }
+.sheet-table .e-symptom a { color: var(--text); font-weight: 500; text-decoration: underline; text-decoration-color: var(--border-strong); }
+.sheet-table .e-date { white-space: nowrap; }
+.sheet-table .e-cost { text-align: right; }
+.sheet-table .e-checker small { display: block; }
+.sheet-table tr.saved td { background: var(--primary-soft); }
+.sheet-table tr.blank td { height: 2.4rem; }
+.sheet-total { margin: 0.6rem 0 0; font-weight: 600; text-align: right; }
+.sheet-title-phone { display: none; }
+.wh-dialog p { white-space: pre-line; } /* one fact per line in the check dialog */
+
+@media screen {
+  .print-only { display: none !important; }
+}
+@media screen and (max-width: 899px) and (min-width: 720px) {
+  .sheet-table col.c-date { width: 4.8rem; }
+  .sheet-table col.c-cost { width: 6rem; }
+  .sheet-table col:is(.c-worker, .c-checker) { width: 5.6rem; }
+  .sheet-table :is(th, td) { padding: 0.3rem 0.35rem; }
+  .sheet-title { grid-template-columns: 0 minmax(0, 1fr) max-content; }
+}
+
+/* Phone: each entry is a block, nothing scrolls sideways. */
+@media screen and (max-width: 719px) {
+  .sheet-title-phone { display: grid; border-bottom: 1px solid var(--border-strong); padding-bottom: 0.5rem; }
+  .sheet-table, .sheet-table tbody { display: block; }
+  .sheet-table :is(thead, colgroup), .sheet-table tr.blank { display: none; }
+  .sheet-table tr.entry {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 0.75rem; padding: 0.7rem 0.25rem;
+    border-bottom: 1px solid var(--border);
+    grid-template-areas: "date cost" "symptom symptom" "fix fix" "worker checker";
+  }
+  .sheet-table tr.entry td { display: block; border: 0; padding: 0; }
+  .sheet-table tr.saved { background: var(--primary-soft); }
+  .sheet-table .e-date { grid-area: date; color: var(--muted); }
+  .sheet-table .e-cost { grid-area: cost; }
+  .sheet-table .e-cost:not(.none)::after { content: " ฿"; color: var(--muted); }
+  .sheet-table .e-cost.none { visibility: hidden; }
+  .sheet-table .e-symptom { grid-area: symptom; }
+  .sheet-table .e-fix { grid-area: fix; }
+  .sheet-table .e-worker { grid-area: worker; color: var(--muted); align-self: center; }
+  .sheet-table .e-checker { grid-area: checker; justify-self: end; text-align: right; }
+}
+
+@page {
+  size: A4 landscape;
+  margin: 10mm 12mm 12mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font-family: "Sarabun", sans-serif; font-size: 9pt; }
+}
+@media print {
+  body { font-family: "Sarabun", "TH Sarabun New", "Leelawadee UI", "Tahoma", sans-serif; font-size: 11pt; line-height: 1.4; }
+  .machine-log.page { padding: 0; }
+  .sheet-table { opacity: 1; }
+  .sheet-table :is(th, td) { border-color: var(--ink); padding: 1mm 1.5mm; }
+  .sheet-table thead { display: table-header-group; break-inside: avoid; }
+  .sheet-table tr { break-inside: avoid; }
+  .sheet-table th { font-size: 10.5pt; }
+  .sheet-table col.c-date { width: 21mm; }
+  .sheet-table col.c-cost { width: 26mm; }
+  .sheet-table col:is(.c-worker, .c-checker) { width: 32mm; }
+  .sheet-title { grid-template-columns: 32mm minmax(0, 1fr) 32mm; font-size: 12.5pt; }
+  .sheet-title .sheet-no { font-size: 10pt; }
+  .sheet-table .e-symptom a { color: inherit; font-weight: 400; text-decoration: none; }
+  .sheet-table tr.saved td { background: none; }
+  .sheet-table tr.blank td { height: 8mm; padding: 0; }
+  .sheet-total { margin-top: 2mm; }
+  .sheet-printed { margin: 1mm 0 0; font-size: 9pt; }
+}

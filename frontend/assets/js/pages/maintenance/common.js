@@ -35,6 +35,33 @@
       return left === 0 ? i18n.t("maintenance.today") : left === 1 ? i18n.t("maintenance.tomorrow") : fmt.date(it.due_date);
     },
 
+    // Why the job was last sent back ("" if it never was).
+    rejectNote: function (t) {
+      var rejects = ((t && t.events) || []).filter(function (e) { return e.code === "reject"; });
+      return rejects.length ? rejects[rejects.length - 1].note : "";
+    },
+
+    // Today in Bangkok, "YYYY-MM-DD".
+    today: function (date) {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(date || new Date());
+    },
+
+    // Money text from the API: "2345.00" -> "2,345", "2345.50" -> "2,345.50".
+    money: function (v) {
+      if (v === null || v === undefined || v === "") return "";
+      var parts = String(v).split(".");
+      var whole = parts[0].replace(/\B(?=(\d{3})+$)/g, ",");
+      return parts[1] && !/^0+$/.test(parts[1]) ? whole + "." + parts[1] : whole;
+    },
+
+    // "2026-12-26" -> "26/12/69" (Thai, Buddhist year) / "26/12/26". Plain string maths, no time zone.
+    sheetDate: function (v) {
+      if (!v) return "";
+      var p = v.split("-");
+      var year = Number(p[0]) + (i18n.current() === "th" ? 543 : 0);
+      return p[2] + "/" + p[1] + "/" + String(year).slice(-2);
+    },
+
     // File extension for the tile of a non-image file.
     ext: function (name) {
       var m = /\.([A-Za-z0-9]{1,5})$/.exec(name || "");
@@ -46,6 +73,7 @@
       var code = e.code, params = e.params || {};
       if (code === "comment" && params.files > 0) code = "comment_files";
       if ((code === "verify" || code === "reject") && params.on_behalf_of) code += "_for"; // a manager acted for the reporter
+      if (code === "reject" && params.log) code = "log_reject"; // sent back to whoever recorded the work
       var key = "maintenance.event." + code;
       if (!e.code || !i18n.has(key)) return e.text || "";
       var p = {};

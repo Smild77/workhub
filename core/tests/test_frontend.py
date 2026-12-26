@@ -49,7 +49,8 @@ class ServeFrontendTests(TestCase):
         pages = [
             "maintenance/index.html", "maintenance/new.html", "maintenance/ticket.html", "maintenance/complete.html",
             "maintenance/machines.html", "maintenance/machine.html", "maintenance/machine-edit.html",
-            "maintenance/qr-sheet.html", "maintenance/board.html", "audit.html",
+            "maintenance/qr-sheet.html", "maintenance/board.html", "maintenance/log.html", "maintenance/machine-log.html",
+            "audit.html",
         ]
         for page in pages:
             self.assertTrue((FRONTEND / page).is_file(), page)
@@ -192,6 +193,13 @@ class LocaleTests(TestCase):
             *(f"maintenance.note_label.{k}" for k in "wait_parts reject cancel".split()),
             *(f"maintenance.event.{k}" for k in "created accept start wait_parts complete verify reject cancel assigned unassigned edited comment comment_files".split()),
             *(f"maintenance.field.{k}" for k in "title description machine location priority due_date assignee".split()),
+            *(f"maintenance.action_log.{k}" for k in "verify reject cancel".split()),
+            *(f"maintenance.note_label_log.{k}" for k in "reject".split()),
+            *(f"maintenance.next.{k}" for k in "log_done log_in_progress".split()),
+            *(f"maintenance.event.{k}" for k in "logged log_resent log_reject".split()),
+            *(f"maintenance.field.{k}" for k in "work_date action_taken cost".split()),
+            *(f"notifications.maintenance.{k}" for k in "logged log_checked".split()),
+            "maintenance.step.logged", "errors.work_date_future", "errors.entry_changed",
             *(f"maintenance.board.col.{k}" for k in "new working done".split()),
             *(f"notifications.maintenance.{k}" for k in "new new_urgent assigned moved_away accepted started waiting_parts done verified rejected cancelled comment".split()),
             *(f"audit.modules.{k}" for k in "core maintenance review documents".split()),
@@ -264,6 +272,13 @@ class ThemeCssTests(TestCase):
                 if self.LITERAL.search(decl):
                     bad.append(f"{selector}: {decl}")
         self.assertEqual(bad, [])
+
+    def test_page_stylesheets_use_tokens_only(self):
+        for name in ["machine-log.css"]:
+            css = re.sub(r"/\*.*?\*/", "", (FRONTEND / "assets/css" / name).read_text(encoding="utf-8"), flags=re.S)
+            self.assertIsNone(self.LITERAL.search(css), name)
+            used = set(re.findall(r"var\((--[\w-]+)", css))
+            self.assertEqual(sorted(used - set(re.findall(r"(--[\w-]+)\s*:", self.css()))), [], name)
 
     def tokens_of(self, selector_part):
         out = []

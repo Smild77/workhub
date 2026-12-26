@@ -22,6 +22,7 @@
       <div class="btn-row">
         <a class="btn secondary" x-show="can('edit')" :href="'/maintenance/qr-sheet.html?code=' + encodeURIComponent(m.code)"><svg class="icon"><use href="#i-qr"/></svg><span x-text="$t('maintenance.machine.print_qr')">Print QR</span></a>
         <a class="btn secondary" x-show="can('edit')" :href="'/maintenance/machine-edit.html?code=' + encodeURIComponent(m.code)" x-text="$t('maintenance.machine.edit')">Edit</a>
+        <a class="btn secondary" x-show="can('log')" :href="'/maintenance/log.html?machine=' + encodeURIComponent(m.code)" x-text="$t('maintenance.log.title')">Record finished work</a>
         <a class="btn" x-show="can('report')" :href="'/maintenance/new.html?machine=' + encodeURIComponent(m.code)"><svg class="icon"><use href="#i-plus"/></svg><span x-text="$t('maintenance.machine.report_this')">Report a repair for this machine</span></a>
       </div>
     </div>
@@ -35,7 +36,8 @@
     </div>
     <div class="split">
       <section>
-        <h2 class="sect-head" x-text="$t('maintenance.machine.history')">Repair history</h2>
+        <h2 class="sect-head"><span x-text="$t('maintenance.machine.history')">Repair history</span>
+          <a :href="'/maintenance/machine-log.html?code=' + encodeURIComponent(m.code)" x-text="$t('maintenance.sheet.open')">Machine record / print</a></h2>
         <div class="skeleton" x-show="loading && !rows.length" x-cloak aria-hidden="true"><span></span><span></span><span></span></div>
         <div x-show="rows.length" x-cloak :class="{'is-loading': loading, 'one-machine': true}"><!--# include virtual="/partials/ticket-rows.html" --></div>
         <p class="empty" x-show="!loading && !rows.length" x-cloak x-text="$t('maintenance.machine.no_history')">This machine has never had a repair request.</p>

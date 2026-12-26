@@ -88,7 +88,9 @@
       "verified": "{number} {title} was signed off by the reporter and is closed",
       "rejected": "{number} {title} was sent back: {note}",
       "cancelled": "{number} {title} was cancelled: {note}",
-      "comment": "{actor} commented on {number} {title}"
+      "comment": "{actor} commented on {number} {title}",
+      "logged": "{actor} recorded repair {number} {title} · {place}, waiting for your check",
+      "log_checked": "{actor} checked {number} {title}, the job is closed"
     },
     "review": {
       "your_turn": "It is your turn to review {number} {title} (step {step})",
@@ -287,7 +289,9 @@
     "unknown_module": "Unknown module",
     "view_as_not_allowed": "Using the site as another user is not allowed.",
     "view_as_target_not_allowed": "You cannot use the site as this user.",
-    "view_as_blocked": "Not possible while using the site as another user."
+    "view_as_blocked": "Not possible while using the site as another user.",
+    "work_date_future": "The date of work cannot be after today (the calendar year is CE)",
+    "entry_changed": "This entry was just changed. Look again before you sign it."
   },
   "levels": {
     "0": "Module hidden",
@@ -450,14 +454,17 @@
       "waiting_parts": "Waiting for parts. See the history below.",
       "done": "The technician finished. Waiting for {name} to sign off.",
       "closed": "Closed on {when}",
-      "cancelled": "This request was cancelled."
+      "cancelled": "This request was cancelled.",
+      "log_done": "Waiting for the lead to check",
+      "log_in_progress": "Sent back to {name} to correct"
     },
     "step": {
       "new": "Reported",
       "accepted": "Accepted",
       "in_progress": "Repair",
       "done": "Sign-off",
-      "closed": "Closed"
+      "closed": "Closed",
+      "logged": "Recorded"
     },
     "action": {
       "accept": "Accept job",
@@ -488,7 +495,8 @@
       "reject": "Sent back to the technician",
       "cancel": "Request cancelled",
       "assigned": "Assignment saved",
-      "comment": "Comment sent"
+      "comment": "Comment sent",
+      "logged": "Saved. Waiting for the lead to check."
     },
     "detail": {
       "reported": "What was reported",
@@ -505,7 +513,9 @@
       "action_taken": "What was done",
       "parts_used": "Parts used",
       "work_minutes": "Time spent",
-      "done_at": "Repaired on"
+      "done_at": "Repaired on",
+      "cost": "Cost",
+      "work_date": "Date of work"
     },
     "timeline": {
       "title": "History and comments"
@@ -528,7 +538,8 @@
       "due": "Due",
       "no_due": "Not set",
       "open_for": "Open for",
-      "took": "Took"
+      "took": "Took",
+      "logged_at": "Recorded"
     },
     "assign": {
       "title": "Assign the job",
@@ -552,7 +563,9 @@
       "files": "Photos after repair / documents",
       "note": "Message to the reporter",
       "after_save": "After you save, {name} is asked to sign off. If it is not fixed, they send it back with a reason.",
-      "submit": "Save · send to the reporter for sign-off"
+      "submit": "Save · send to the reporter for sign-off",
+      "cost": "Cost (baht)",
+      "cost_help": "Total on the receipts, VAT included. Leave empty if there is none."
     },
     "machines": {
       "title": "Machines",
@@ -573,13 +586,13 @@
       "no_location": "No area given",
       "edit": "Edit",
       "report_this": "Report a repair for this machine",
-      "total": "All repair requests",
+      "total": "All repair jobs",
       "last_90": "Last 90 days",
       "active": "Not closed",
       "hours_year": "Repair time, 1 year",
       "hours_tip": "Added up from what technicians entered in repair reports",
       "history": "Repair history",
-      "no_history": "This machine has never had a repair request.",
+      "no_history": "This machine has no repair history yet.",
       "qr_title": "Repair QR code",
       "qr_tip": "Print it and stick it on the machine. People scan it with the phone camera and the repair form for this machine opens (login required).",
       "print_qr": "Print QR",
@@ -628,7 +641,10 @@
       "unassigned": "removed the assignment",
       "edited": "edited {fields}",
       "comment": "commented",
-      "comment_files": "commented and attached {files} file(s)"
+      "comment_files": "commented and attached {files} file(s)",
+      "logged": "recorded finished work",
+      "log_resent": "corrected it and sent it to be checked again",
+      "log_reject": "sent it back to be corrected"
     },
     "field": {
       "title": "problem",
@@ -637,7 +653,10 @@
       "location": "area",
       "priority": "priority",
       "due_date": "due date",
-      "assignee": "technician"
+      "assignee": "technician",
+      "work_date": "date of work",
+      "action_taken": "what was done",
+      "cost": "cost"
     },
     "cancel_confirm": "Cancel this repair request?",
     "col": {
@@ -662,7 +681,72 @@
     "days_late": "{n} days late",
     "tomorrow": "Tomorrow",
     "open_full": "Open the full page",
-    "today": "Today"
+    "today": "Today",
+    "log": {
+      "title": "Record finished work",
+      "edit_title": "Edit entry {number}",
+      "sub": "For finished work. One page, then the lead checks it.",
+      "mode_aria": "Choose what to do",
+      "mode_report": "Report a problem",
+      "mode_log": "Record finished work",
+      "reuse": "Use the words from before",
+      "reuse_title": "Replace what you typed?",
+      "reuse_confirm": "Replace",
+      "work_date": "Date of work",
+      "worker": "Done by",
+      "symptom": "Problem",
+      "symptom_ph": "e.g. filter due for change, loud noise while running",
+      "action_taken": "What was done",
+      "action_ph": "What you did and what you changed, one per line",
+      "cost": "Cost (baht)",
+      "cost_help": "Total on the receipts, VAT included. Leave empty if there is none.",
+      "files": "Photos / receipts",
+      "files_keep": "Earlier files stay. You can add more.",
+      "sent_back": "Sent back to fix: {note}",
+      "submit": "Save · send to the lead to check",
+      "resend": "Correct and send again"
+    },
+    "sheet": {
+      "title": "Machine record",
+      "open": "Machine record / print",
+      "default_heading": "Repair and maintenance record",
+      "machine_line": "Machine {name}, no. {code}",
+      "date": "Date",
+      "details": "Details",
+      "symptom": "Problem",
+      "fix": "What was done",
+      "cost": "Cost (baht)",
+      "worker": "Done by",
+      "checker": "Checked by",
+      "waiting": "Waiting for check",
+      "check": "Sign off",
+      "check_confirm": "Have you checked this entry?",
+      "check_note": "This closes the entry. It cannot be changed afterwards.",
+      "empty": "No entries yet",
+      "total": "Total cost {amount} baht (entries: {n})",
+      "year": "Year",
+      "all_years": "All years",
+      "print": "Print",
+      "printed_at": "Printed {when}",
+      "files_n": "Files: {n}",
+      "cause": "Cause: {text}",
+      "parts": "Parts: {text}",
+      "heading": "Form heading",
+      "heading_title": "Form title",
+      "heading_no": "Form number",
+      "heading_help": "Shown at the top of the sheet of every machine",
+      "heading_saved": "Form heading saved"
+    },
+    "action_log": {
+      "verify": "Checked · close job",
+      "reject": "Send back to correct",
+      "cancel": "Cancel entry"
+    },
+    "note_label_log": {
+      "reject": "What needs to be corrected?"
+    },
+    "edit_log": "Edit entry",
+    "cancel_confirm_log": "Cancel this entry?"
   },
   "audit": {
     "title": "Audit log",

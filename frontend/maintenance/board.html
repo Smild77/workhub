@@ -30,7 +30,7 @@
             </div>
             <div class="bc-meta">
               <span x-text="it.number + (it.priority === 4 ? ' · ' + $t('maintenance.board.urgent') : '')"></span>
-              <span x-text="col.key === 'done' ? $t('maintenance.board.waiting_for', {name: it.reporter.name}) : (it.assignee ? it.assignee.name : $t('maintenance.unassigned'))"></span>
+              <span x-text="col.key === 'done' ? (it.is_log ? $t('maintenance.sheet.waiting') : $t('maintenance.board.waiting_for', {name: it.reporter.name})) : (it.assignee ? it.assignee.name : $t('maintenance.unassigned'))"></span>
             </div>
           </div>
         </template>

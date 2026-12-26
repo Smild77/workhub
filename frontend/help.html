@@ -97,6 +97,16 @@
     <li>ระบบส่งให้ผู้แจ้งตรวจรับเอง ถ้าถูกส่งกลับจะมีแจ้งเตือนพร้อมเหตุผล</li>
   </ol>
   <p>มีจอทีวีในห้องช่าง? เปิดหน้า <a href="/maintenance/board.html">จอห้องช่าง</a> ทิ้งไว้ จะอัปเดตตัวเองทุก 1 นาที</p>
+  <h3>บันทึกงานที่ทำเสร็จแล้ว</h3>
+  <p>ใช้กับงานที่ทำไปแล้วโดยไม่มีใบแจ้ง เช่น เปลี่ยนไส้กรองตามระยะ</p>
+  <ol class="steps-list">
+    <li>สแกน QR ที่เครื่อง แล้วเลือก <b>บันทึกงานที่ทำแล้ว</b> ด้านบนของฟอร์ม</li>
+    <li>กรอกอาการ วิธีการแก้ไข และค่าใช้จ่าย (ถ้ามี) แนบรูปหรือใบเสร็จได้ ปุ่ม "ใช้ข้อความจากครั้งก่อน" ช่วยให้ไม่ต้องพิมพ์ซ้ำ</li>
+    <li>กดบันทึก แล้วรอหัวหน้าตรวจ</li>
+    <li>กรอกผิด? ก่อนหัวหน้าตรวจ เปิดรายการนั้นแล้วกด <b>แก้ไขรายการ</b> หรือ <b>ยกเลิกรายการ</b> ได้</li>
+  </ol>
+  <h3>ใบประวัติเครื่อง</h3>
+  <p>เปิดหน้าเครื่อง แล้วกด <b>ใบประวัติเครื่อง / พิมพ์</b> จะเห็นงานที่เสร็จแล้วของเครื่องนั้นเป็นตารางเหมือนใบกระดาษ เลือกปีได้ กด <b>พิมพ์</b> เพื่อพิมพ์ A4 แนวนอน ถ้ายังไม่มีรายการจะได้ฟอร์มเปล่า</p>
 </section>
 
 <section class="card help-section" id="review">
@@ -207,6 +217,7 @@
     <li><b>เพิ่มคนและกำหนดสิทธิ์</b>: เมนูชื่อคุณ → <a href="/settings/users.html">จัดการผู้ใช้</a> (อ่านหัวข้อ 11 ด้านล่าง)</li>
     <li><b>ช่าง</b>: ใส่คนเข้ากลุ่ม <code>ช่างซ่อมบำรุง</code> (เปลี่ยนชื่อกลุ่มได้ในไฟล์ .env ค่า WORKHUB_TECHNICIAN_GROUP) และกลุ่มนี้ต้องมีสิทธิ์แจ้งซ่อมระดับ "ใช้งาน" ขึ้นไป</li>
     <li><b>เพิ่มเครื่อง + พิมพ์ QR</b>: แจ้งซ่อม → เครื่องจักร → เพิ่มเครื่อง / พิมพ์ QR</li>
+    <li><b>ใบประวัติเครื่อง</b>: ตั้งชื่อฟอร์มและเลขที่ฟอร์มด้วยปุ่ม <b>หัวฟอร์ม</b> ในหน้าใบประวัติเครื่อง งานที่หัวหน้าบันทึกเอง ต้องให้หัวหน้าอีกคนหรือผู้ดูแลเป็นคนตรวจ</li>
     <li><b>ดูว่าใครทำอะไร</b>: เมนูชื่อคุณ → ประวัติการใช้งาน (Audit log) (<a href="/audit.html">เปิดหน้าประวัติการใช้งาน</a>)</li>
   </ol>
 </section>
@@ -317,6 +328,16 @@
     <li>The system sends it to the reporter to check. If it is sent back you get a notification with the reason.</li>
   </ol>
   <p>Is there a TV in the technicians' room? Open the <a href="/maintenance/board.html">technician board</a> and leave it on. It refreshes itself every minute.</p>
+  <h3>Recording work that is already done</h3>
+  <p>For work done without a repair request, such as changing a filter on schedule.</p>
+  <ol class="steps-list">
+    <li>Scan the QR code on the machine and choose <b>Record finished work</b> at the top of the form.</li>
+    <li>Fill in the problem, what was done and the cost if there is one. You can attach photos or receipts. "Use the words from before" saves typing.</li>
+    <li>Save, then wait for the lead to check it.</li>
+    <li>Made a mistake? Until it is checked, open the entry and press <b>Edit entry</b> or <b>Cancel entry</b>.</li>
+  </ol>
+  <h3>Machine record sheet</h3>
+  <p>On the machine page press <b>Machine record / print</b> to see its finished jobs in a table like the paper sheet. Pick a year, then press <b>Print</b> for A4 landscape. A machine with no entries prints a blank form.</p>
 </section>
 
 <section class="card help-section" id="review-en">
@@ -427,6 +448,7 @@
     <li><b>Add people and set access</b>: your name menu → <a href="/settings/users.html">Users</a> (see section 11 below).</li>
     <li><b>Technicians</b>: put people into the group <code>ช่างซ่อมบำรุง</code> (the group name can be changed in the .env file, setting WORKHUB_TECHNICIAN_GROUP). This group needs access to repairs at level "Use" or higher.</li>
     <li><b>Add machines and print QR codes</b>: Repairs → Machines → Add machine / Print QR.</li>
+    <li><b>Machine record sheet</b>: set the form title and number with the <b>Form heading</b> button on a machine record. Work a lead records must be checked by another lead or an admin.</li>
     <li><b>See who did what</b>: your name menu → Audit log (<a href="/audit.html">open the activity log</a>).</li>
   </ol>
 </section>

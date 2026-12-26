@@ -4,6 +4,7 @@ function maintNewPage() {
   return {
     editNo: "",
     machines: [],
+    canLog: false, // may record finished work: shows the switch to log.html
     f: { machine: "", location: "", title: "", description: "", priority: 2, due_date: "" },
     orig: null,
     recent: [],
@@ -41,6 +42,10 @@ function maintNewPage() {
           }
           self.ready = true;
           self.startDraft(!!p.machine);
+          api.get("/maintenance/logs/options").then(
+            function (r) { self.canLog = r.can_log; },
+            function () { /* the switch is optional */ }
+          );
         });
       }).catch(function (err) { self.loadError = errorText(err); });
     },
@@ -92,8 +97,9 @@ function maintNewPage() {
       self.f.machine = code;
       self.recent = [];
       if (!code || self.editNo) return;
-      api.get("/maintenance/tickets", { machine: code, tab: "active", size: 5 }).then(
-        function (r) { if (self.f.machine === code) self.recent = r.items; },
+      api.get("/maintenance/tickets", { machine: code, tab: "active", size: 25 }).then(
+        // A log waiting for its check is work already done, not an open problem.
+        function (r) { if (self.f.machine === code) self.recent = r.items.filter(function (it) { return !it.is_log; }).slice(0, 5); },
         function () { /* the hint is optional */ }
       );
     },

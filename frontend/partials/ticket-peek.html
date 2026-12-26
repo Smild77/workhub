@@ -8,16 +8,24 @@
     <div class="panel">
       <h2 class="wrap-any" x-text="t.title"></h2>
       <p class="prewrap" x-show="t.description" x-text="t.description"></p>
+      <template x-if="t.report">
+        <dl class="kv">
+          <template x-if="t.is_log"><dt x-text="$t('maintenance.report_card.work_date')"></dt></template>
+          <template x-if="t.is_log"><dd x-text="$fmt.date(t.work_date)"></dd></template>
+          <dt x-text="$t('maintenance.report_card.action_taken')"></dt><dd class="prewrap wrap-any" x-text="t.report.action_taken"></dd>
+          <dt x-text="$t('maintenance.report_card.cost')"></dt><dd x-text="mx.money(t.report.cost) || '-'"></dd>
+        </dl>
+      </template>
       <!--# include virtual="/partials/ticket-actions.html" -->
       <hr>
       <dl class="kv">
         <dt x-text="$t('maintenance.col.status')"></dt><dd><span class="badge" :class="'s-' + t.status" x-text="$t('maintenance.status.' + t.status)"></span></dd>
-        <dt x-text="$t('maintenance.info.priority')"></dt><dd><span class="prio" :class="'p-' + t.priority" aria-hidden="true"></span> <span x-text="$t('maintenance.priority.' + t.priority)"></span></dd>
+        <dt x-show="!t.is_log" x-text="$t('maintenance.info.priority')"></dt><dd x-show="!t.is_log"><span class="prio" :class="'p-' + t.priority" aria-hidden="true"></span> <span x-text="$t('maintenance.priority.' + t.priority)"></span></dd>
         <dt x-text="$t('maintenance.info.machine')"></dt>
         <dd><template x-if="t.machine"><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(t.machine.code)" x-text="t.machine.code + ' ' + t.machine.name"></a></template><span x-show="!t.machine" x-text="t.location || '-'"></span></dd>
-        <dt x-text="$t('maintenance.info.reporter')"></dt><dd x-text="t.reporter.name"></dd>
+        <dt x-show="!t.is_log" x-text="$t('maintenance.info.reporter')"></dt><dd x-show="!t.is_log" x-text="t.reporter.name"></dd>
         <dt x-text="$t('maintenance.info.technician')"></dt><dd :class="{muted: !t.assignee}" x-text="t.assignee ? t.assignee.name : $t('maintenance.info.none_yet')"></dd>
-        <dt x-text="$t('maintenance.info.due')"></dt><dd :class="{'text-danger': t.is_overdue, muted: !t.due_date}" x-text="t.due_date ? $fmt.date(t.due_date) + (t.is_overdue ? ' (' + mx.due(t) + ')' : '') : $t('maintenance.info.no_due')"></dd>
+        <dt x-show="!t.is_log" x-text="$t('maintenance.info.due')"></dt><dd x-show="!t.is_log" :class="{'text-danger': t.is_overdue, muted: !t.due_date}" x-text="t.due_date ? $fmt.date(t.due_date) + (t.is_overdue ? ' (' + mx.due(t) + ')' : '') : $t('maintenance.info.no_due')"></dd>
       </dl>
       <hr>
       <div>

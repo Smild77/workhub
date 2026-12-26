@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!--# include virtual="/partials/head.html" -->
+<title data-i18n="maintenance.log.title">Record finished work</title>
+</head>
+<body>
+<!--# include virtual="/partials/header.html" -->
+<main class="page" x-data="maintLogPage()">
+  <div class="crumbs"><a href="/maintenance/" data-i18n="maintenance.title">Repair requests</a><template x-if="editNo"><span> › <a :href="'/maintenance/ticket.html?no=' + encodeURIComponent(editNo)" x-text="editNo"></a></span></template></div>
+  <div class="page-head">
+    <div>
+      <h1 x-text="editNo ? $t('maintenance.log.edit_title', {number: editNo}) : $t('maintenance.log.title')"></h1>
+      <p class="sub" x-show="!editNo" data-i18n="maintenance.log.sub">For finished work.</p>
+    </div>
+  </div>
+
+  <!--# include virtual="/partials/repair-mode.html" -->
+
+  <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
+  <div class="card mb-1 maxw-720" x-show="notice" x-cloak><span x-text="notice"></span></div>
+
+  <!-- autocomplete off: after "back" the browser must not refill boxes that the page's data does not hold. -->
+  <form class="card maxw-720" autocomplete="off" @submit.prevent="submit()" @pageshow.window="if ($event.persisted) location.reload()" novalidate x-show="ready" x-cloak>
+    <div class="form-errors" x-show="general.length" x-cloak role="alert"><template x-for="m in general" :key="m"><div x-text="m"></div></template></div>
+    <div class="info-note prewrap wrap-any" x-show="sentBack" x-cloak x-text="sentBack ? $t('maintenance.log.sent_back', {note: sentBack}) : ''"></div>
+    <div class="info-note row between" x-show="restored" x-cloak>
+      <span x-text="$t('form.draft_restored')"></span>
+      <button type="button" class="btn small ghost" @click="discardDraft()" x-text="$t('form.draft_discard')"></button>
+    </div>
+
+    <div class="field" :class="{'has-error': errs.machine}">
+      <label for="l_machine" data-i18n="maintenance.form.machine">Machine</label>
+      <select id="l_machine" @change="pickMachine($event.target.value)">
+        <option value="" :selected="f.machine === ''" data-i18n="maintenance.form.no_machine">- Not a machine / not in the list -</option>
+        <template x-for="m in machines" :key="m.code"><option :value="m.code" :selected="m.code === f.machine" x-text="m.code + ' · ' + m.name + (m.location ? ' (' + m.location + ')' : '')"></option></template>
+      </select>
+      <p class="error" x-show="errs.machine" x-text="errs.machine"></p>
+    </div>
+    <div class="field" x-show="!f.machine" :class="{'has-error': errs.location}">
+      <label for="l_location" data-i18n="maintenance.form.location">Area</label>
+      <input type="text" id="l_location" x-model="f.location" maxlength="120" :placeholder="$t('maintenance.form.location_ph')">
+      <p class="error" x-show="errs.location" x-text="errs.location"></p>
+    </div>
+    <div class="grid-2c">
+      <div class="field" :class="{'has-error': errs.work_date}">
+        <label for="l_date"><span data-i18n="maintenance.log.work_date">Date of work</span> <span class="req">*</span></label>
+        <input type="date" id="l_date" x-model="f.work_date" :max="today">
+        <p class="error" x-show="errs.work_date" x-text="errs.work_date"></p>
+      </div>
+      <div class="field">
+        <div class="fw-500 mb-025" data-i18n="maintenance.log.worker">Done by</div>
+        <p class="m-0" id="l_worker" x-text="worker"></p>
+      </div>
+    </div>
+    <div class="chip-row" x-show="suggestions.length" x-cloak>
+      <small x-text="$t('maintenance.log.reuse')"></small>
+      <template x-for="s in suggestions" :key="s.title"><button type="button" class="wrap-any" @click="reuse(s)" x-text="s.title"></button></template>
+    </div>
+    <div class="field" :class="{'has-error': errs.title}">
+      <label for="l_title"><span data-i18n="maintenance.log.symptom">Problem</span> <span class="req">*</span></label>
+      <textarea id="l_title" rows="2" maxlength="150" x-model="f.title" :placeholder="$t('maintenance.log.symptom_ph')"></textarea>
+      <p class="error" x-show="errs.title" x-text="errs.title"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.action_taken}">
+      <label for="l_action"><span data-i18n="maintenance.log.action_taken">What was done</span> <span class="req">*</span></label>
+      <textarea id="l_action" rows="4" maxlength="2000" x-model="f.action_taken" :placeholder="$t('maintenance.log.action_ph')"></textarea>
+      <p class="error" x-show="errs.action_taken" x-text="errs.action_taken"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.cost}">
+      <label for="l_cost" data-i18n="maintenance.log.cost">Cost (baht)</label>
+      <input type="text" id="l_cost" inputmode="decimal" x-model="f.cost">
+      <p class="help" data-i18n="maintenance.log.cost_help">Total from the receipts</p>
+      <p class="error" x-show="errs.cost" x-text="errs.cost"></p>
+    </div>
+    <div class="field" :class="{'has-error': errs.files}">
+      <label for="l_files" data-i18n="maintenance.log.files">Photos / receipts</label>
+      <input type="file" id="l_files" x-ref="files" multiple :accept="mx.ACCEPT" @change="picked = mx.pickedFiles($event.target).map(function (x) { return x.name; })">
+      <p class="help" x-show="editNo" x-text="$t('maintenance.log.files_keep')"></p>
+      <p class="help" x-text="$t('maintenance.form.files_help')"></p>
+      <p class="help" x-show="picked.length" x-text="picked.join(', ')"></p>
+      <p class="error" x-show="errs.files" x-text="errs.files"></p>
+    </div>
+    <div class="btn-row sticky-actions">
+      <button class="btn" type="submit" :disabled="busy" x-text="busy ? $t('common.saving') : $t('maintenance.log.submit')"></button>
+      <a class="btn ghost" :href="editNo ? '/maintenance/ticket.html?no=' + encodeURIComponent(editNo) : '/maintenance/'" data-i18n="common.cancel">Cancel</a>
+      <span class="saved-note ok" x-show="draftSaved" x-cloak role="status"><svg class="icon"><use href="#i-check"/></svg><span x-text="$t('form.draft_saved')"></span></span>
+    </div>
+  </form>
+</main>
+<script src="/assets/js/pages/maintenance/common.js"></script>
+<script src="/assets/js/pages/maintenance/log.js"></script>
+</body>
+</html>
