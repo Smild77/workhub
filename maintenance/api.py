@@ -5,12 +5,12 @@ services (writes) or selectors (reads), return schemas. Every ticket carries
 """
 
 from django.http import Http404, HttpResponse
-from ninja import Form, Router
+from ninja import Form, Query, Router
 
 from core.api_utils import paginate
 from core.errors import AppError
 from core.models import Level
-from core.permissions import require_level
+from core.permissions import get_level, require_level
 
 from . import selectors, services
 from .models import MODULE
@@ -21,8 +21,13 @@ from .schemas import (
     CommentIn,
     CompleteIn,
     DashboardOut,
+    HeadingIn,
+    HeadingOut,
+    LogIn,
+    LogOptionsOut,
     MachineDetail,
     MachineIn,
+    MachineLogOut,
     MachinePage,
     MachinePatchIn,
     NoteIn,
@@ -121,7 +126,16 @@ def ticket_action(request, number: str, action: str, payload: NoteIn | None = No
     if action == "complete":
         raise AppError("use_complete_endpoint", "Use POST /tickets/{number}/complete for this action")
     ticket = selectors.get_ticket(number)
-    services.perform(ticket, request.user, action, note=payload.note if payload else "", request=request)
+    payload = payload or NoteIn()
+    services.perform(
+        ticket,
+        request.user,
+        action,
+        note=payload.note,
+        request=request,
+        seen=payload.updated_at,
+        require_seen=True,  # a browser or token client must say what it signs
+    )
     return _detail(request, number)
 
 
@@ -154,6 +168,46 @@ def comment_ticket(request, number: str, payload: Form[CommentIn]):
 @require_level(MODULE, VIEW)
 def people(request):
     return selectors.people()
+
+
+# --- Log of finished work ---------------------------------------------------------------
+# The fixed paths come before /logs/{number}: Django takes the first matching path.
+
+
+@router.get("/logs/options", response=LogOptionsOut)
+@require_level(MODULE, VIEW)
+def log_options(request, machine: str = ""):
+    return {
+        "can_log": services.can_log(request.user),
+        "can_edit_heading": get_level(request.user, MODULE) >= MANAGE,
+        "heading": selectors.heading(),
+        "suggestions": selectors.suggestions(machine),
+    }
+
+
+@router.put("/logs/heading", response=HeadingOut)
+@require_level(MODULE, MANAGE)
+def save_heading(request, payload: HeadingIn):
+    return services.save_heading(request.user, payload.dict(), request=request)
+
+
+@router.post("/logs", response={201: TicketDetail})
+@require_level(MODULE, USE)
+def create_log(request, payload: Form[LogIn]):
+    data = payload.dict()
+    data["machine"] = services.resolve_machine(data["machine"])
+    ticket = services.log_repair(request.user, data, files=_files(request), request=request)
+    return 201, _detail(request, ticket.number)
+
+
+@router.post("/logs/{number}", response=TicketDetail)
+@require_level(MODULE, USE)
+def edit_log(request, number: str, payload: Form[LogIn]):
+    ticket = selectors.get_ticket(number)
+    data = payload.dict()
+    data["machine"] = services.resolve_machine(data["machine"], current=ticket.machine)
+    services.update_log(ticket, request.user, data, files=_files(request), request=request)
+    return _detail(request, number)
 
 
 # --- Machines ---------------------------------------------------------------------------
@@ -197,6 +251,12 @@ def edit_machine(request, code: str, payload: MachinePatchIn):
 def machine_tickets(request, code: str, page: int = 1, size: int = 25):
     machine = selectors.get_machine(code)
     return paginate(selectors.machine_tickets(machine), page, size, lambda t: selectors.ticket_item(t, request.user))
+
+
+@router.get("/machines/{code}/log", response=MachineLogOut)
+@require_level(MODULE, VIEW)
+def machine_log(request, code: str, year: int | None = Query(None, ge=1, le=9999)):
+    return selectors.machine_log(selectors.get_machine(code), request.user, year)
 
 
 @router.get("/machines/{code}/qr.svg")

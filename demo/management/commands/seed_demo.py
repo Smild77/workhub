@@ -20,7 +20,7 @@ from core.models import AuditLog, DocumentCounter, Level, ModuleAccess, Notifica
 from documents import demo as documents_demo
 from documents.models import Document
 from maintenance import services
-from maintenance.models import MODULE, Machine, Ticket, TicketEvent
+from maintenance.models import MODULE, LogSheetHeading, Machine, Ticket, TicketEvent
 from reviews import demo as reviews_demo
 from reviews.models import ReviewRequest, ReviewRoute
 
@@ -98,13 +98,29 @@ NOTES = {
 }
 
 REPORTS = {
-    "CMP-01": {"cause": "สายพานขับหลวม", "action_taken": "ปรับตั้งความตึงสายพาน เปลี่ยนลูกปืน 1 ตัว", "parts_used": "ลูกปืน 6205 x1", "work_minutes": 90},
-    "FL-01": {"cause": "ผ้าเบรกหมด", "action_taken": "เปลี่ยนผ้าเบรกหน้า ไล่ลมน้ำมันเบรก", "parts_used": "ผ้าเบรก 1 ชุด, น้ำมันเบรก 1 ลิตร", "work_minutes": 120},
+    "CMP-01": {"cause": "สายพานขับหลวม", "action_taken": "ปรับตั้งความตึงสายพาน เปลี่ยนลูกปืน 1 ตัว", "parts_used": "ลูกปืน 6205 x1", "work_minutes": 90, "cost": "1450.00"},
+    "FL-01": {"cause": "ผ้าเบรกหมด", "action_taken": "เปลี่ยนผ้าเบรกหน้า ไล่ลมน้ำมันเบรก", "parts_used": "ผ้าเบรก 1 ชุด, น้ำมันเบรก 1 ลิตร", "work_minutes": 120, "cost": "2380.00"},
     None: {"cause": "ซีลยางเสื่อม", "action_taken": "เปลี่ยนซีลก๊อก", "parts_used": "ซีลยาง x2", "work_minutes": 20},
     "LBL-01": {"cause": "เซนเซอร์ตรวจขวดสกปรก", "action_taken": "ทำความสะอาดเซนเซอร์ ปรับระยะไกด์", "parts_used": "", "work_minutes": 45},
-    "AC-05": {"cause": "น้ำยาแอร์รั่วที่ข้อต่อ", "action_taken": "เชื่อมรอยรั่ว เติมน้ำยา R32", "parts_used": "น้ำยา R32 1 กก.", "work_minutes": 150},
+    "AC-05": {"cause": "น้ำยาแอร์รั่วที่ข้อต่อ", "action_taken": "เชื่อมรอยรั่ว เติมน้ำยา R32", "parts_used": "น้ำยา R32 1 กก.", "work_minutes": 150, "cost": "1850.00"},
     "CNV-03": {"cause": "ตัวปรับความตึงหลวม", "action_taken": "ปรับความตึง ล็อกน็อตใหม่", "parts_used": "", "work_minutes": 30},
 }
+
+
+# Work recorded after it was done (the machine record sheet).
+# days_ago, machine, technician, title, what was done, cost, then: "closed" | "waiting" | "rejected"
+AIR_FILTER = "ครบระยะเปลี่ยนไส้กรองปั๊มลม"
+RO_FILTER = "ครบระยะเปลี่ยนไส้กรองน้ำ RO"
+LOGS = [
+    (420, "CMP-01", "wichai", AIR_FILTER, "เปลี่ยนไส้กรองอากาศ 1 ชิ้น\nเปลี่ยนไส้กรองน้ำมัน 1 ชิ้น\nเดินเครื่องทดสอบ ปกติ", "1380.00", "closed"),
+    (300, "RO-01", "anan", RO_FILTER, "เปลี่ยนไส้กรอง PP 5 ไมครอน 2 ชิ้น\nเปลี่ยนไส้กรองคาร์บอน 1 ชิ้น", "940.00", "closed"),
+    (210, "CMP-01", "anan", AIR_FILTER, "เปลี่ยนไส้กรองอากาศ 1 ชิ้น\nเติมน้ำมันปั๊มลม 2 ลิตร", "1250.00", "closed"),
+    (140, "CMP-01", "wichai", "สายพานขับแตกลายงา", "เปลี่ยนสายพาน 1 เส้น\nตั้งความตึงใหม่", "620.00", "closed"),
+    (60, "RO-01", "wichai", "ซีลปั๊มน้ำรั่วซึม", "เปลี่ยนแมคคานิคอลซีล 1 ชุด\nตรวจรอยรั่วหลังเดินปั๊ม 30 นาที", "2150.00", "closed"),
+    (3, "RO-01", "anan", "เกจวัดแรงดันอ่านค่าค้าง", "เปลี่ยนเกจวัดแรงดัน 1 ตัว", "480.00", "rejected"),
+    (1, "CMP-01", "wichai", AIR_FILTER, "เปลี่ยนไส้กรองอากาศ 1 ชิ้น\nถ่ายน้ำในถังลม", None, "waiting"),
+]
+LOG_REJECT_NOTE = "ยังไม่ได้แนบใบเสร็จค่าเกจ ช่วยแก้ยอดให้ตรงกับใบเสร็จด้วย"
 
 
 class Command(BaseCommand):
@@ -131,6 +147,7 @@ class Command(BaseCommand):
                 t.attachments.all().delete()
             Ticket.objects.all().delete()
             Machine.objects.all().delete()
+            LogSheetHeading.objects.all().delete()
             documents_demo.reset()  # first: documents point at categories, which point at review routes
             reviews_demo.reset()
             Notification.objects.all().delete()
@@ -222,6 +239,8 @@ class Command(BaseCommand):
                     created_at=created_at + step_gap, is_read=days_ago >= 2
                 )
 
+            self._seed_logs(users, machines)
+
         if seed_reviews:
             reviews_demo.seed(users, groups)
 
@@ -233,3 +252,37 @@ class Command(BaseCommand):
         self.stdout.write("  admin    ผู้ดูแลระบบ (ตั้งค่าทุกอย่าง)")
         for username, first, last, group, staff in USERS:
             self.stdout.write(f"  {username:<8} {first} {last} · {group}")
+
+    def _seed_logs(self, users, machines):
+        now = timezone.now()
+        chief = users["prasert"]
+        for days_ago, mcode, tech, title, action_taken, cost, outcome in LOGS:
+            started = timezone.now()
+            recorded = now - timedelta(days=days_ago, hours=1)
+            t = services.log_repair(
+                users[tech],
+                {
+                    "machine": machines[mcode],
+                    "location": "",
+                    "work_date": timezone.localdate(recorded),
+                    "title": title,
+                    "action_taken": action_taken,
+                    "cost": cost,
+                },
+            )
+            if outcome == "closed":
+                services.perform(t, chief, "verify")
+            elif outcome == "rejected":
+                services.perform(t, chief, "reject", note=LOG_REJECT_NOTE)
+
+            # Move the record, its history and its notifications next to the date of work.
+            checked = min(recorded + timedelta(hours=20), now)
+            for i, e in enumerate(t.events.order_by("id")):
+                TicketEvent.objects.filter(pk=e.pk).update(created_at=checked if i else recorded)
+            t.refresh_from_db()
+            Ticket.objects.filter(pk=t.pk).update(
+                created_at=recorded,
+                done_at=recorded if t.done_at else None,
+                closed_at=checked if t.closed_at else None,
+            )
+            Notification.objects.filter(created_at__gte=started).update(created_at=recorded, is_read=days_ago >= 2)

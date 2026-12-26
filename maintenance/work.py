@@ -1,5 +1,6 @@
 """What the maintenance module puts on the "งานของฉัน" page."""
 
+from django.db.models import Q
 from django.utils import timezone
 
 from core.models import Level
@@ -41,6 +42,7 @@ def work_item(t: Ticket) -> dict:
         "is_active": t.is_active,
         "age_days": t.age_days,
         "url": t.get_absolute_url(),
+        "is_log": t.is_log,
     }
 
 
@@ -57,10 +59,14 @@ def my_work(user, level):
                 empty_text="ไม่มีงานซ่อมค้างอยู่ที่คุณ",
             )
         )
+        # My reports, but never my own logs; a manager also checks everybody else's logs.
+        to_verify = Q(reporter=user, work_date__isnull=True)
+        if level >= Level.MANAGE:
+            to_verify |= Q(work_date__isnull=False) & ~Q(reporter=user) & ~Q(assignee=user)
         sections.append(
             _section(
                 "รอฉันตรวจรับ",
-                _qs().filter(reporter=user, status=Ticket.Status.DONE).order_by("done_at"),
+                _qs().filter(to_verify, status=Ticket.Status.DONE).order_by("done_at"),
                 "tab=done",
                 key="to_verify",
                 tone="attention",
@@ -94,7 +100,7 @@ def my_work(user, level):
         sections.append(
             _section(
                 "งานที่ฉันแจ้ง (ยังไม่เสร็จ)",
-                _qs().filter(reporter=user, status__in=open_).order_by("-created_at"),
+                _qs().filter(reporter=user, status__in=open_, work_date__isnull=True).order_by("-created_at"),
                 "tab=open&mine=1",
                 key="reported_by_me",
                 tone="info",

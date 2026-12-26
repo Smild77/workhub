@@ -20,11 +20,11 @@ API = "/api/maintenance"
 
 TICKET_ITEM_KEYS = {
     "number", "title", "place", "machine_code", "status", "priority", "assignee", "reporter", "due_date",
-    "created_at", "is_overdue", "is_active", "age_days", "reopen_count", "actions",
+    "created_at", "is_overdue", "is_active", "age_days", "reopen_count", "actions", "is_log",
 }
 DETAIL_EXTRA_KEYS = {
     "description", "location", "machine", "accepted_at", "started_at", "done_at", "closed_at", "report",
-    "files", "events",
+    "files", "events", "work_date", "updated_at",
 }
 
 
@@ -228,7 +228,7 @@ class TicketShapeTests(ApiCase):
         )
         self.login(self.boss)
         d = self.get(f"/tickets/{t.number}").json()
-        self.assertEqual(d["report"], {"cause": "c", "action_taken": "a", "parts_used": "p", "work_minutes": 30})
+        self.assertEqual(d["report"], {"cause": "c", "action_taken": "a", "parts_used": "p", "work_minutes": 30, "cost": None})
         self.assertEqual(d["status"], "done")
         self.assertIsNotNone(d["done_at"])
         self.assertIsNotNone(d["accepted_at"])
@@ -455,7 +455,7 @@ class FullFlowTests(ApiCase):
         self.assertEqual(r.status_code, 200, r.content)
         d = r.json()
         self.assertEqual(d["status"], "done")
-        self.assertEqual(d["report"], {"cause": "ลูกปืนแตก", "action_taken": "เปลี่ยนลูกปืน", "parts_used": "6205", "work_minutes": 45})
+        self.assertEqual(d["report"], {"cause": "ลูกปืนแตก", "action_taken": "เปลี่ยนลูกปืน", "parts_used": "6205", "work_minutes": 45, "cost": None})
         self.assertEqual([f["kind"] for f in d["files"]], ["before", "after"])
         self.assertEqual(d["events"][-1]["note"], "เรียบร้อย")
 
@@ -671,7 +671,7 @@ class MachineApiTests(ApiCase):
         self.login(self.reporter)
         self.assertEqual(self.get("/machines/CNC-01").json()["actions"], ["report"])
         self.login(self.chief)
-        self.assertEqual(self.get("/machines/CNC-01").json()["actions"], ["edit", "report"])
+        self.assertEqual(self.get("/machines/CNC-01").json()["actions"], ["edit", "report", "log"])
         Machine.objects.filter(code="CNC-01").update(is_active=False)
         self.assertEqual(self.get("/machines/CNC-01").json()["actions"], ["edit"])
 

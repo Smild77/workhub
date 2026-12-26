@@ -6,9 +6,11 @@ dicts the API returns (the `actions` of each ticket come from services).
 from __future__ import annotations
 
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Q
+from django.db.models import Count, DateField, Prefetch, Q, Sum
+from django.db.models.functions import Coalesce, ExtractYear, TruncDate
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -16,7 +18,7 @@ from core.cache import cached
 from core.templatetags.workhub import display_name
 
 from . import services
-from .models import Machine, Ticket
+from .models import LogSheetHeading, Machine, Ticket, TicketEvent
 
 S = Ticket.Status
 
@@ -110,10 +112,13 @@ def _kpi() -> dict:
     base = Ticket.objects.all()
     open_qs = base.filter(status__in=Ticket.OPEN)
     oldest = open_qs.order_by("created_at").values_list("created_at", flat=True).first()
-    finished = base.filter(done_at__gte=now - timedelta(days=30)).values_list("created_at", "done_at")
+    # Logs are recorded after the work: they are not "reported today" and say nothing about repair time.
+    finished = base.filter(done_at__gte=now - timedelta(days=30), work_date__isnull=True).values_list(
+        "created_at", "done_at"
+    )
     hours = [(done - created).total_seconds() / 3600 for created, done in finished if done and created]
     return {
-        "today": base.filter(created_at__date=today).count(),
+        "today": base.filter(created_at__date=today, work_date__isnull=True).count(),
         "open": open_qs.count(),
         "unassigned": open_qs.filter(status=S.NEW, assignee__isnull=True).count(),
         "waiting_verify": base.filter(status=S.DONE).count(),
@@ -138,7 +143,8 @@ def _dashboard() -> dict:
         key=lambda r: (-r["open"], r["name"]),
     )
     top = (
-        Machine.objects.filter(tickets__created_at__gte=month_ago)
+        # "Reported most often": one filter() so both conditions hit the same ticket; no logs.
+        Machine.objects.filter(tickets__created_at__gte=month_ago, tickets__work_date__isnull=True)
         .annotate(n=Count("tickets"))
         .order_by("-n", "code")[:5]
     )
@@ -179,6 +185,11 @@ def board(user) -> dict:
 # --- Serializers ----------------------------------------------------------------------
 
 
+def money(value: Decimal | None) -> str | None:
+    """Amounts travel as strings with 2 decimals."""
+    return None if value is None else f"{value:.2f}"
+
+
 def _person(user) -> dict | None:
     return {"id": user.pk, "name": display_name(user)} if user else None
 
@@ -199,6 +210,7 @@ def ticket_item(t: Ticket, user) -> dict:
         "is_active": t.is_active,
         "age_days": t.age_days,
         "reopen_count": t.reopen_count,
+        "is_log": t.is_log,
         "actions": services.action_keys(user, t),
     }
 
@@ -212,6 +224,7 @@ def ticket_detail(t: Ticket, user) -> dict:
             "action_taken": t.action_taken,
             "parts_used": t.parts_used,
             "work_minutes": t.work_minutes,
+            "cost": money(t.cost),
         }
     files = [
         {
@@ -244,6 +257,7 @@ def ticket_detail(t: Ticket, user) -> dict:
     data.update(
         {
             "description": t.description,
+            "work_date": t.work_date,
             "location": t.location,
             "machine": (
                 {"code": t.machine.code, "name": t.machine.name, "location": t.machine.location}
@@ -254,6 +268,7 @@ def ticket_detail(t: Ticket, user) -> dict:
             "started_at": t.started_at,
             "done_at": t.done_at,
             "closed_at": t.closed_at,
+            "updated_at": t.updated_at,
             "report": report,
             "files": files,
             "events": events,
@@ -277,7 +292,10 @@ def machine_stats(m: Machine) -> dict:
     tickets = Ticket.objects.filter(machine=m)
     return {
         "total": tickets.count(),
-        "last_90": tickets.filter(created_at__gte=now - timedelta(days=90)).count(),
+        "last_90": tickets.filter(  # a log counts from the day the work was done
+            Q(work_date__isnull=True, created_at__gte=now - timedelta(days=90))
+            | Q(work_date__gte=timezone.localdate() - timedelta(days=90))
+        ).count(),
         "active": tickets.filter(status__in=Ticket.ACTIVE).count(),
         "minutes_year": sum(
             v for v in tickets.filter(done_at__gte=now - timedelta(days=365)).values_list("work_minutes", flat=True) if v
@@ -295,4 +313,108 @@ def machine_detail(m: Machine, user, report_url: str) -> dict:
         "report_url": report_url,
         "stats": machine_stats(m),
         "actions": services.machine_action_keys(user, m),
+    }
+
+
+# --- Record sheet and log form --------------------------------------------------------
+
+SHEET_MAX_ROWS = 1000
+SUGGESTIONS = 4
+
+
+def _sheet_tickets(machine_filter: Q):
+    """Finished work, with the date it has on the sheet."""
+    return Ticket.objects.filter(machine_filter, status__in=[S.DONE, S.CLOSED]).annotate(
+        sheet_date=Coalesce(
+            "work_date",
+            TruncDate("done_at"),  # local date
+            TruncDate("closed_at"),
+            TruncDate("created_at"),
+            output_field=DateField(),
+        )
+    )
+
+
+def heading() -> dict:
+    row = LogSheetHeading.load()
+    return {"title": row.title, "form_no": row.form_no}
+
+
+def suggestions(machine_code: str) -> list[dict]:
+    """Texts to reuse from this machine's finished work: most used title first, then latest."""
+    code = (machine_code or "").strip().upper()
+    if not code:
+        return []
+    rows = (
+        _sheet_tickets(Q(machine__code=code))
+        .exclude(action_taken="")
+        .order_by("-sheet_date", "-number")
+        .values_list("title", "action_taken")[:SHEET_MAX_ROWS]
+    )
+    found = {}  # newest first, so the first one seen is the latest and stays ahead on a tie
+    for title, action_taken in rows:
+        title = " ".join(title.split())
+        action_taken = action_taken.replace("\r\n", "\n").strip()
+        # A text the log form would refuse is not worth offering.
+        if not title or not action_taken or len(action_taken) > services.ACTION_TAKEN_MAX:
+            continue
+        entry = found.setdefault(title.casefold(), {"title": title, "action_taken": action_taken, "n": 0})
+        entry["n"] += 1
+    best = sorted(found.values(), key=lambda e: -e["n"])[:SUGGESTIONS]
+    return [{"title": e["title"], "action_taken": e["action_taken"]} for e in best]
+
+
+def _sheet_row(t: Ticket, user) -> dict:
+    closed = t.status == S.CLOSED
+    check = t.checks[-1] if closed and t.checks else None
+    return {
+        "number": t.number,
+        "date": t.sheet_date,
+        "title": t.title,
+        "cause": t.cause,
+        "action_taken": t.action_taken,
+        "parts_used": t.parts_used,
+        "cost": money(t.cost),
+        "worker": display_name(t.assignee) if t.assignee_id else "",
+        "checker": display_name(check.actor) if check and check.actor_id else "",
+        "checked_at": t.closed_at if closed else None,
+        "status": t.status,
+        "files": t.file_count,
+        "is_log": t.is_log,
+        "updated_at": t.updated_at,
+        "actions": services.action_keys(user, t),
+    }
+
+
+def machine_log(machine: Machine, user, year: int | None = None) -> dict:
+    qs = _sheet_tickets(Q(machine=machine))
+    years = list(
+        qs.annotate(y=ExtractYear("sheet_date")).values_list("y", flat=True).order_by("-y").distinct()
+    )
+    if year:
+        qs = qs.filter(sheet_date__year=year)
+    # Over every row of the filter, not only the ones shown (and before the attachment join).
+    totals = qs.aggregate(total=Sum("cost"), count=Count("id"))
+    checks = TicketEvent.objects.filter(code="verify").select_related("actor").order_by("created_at", "id")
+    newest = (
+        qs.select_related("assignee")
+        .annotate(file_count=Count("attachments"))
+        .prefetch_related(Prefetch("events", queryset=checks, to_attr="checks"))
+        .order_by("-sheet_date", "-number")[:SHEET_MAX_ROWS]
+    )
+    tickets = list(newest)[::-1]  # the paper is read oldest first
+    return {
+        "machine": {
+            "code": machine.code,
+            "name": machine.name,
+            "location": machine.location,
+            "is_active": machine.is_active,
+        },
+        "heading": heading(),
+        "years": years,
+        "year": year,
+        "rows": [_sheet_row(t, user) for t in tickets],
+        "total_cost": money(totals["total"] or Decimal("0")),
+        "count": totals["count"],
+        "actions": services.machine_action_keys(user, machine),
     }

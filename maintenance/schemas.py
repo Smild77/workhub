@@ -1,6 +1,7 @@
 """Input / output shapes of the maintenance API (see maintenance/api.py)."""
 
 from datetime import date, datetime
+from datetime import date as Date  # for fields that are themselves called "date"
 from typing import Any
 
 from ninja import Field, Schema
@@ -48,6 +49,7 @@ class TicketPatchIn(Schema):
 
 class NoteIn(Schema):
     note: str = ""
+    updated_at: datetime | None = None  # what the page saw; needed to verify a log
 
 
 class CompleteIn(Schema):
@@ -58,11 +60,33 @@ class CompleteIn(Schema):
     parts_used: str = ""
     work_minutes: int | None = Field(None, ge=0, le=10080)  # up to one week
     note: str = ""
+    cost: str = ""  # text as typed, checked by the service
 
     @field_validator("work_minutes", mode="before")
     @classmethod
     def _minutes(cls, v):
         return _blank_to_none(v)
+
+
+class LogIn(Schema):
+    """Multipart form fields of POST /logs and /logs/{number} (files = "files")."""
+
+    machine: str = ""  # machine code, empty = none
+    location: str = ""
+    work_date: date | None = None
+    title: str = ""
+    action_taken: str = ""
+    cost: str = ""
+
+    @field_validator("work_date", mode="before")
+    @classmethod
+    def _date(cls, v):
+        return _blank_to_none(v)
+
+
+class HeadingIn(Schema):
+    title: str = ""
+    form_no: str = ""
 
 
 class AssignIn(Schema):
@@ -116,6 +140,7 @@ class ReportOut(Schema):
     action_taken: str
     parts_used: str
     work_minutes: int | None
+    cost: str | None
 
 
 class FileOut(Schema):
@@ -157,17 +182,20 @@ class TicketItem(Schema):
     is_active: bool
     age_days: int
     reopen_count: int
+    is_log: bool
     actions: list[str]
 
 
 class TicketDetail(TicketItem):
     description: str
+    work_date: date | None
     location: str
     machine: MachineRefOut | None
     accepted_at: datetime | None
     started_at: datetime | None
     done_at: datetime | None
     closed_at: datetime | None
+    updated_at: datetime
     report: ReportOut | None
     files: list[FileOut]
     events: list[EventOut]
@@ -251,4 +279,57 @@ class MachineDetail(Schema):
     is_active: bool
     report_url: str
     stats: MachineStatsOut
+    actions: list[str]
+
+
+class HeadingOut(Schema):
+    title: str
+    form_no: str
+
+
+class SuggestionOut(Schema):
+    title: str
+    action_taken: str
+
+
+class LogOptionsOut(Schema):
+    can_log: bool
+    can_edit_heading: bool
+    heading: HeadingOut
+    suggestions: list[SuggestionOut]
+
+
+class SheetMachineOut(Schema):
+    code: str
+    name: str
+    location: str
+    is_active: bool
+
+
+class SheetRowOut(Schema):
+    number: str
+    date: Date
+    title: str
+    cause: str
+    action_taken: str
+    parts_used: str
+    cost: str | None
+    worker: str
+    checker: str
+    checked_at: datetime | None
+    status: str
+    files: int
+    is_log: bool
+    updated_at: datetime
+    actions: list[str]
+
+
+class MachineLogOut(Schema):
+    machine: SheetMachineOut
+    heading: HeadingOut
+    years: list[int]
+    year: int | None
+    rows: list[SheetRowOut]
+    total_cost: str
+    count: int
     actions: list[str]
