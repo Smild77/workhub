@@ -12,7 +12,7 @@ The UI is in Thai and English (switch with TH | EN in the menu), works on phones
 
 ## Trying it out
 
-You need Python 3.10 or newer. On Windows, tick "Add python.exe to PATH" when you install it.
+You need Python 3.11 or newer and nothing else. Both launchers below check the PC first. If Python, a package or a firewall rule is missing, they say so, show the command, and ask before running it. On macOS and Linux you install Python itself by hand. When everything is there they just start, with no internet needed. To check without starting the site, run `scripts\check-pc.cmd` (add `--phones` to include the firewall).
 
 **Just on your own machine:**
 
@@ -20,7 +20,7 @@ You need Python 3.10 or newer. On Windows, tick "Add python.exe to PATH" when yo
 scripts\local.cmd
 ```
 
-Then open http://127.0.0.1:8000. It uses SQLite and fills the database with demo data the first time. Every demo account uses the password `demo1234`, including `admin`.
+Then open http://127.0.0.1:8000. It uses SQLite and fills the database with demo data the first time. Every demo account uses the password `demo1234`, including `admin`. Phones can't open this address, so machine QR codes printed from here won't work on them.
 
 **With other people on the same Wi-Fi/LAN** (e.g. a few technicians on their phones):
 
@@ -29,7 +29,9 @@ scripts\pilot.cmd          (Windows)
 ./scripts/pilot.sh         (macOS / Linux)
 ```
 
-It prints a LAN address and a QR code that phones can scan. On the first run `admin` gets the password `admin1234`; the other demo accounts keep `demo1234`. Change them, or add real users from the Users page. If phones can't connect, run the firewall command the script prints, once, in an admin PowerShell. Closing the window or pressing Ctrl+C stops everything.
+It prints a LAN address and a QR code that phones can scan. Use that address on the PC too when you print machine QR codes, because the code contains the address you have open. If this is the first launcher you run, `admin` gets the password `admin1234`; after `local.cmd` it is still `demo1234`. The window shows the one that works. The other demo accounts use `demo1234`. Change them, or add real users from the Users page. Closing the window or pressing Ctrl+C stops everything.
+
+If phones can't connect, answer `y` when the launcher offers to open Windows Firewall for port 8000. Windows then asks for an administrator. On a company PC that is usually IT, and the command to send them is on the screen.
 
 Both of these run in debug mode over plain HTTP. They're for trying things out, not for keeping real data long term. The machine running them has to stay awake.
 
@@ -144,7 +146,9 @@ pytest tests/e2e
 
 If Playwright's Chromium won't start, point it at another one: `E2E_CHROME_PATH=/usr/bin/google-chrome pytest tests/e2e`.
 
-GitHub Actions runs both on every push and pull request: Django tests against PostgreSQL 16 (plus a check for missing migrations), then the browser tests.
+The Windows launchers are tested by running the real `.cmd` files with typed answers: fresh PC, busy port, no internet, broken `.venv`, firewall, no Python. That changes firewall rules, so leave it to CI (`tests/windows/test_launchers.py`). Set `WORKHUB_TEST_WINGET=1` there to install Python for real as well.
+
+GitHub Actions runs all of these on every push and pull request. The Django tests run against PostgreSQL 16, with a check for missing migrations.
 
 ### How the code is laid out
 
@@ -158,9 +162,11 @@ documents/     document forms (spec in docs/DOCUMENTS.md)
 demo/          seed_demo, the demo data
 frontend/      the web pages: plain HTML + Alpine.js, served by nginx, talking to /api
 deploy/        nginx config and HTTPS certificates (certs are not in git)
-scripts/       start, update, backup, restore, certificates, local and pilot launchers
+scripts/       start, update, backup, restore, certificates, local and pilot launchers,
+               and the PC check they run first (check-pc.cmd, check_pc.py)
 pilot/         the LAN pilot runner used by pilot.cmd / pilot.sh
 tests/e2e/     browser tests (Playwright + pytest)
+tests/windows/ runs the .cmd launchers on a real Windows machine (CI)
 ```
 
 Each module keeps its rules in `services.py` (who can do what, in which state, and who gets notified), its reads in `selectors.py`, and a thin `api.py` on top. The frontend never decides permissions on its own; it shows whatever the API says the user can do.

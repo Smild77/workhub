@@ -28,18 +28,6 @@ def is_port_free(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) != 0
 
 
-def check_windows_firewall(port: int) -> bool:
-    """เช็กว่ามี Firewall Rule สำหรับ WorkHub หรือยัง (เฉพาะ Windows)"""
-    if platform.system() != "Windows":
-        return True
-    result = subprocess.run(
-        ["netsh", "advfirewall", "firewall", "show", "rule", f"name=WorkHub Pilot {port}"],
-        capture_output=True,
-        text=True,
-    )
-    return result.returncode == 0
-
-
 def print_qr(url: str) -> None:
     """แสดง QR Code บนหน้าจอ Terminal โดยใช้ qrcode ที่มากับโปรเจค"""
     try:
@@ -71,6 +59,7 @@ def main():
 
     # 2. ตั้งค่า Environment สำหรับโหมด Pilot (รองรับการเข้าจากเครื่องอื่นในวง LAN)
     env = os.environ.copy()
+    env["PYTHONUTF8"] = "1"
     env["DJANGO_DEBUG"] = "1"
     env["WORKHUB_ALLOW_VIEW_AS"] = "1"  # testing aid: admin can use the site as another user
     env["DJANGO_SECURE_COOKIES"] = "0"
@@ -97,23 +86,21 @@ def main():
             env=env, check=True,
         )
 
-    # 4. แจ้งเตือนเรื่อง Windows Firewall ถ้ายังไม่เคยเปิด
-    if not check_windows_firewall(PORT):
-        print("\n[!] แจ้งเตือน: ยังไม่พบกฎ Windows Firewall สำหรับพอร์ต 8000")
-        print("    หากเครื่องช่าง/มือถือเข้าไม่ได้ ให้เปิด PowerShell แบบ Admin แล้วรันคำสั่งนี้ครั้งเดียว:")
-        print(
-            f'    netsh advfirewall firewall add rule name="WorkHub Pilot {PORT}" '
-            f"dir=in action=allow protocol=TCP localport={PORT}"
-        )
+    # 4. ถามจากฐานข้อมูลว่ารหัสไหนใช้ได้จริง (ถ้าเคยรัน local.cmd มาก่อน รหัส admin จะเป็นอีกตัว)
+    login = subprocess.run(
+        [sys.executable, "manage.py", "demo_login"], env=env, check=True, capture_output=True, encoding="utf-8"
+    ).stdout.rstrip()
 
     # 5. แสดงสรุปข้อมูล + QR Code สำหรับทีมทดลอง
     print("\n============================================================")
     print("  WorkHub พร้อมทดลองใช้งานแล้ว!")
     print("============================================================")
-    print(f"  - เปิดบนเครื่องนี้    : http://127.0.0.1:{PORT}/")
-    print(f"  - ให้ช่าง/คนอื่นเข้าที่ : {lan_url}")
-    print(f"  - บัญชีผู้ดูแล       : admin / {ADMIN_PASSWORD} (ถ้ายังไม่ได้เปลี่ยน)")
-    print("  - บัญชีทดลองอื่นๆ     : demo1234 (เปลี่ยนหรือเพิ่มผู้ใช้เองในระบบ)")
+    if lan_ip == "127.0.0.1":
+        print(f"  - เปิดเว็บที่          : {lan_url} (เครื่องนี้ไม่ได้ต่อเน็ต มือถือเข้าไม่ได้)")
+    else:
+        print(f"  - เปิดเว็บที่          : {lan_url} (ใช้ที่อยู่นี้ทั้งคอมและมือถือ)")
+        print("    อย่าเปิดด้วย 127.0.0.1 ตอนพิมพ์ QR เครื่องจักร มือถือสแกนแล้วจะเข้าไม่ได้")
+    print(login)
     print("  - กด Ctrl+C เพื่อหยุดการทำงาน")
     print("============================================================\n")
 

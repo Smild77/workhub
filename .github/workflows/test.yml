@@ -56,3 +56,14 @@ jobs:
       - run: playwright install --with-deps chromium
       - name: Happy paths (repair, review, documents)
         run: pytest tests/e2e
+
+  windows:
+    name: Windows launchers (local.cmd, pilot.cmd)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fresh PC, missing packages, busy port, firewall, no Python
+        run: python -X utf8 tests/windows/test_launchers.py
