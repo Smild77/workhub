@@ -38,6 +38,12 @@
       <textarea id="c_parts" rows="2" x-model="f.parts_used" :placeholder="$t('maintenance.complete.parts_ph')"></textarea>
       <p class="error" x-show="errs.parts_used" x-text="errs.parts_used"></p>
     </div>
+    <div class="field" :class="{'has-error': errs.cost}">
+      <label for="c_cost" data-i18n="maintenance.complete.cost">Cost (baht)</label>
+      <input type="text" id="c_cost" inputmode="decimal" x-model="f.cost">
+      <p class="help" data-i18n="maintenance.complete.cost_help">Total from the receipts</p>
+      <p class="error" x-show="errs.cost" x-text="errs.cost"></p>
+    </div>
     <div class="field" :class="{'has-error': errs.work_minutes}">
       <label for="c_minutes" data-i18n="maintenance.complete.work_minutes">Time spent (minutes)</label>
       <input type="number" id="c_minutes" min="0" max="100000" inputmode="numeric" x-model="f.work_minutes">

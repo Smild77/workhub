@@ -92,6 +92,10 @@ class Ticket(models.Model):
 
     reopen_count = models.PositiveSmallIntegerField("จำนวนครั้งที่ถูกส่งกลับ", default=0)
 
+    cost = models.DecimalField("ค่าใช้จ่าย (บาท)", max_digits=12, decimal_places=2, null=True, blank=True)
+    # Set only for work recorded after the fact (the log form); normal tickets keep null.
+    work_date = models.DateField("วันที่ทำ", null=True, blank=True, db_index=True)
+
     attachments = GenericRelation(Attachment)
 
     class Meta:
@@ -113,6 +117,10 @@ class Ticket(models.Model):
         return self.location or "-"
 
     @property
+    def is_log(self) -> bool:
+        return self.work_date is not None
+
+    @property
     def is_open(self) -> bool:
         return self.status in self.OPEN
 
@@ -132,6 +140,29 @@ class Ticket(models.Model):
         else:
             end = self.closed_at or self.done_at or timezone.now()
         return max(0, (timezone.localdate(end) - timezone.localdate(self.created_at)).days)
+
+
+class LogSheetHeading(models.Model):
+    """Title and form number printed on top of every machine record sheet (one row, pk=1)."""
+
+    title = models.CharField("ชื่อฟอร์ม", max_length=120, blank=True)
+    form_no = models.CharField("เลขที่ฟอร์ม", max_length=40, blank=True)
+
+    class Meta:
+        verbose_name = "หัวใบประวัติเครื่อง"
+        verbose_name_plural = "หัวใบประวัติเครื่อง"
+
+    def __str__(self):
+        return self.title or "หัวใบประวัติเครื่อง"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls) -> "LogSheetHeading":
+        """The saved row, or an empty unsaved one."""
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
 
 
 class TicketEvent(models.Model):

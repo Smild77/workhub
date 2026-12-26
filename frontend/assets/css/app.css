@@ -430,6 +430,7 @@ a.trow:hover { background: var(--surface-2); text-decoration: none; }
 
 /* ---------- Ticket detail ---------- */
 .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 0 0 1.1rem; padding: 0; }
+.steps.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .steps li { list-style: none; font-size: 0.8125rem; color: var(--muted); border-top: 3px solid var(--border); padding-top: 0.3rem; }
 .steps li.done { border-color: var(--primary); color: var(--text); }
 .steps li.current { border-color: var(--primary); color: var(--text); font-weight: 600; }
@@ -473,6 +474,8 @@ table.table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .list td { vertical-align: middle; overflow-wrap: normal; }
 .list .badge { vertical-align: middle; }
 .one-machine .c-place { display: none; }
+/* A repair list inside a narrow card: keep number, title and status, or the title gets no room at all. */
+@media (min-width: 900px) { .in-card .list tr > :nth-child(n+3):nth-child(-n+5) { display: none; } }
 .list .c-title a { color: var(--text); font-weight: 500; display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
 .list .c-title a:hover { text-decoration: none; }
 .list .c-title a::after { content: ""; position: absolute; inset: 0; }
@@ -663,8 +666,10 @@ button.trow { width: 100%; text-align: left; background: none; border: 0; font: 
 .route-preview ol { margin: 0; padding-left: 1.1rem; }
 .route-preview li { margin-bottom: 0.25rem; }
 .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
-.seg button { background: var(--surface); border: 0; font: inherit; padding: 0.4rem 0.8rem; cursor: pointer; color: var(--text); }
-.seg button.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
+.seg button, .seg a { background: var(--surface); border: 0; font: inherit; padding: 0.4rem 0.8rem; cursor: pointer; color: var(--text); }
+.seg a { display: inline-flex; align-items: center; }
+.seg a:hover { text-decoration: none; }
+.seg button.active, .seg a.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
 .stuck-note { color: var(--danger); font-weight: 600; }
 .notfound-box { text-align: center; padding: 2rem 1rem; }
 
@@ -997,7 +1002,7 @@ dialog.wh-dialog::backdrop { background: var(--scrim); }
   .tabs a { padding: 0.75rem 0 0.7rem; }
   .menu a, .menu button { min-height: 44px; }
   .chip button { width: 2.25rem; height: 2.25rem; }
-  .seg button { min-height: 44px; }
+  .seg button, .seg a { min-height: 44px; }
 }
 .tip summary { position: relative; }
 .tip summary::after { content: ""; position: absolute; inset: -12px; } /* 44px hit area, the circle stays 20px */

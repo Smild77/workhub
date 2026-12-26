@@ -23,16 +23,16 @@
         <p class="sub row gap-0-1">
           <span x-text="t.number"></span>
           <span class="badge" :class="'s-' + t.status" x-text="$t('maintenance.status.' + t.status)"></span>
-          <span class="badge" x-show="t.priority >= 3"><span class="prio" :class="'p-' + t.priority" aria-hidden="true"></span><span x-text="$t('maintenance.priority.' + t.priority)"></span></span>
+          <span class="badge" x-show="!t.is_log && t.priority >= 3"><span class="prio" :class="'p-' + t.priority" aria-hidden="true"></span><span x-text="$t('maintenance.priority.' + t.priority)"></span></span>
           <span class="badge overdue" x-show="t.is_overdue" x-text="$t('maintenance.overdue')"></span>
           <span class="badge" x-show="t.reopen_count" :title="$t('maintenance.reopened_hint')" x-text="$t('maintenance.reopened', {n: t.reopen_count})"></span>
           <a href="/help.html#status" class="muted fs-sm" x-text="$t('maintenance.what_status')">What does this status mean?</a>
         </p>
       </div>
-      <a class="btn secondary small" x-show="can('edit')" :href="'/maintenance/new.html?edit=' + encodeURIComponent(t.number)" x-text="$t('maintenance.edit_ticket')">Edit request</a>
+      <a class="btn secondary small" x-show="can('edit')" :href="'/maintenance/' + (t.is_log ? 'log' : 'new') + '.html?edit=' + encodeURIComponent(t.number)" x-text="$t(t.is_log ? 'maintenance.edit_log' : 'maintenance.edit_ticket')">Edit request</a>
     </div>
 
-    <ol class="steps" x-show="steps.length" :aria-label="$t('maintenance.progress')">
+    <ol class="steps" :class="{three: t.is_log}" x-show="steps.length" :aria-label="$t('maintenance.progress')">
       <template x-for="s in steps" :key="s.key"><li :class="s.state" x-text="$t('maintenance.step.' + s.key)"></li></template>
     </ol>
 
@@ -44,7 +44,7 @@
           <!--# include virtual="/partials/ticket-actions.html" -->
         </section>
 
-        <section class="card">
+        <section class="card" x-show="!t.is_log">
           <h2 x-text="$t('maintenance.detail.reported')">What was reported</h2>
           <p class="prewrap" x-show="t.description" x-text="t.description"></p>
           <p class="muted" x-show="!t.description" x-text="$t('maintenance.detail.no_description')">No extra details.</p>
@@ -57,11 +57,14 @@
         <section class="card" x-show="t.report || t.status === 'done' || t.status === 'closed'">
           <h2 x-text="$t('maintenance.report_card.title')">Repair report</h2>
           <dl class="kv">
-            <dt x-text="$t('maintenance.report_card.cause')">Cause</dt><dd class="prewrap" x-text="(t.report && t.report.cause) || '-'"></dd>
-            <dt x-text="$t('maintenance.report_card.action_taken')">What was done</dt><dd class="prewrap" x-text="(t.report && t.report.action_taken) || '-'"></dd>
-            <dt x-text="$t('maintenance.report_card.parts_used')">Parts used</dt><dd class="prewrap" x-text="(t.report && t.report.parts_used) || '-'"></dd>
-            <dt x-text="$t('maintenance.report_card.work_minutes')">Time spent</dt><dd x-text="t.report && t.report.work_minutes ? $t('maintenance.minutes', {n: t.report.work_minutes}) : '-'"></dd>
-            <dt x-text="$t('maintenance.report_card.done_at')">Repaired on</dt><dd x-text="t.done_at ? $fmt.datetime(t.done_at) : '-'"></dd>
+            <template x-if="t.is_log"><dt x-text="$t('maintenance.report_card.work_date')">Date of work</dt></template>
+            <template x-if="t.is_log"><dd x-text="$fmt.date(t.work_date)"></dd></template>
+            <dt x-show="!t.is_log || (t.report && t.report.cause)" x-text="$t('maintenance.report_card.cause')">Cause</dt><dd class="prewrap" x-show="!t.is_log || (t.report && t.report.cause)" x-text="(t.report && t.report.cause) || '-'"></dd>
+            <dt x-text="$t('maintenance.report_card.action_taken')">What was done</dt><dd class="prewrap wrap-any" x-text="(t.report && t.report.action_taken) || '-'"></dd>
+            <dt x-show="!t.is_log || (t.report && t.report.parts_used)" x-text="$t('maintenance.report_card.parts_used')">Parts used</dt><dd class="prewrap" x-show="!t.is_log || (t.report && t.report.parts_used)" x-text="(t.report && t.report.parts_used) || '-'"></dd>
+            <dt x-text="$t('maintenance.report_card.cost')">Cost</dt><dd x-text="(t.report && mx.money(t.report.cost)) || '-'"></dd>
+            <dt x-show="!t.is_log || (t.report && t.report.work_minutes)" x-text="$t('maintenance.report_card.work_minutes')">Time spent</dt><dd x-show="!t.is_log || (t.report && t.report.work_minutes)" x-text="t.report && t.report.work_minutes ? $t('maintenance.minutes', {n: t.report.work_minutes}) : '-'"></dd>
+            <dt x-show="!t.is_log" x-text="$t('maintenance.report_card.done_at')">Repaired on</dt><dd x-show="!t.is_log" x-text="t.done_at ? $fmt.datetime(t.done_at) : '-'"></dd>
           </dl>
           <template x-if="filesAfter.length">
             <div class="mt-075"><h3 x-text="$t('maintenance.files.after')">Photos after repair</h3>
@@ -113,14 +116,14 @@
             <dt x-text="$t('maintenance.info.machine')">Machine</dt>
             <dd><template x-if="t.machine"><span><a :href="'/maintenance/machine.html?code=' + encodeURIComponent(t.machine.code)" x-text="t.machine.code"></a> <span x-text="t.machine.name"></span></span></template><template x-if="!t.machine"><span>-</span></template></dd>
             <dt x-text="$t('maintenance.info.area')">Area</dt><dd x-text="t.location || (t.machine && t.machine.location) || '-'"></dd>
-            <dt x-text="$t('maintenance.info.priority')">Priority</dt><dd x-text="$t('maintenance.priority.' + t.priority)"></dd>
-            <dt x-text="$t('maintenance.info.reporter')">Reported by</dt><dd x-text="t.reporter.name"></dd>
+            <dt x-show="!t.is_log" x-text="$t('maintenance.info.priority')">Priority</dt><dd x-show="!t.is_log" x-text="$t('maintenance.priority.' + t.priority)"></dd>
+            <dt x-show="!t.is_log" x-text="$t('maintenance.info.reporter')">Reported by</dt><dd x-show="!t.is_log" x-text="t.reporter.name"></dd>
             <dt x-text="$t('maintenance.info.technician')">Technician</dt>
             <dd><span x-show="t.assignee" x-text="t.assignee ? t.assignee.name : ''"></span><span class="muted" x-show="!t.assignee" x-text="$t('maintenance.info.none_yet')">None yet</span></dd>
-            <dt x-text="$t('maintenance.info.reported_at')">Reported</dt><dd x-text="$fmt.datetime(t.created_at)"></dd>
-            <dt x-text="$t('maintenance.info.due')">Due</dt>
-            <dd><span x-show="t.due_date" x-text="$fmt.date(t.due_date)"></span><span class="muted" x-show="!t.due_date" x-text="$t('maintenance.info.no_due')">Not set</span></dd>
-            <dt x-text="t.is_active ? $t('maintenance.info.open_for') : $t('maintenance.info.took')"></dt><dd x-text="$t('maintenance.days_n', {n: t.age_days})"></dd>
+            <dt x-text="$t(t.is_log ? 'maintenance.info.logged_at' : 'maintenance.info.reported_at')">Reported</dt><dd x-text="$fmt.datetime(t.created_at)"></dd>
+            <dt x-show="!t.is_log" x-text="$t('maintenance.info.due')">Due</dt>
+            <dd x-show="!t.is_log"><span x-show="t.due_date" x-text="$fmt.date(t.due_date)"></span><span class="muted" x-show="!t.due_date" x-text="$t('maintenance.info.no_due')">Not set</span></dd>
+            <dt x-show="!t.is_log" x-text="t.is_active ? $t('maintenance.info.open_for') : $t('maintenance.info.took')"></dt><dd x-show="!t.is_log" x-text="$t('maintenance.days_n', {n: t.age_days})"></dd>
           </dl>
         </section>
 

@@ -10,6 +10,17 @@ the rules can be tested without HTTP.
 
     ยกเลิก: ทำได้ตอน "รอรับงาน" หรือ "รับงานแล้ว" (ผู้แจ้ง หรือผู้ดูแลหมวด)
 
+A "log" (Ticket.work_date set) is work recorded after it was done, by a technician or
+a manager (can_log), who is both reporter and assignee. It starts at "รอตรวจรับ":
+
+    บันทึก ──▶ รอตรวจรับ ──ตรวจ (manager, not the author)──▶ ปิดงาน
+                 ▲   │ ส่งกลับ
+                 │   ▼
+                กำลังซ่อม (sent back; update_log sends it again)
+
+    No accept / start / wait_parts / complete / assign. Edit (update_log only, not
+    update_ticket) and cancel: author or manager, while "รอตรวจรับ" or sent back.
+
 Everything the frontend shows is a CODE it translates itself; the Thai `text` /
 `message` stored next to a code is only a fallback.
 
@@ -25,18 +36,30 @@ Errors (English message, code, params["field"]):
     assignee_not_allowed   field assignee_id      assignee has no USE level
     assignee_not_found  field assignee_id
     comment_empty       field text                comment with no text and no files
+    required            field work_date           log without a date of work
+    work_date_future    field work_date           date of work after today (local date)
+    invalid_date        field work_date           date of work before 2000-01-01
+    action_taken_required / too_long   field action_taken   log: empty / over 2000 characters
+    invalid_number / too_large   field cost       not a plain amount / over 9,999,999,999.99
+    too_long            field title / form_no     record sheet heading
+    required            field updated_at          verify on a log over the API without the stamp the page saw
     invalid_code        field code                machine code not [A-Z0-9][A-Z0-9_-]*
     code_taken          field code                machine code already exists
     invalid_file_type / file_too_large  field files   (from core.services.validate_upload)
   PermissionDenied (403 forbidden)  this user could never do it on this ticket
   Conflict (409)  "status_changed": the user's role is fine but the ticket's
                   status no longer allows it (someone else got there first)
+  Conflict (409)  "entry_changed": verify on a log that was edited after the page
+                  loaded it (nobody signs what they did not see)
 
 Timeline events (TicketEvent.code, params):
   created                      {}
   accept|start|wait_parts|complete|verify|reject|cancel   {}   (kind "status"; note holds the reason)
   assigned                     {"assignee": <name>}
   unassigned                   {}
+  logged                       {}   (kind "created", to_status "done")
+  log_resent                   {}   (kind "status", in_progress -> done)
+  reject on a log              {"log": true}
   edited                       {"fields": ["title", "priority", ...]}
   comment                      {"files": <number of files>}     (note holds the text)
 
@@ -55,12 +78,16 @@ chars) where listed:
   maintenance.rejected     to assignee   number, title, actor, note
   maintenance.cancelled    to assignee   number, title, actor, note
   maintenance.comment      to reporter + assignee   number, title, actor
+  maintenance.logged       to managers except the author (none: superusers)   number, title, place, actor
+  maintenance.log_checked  to assignee (verify of a log)   number, title, actor
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -73,10 +100,10 @@ from core.cache import forget
 from core.errors import Conflict
 from core.models import Level
 from core.permissions import get_level, user_ids_with_level
-from core.services import audit, next_document_number, notify, save_attachments
+from core.services import audit, next_document_number, notify, save_attachments, validate_upload
 from core.templatetags.workhub import display_name
 
-from .models import MODULE, Machine, Ticket, TicketEvent
+from .models import MODULE, LogSheetHeading, Machine, Ticket, TicketEvent
 
 S = Ticket.Status
 
@@ -189,6 +216,14 @@ def assignable_users():
 
 # --- Permission checks -----------------------------------------------------------
 
+# A log can be changed until it is checked: waiting, or sent back.
+LOG_OPEN = frozenset({S.DONE, S.IN_PROGRESS})
+
+
+def can_log(user) -> bool:
+    level = get_level(user, MODULE)
+    return level >= Level.USE and (is_technician(user) or level >= Level.MANAGE)
+
 
 def _check(user, ticket: Ticket, key: str) -> tuple[bool, bool]:
     """(role_ok, state_ok): may this kind of user ever do `key` on this
@@ -202,6 +237,14 @@ def _check(user, ticket: Ticket, key: str) -> tuple[bool, bool]:
     status = ticket.status
 
     action = ACTIONS.get(key)
+    if ticket.is_log:
+        if key in {"accept", "start", "wait_parts", "complete", "assign"}:
+            return False, False
+        if key in {"verify", "reject"}:
+            # Never the author, even if somebody changed the assignee in the admin.
+            return manage and not is_reporter and not is_assignee, status in action.from_statuses
+        if key in {"cancel", "edit"}:
+            return is_reporter or manage, status in LOG_OPEN
     if key == "accept":
         return (
             is_assignee or is_technician(user) or manage,
@@ -253,6 +296,8 @@ def machine_action_keys(user, machine: Machine) -> list[str]:
         keys.append("edit")
     if level >= Level.USE and machine.is_active:
         keys.append("report")
+    if machine.is_active and can_log(user):
+        keys.append("log")
     return keys
 
 
@@ -389,6 +434,8 @@ def update_ticket(ticket: Ticket, user, data: dict, request=None) -> Ticket:
     """Edit the reporter-supplied fields. Only keys present in `data` change:
     title, description, machine (Machine | None), location, priority, due_date."""
     ticket = Ticket.objects.select_for_update().get(pk=ticket.pk)
+    if ticket.is_log:  # a log is edited as a whole form, see update_log
+        raise PermissionDenied("forbidden")
     _require(user, ticket, "edit")
 
     new = {}
@@ -424,6 +471,175 @@ def update_ticket(ticket: Ticket, user, data: dict, request=None) -> Ticket:
         audit(user, MODULE, "ticket_edit", f"{text} ใน {_label(ticket)}", ticket, request)
         _changed()
     return ticket
+
+
+# --- Work recorded after the fact (the log form) ----------------------------------
+
+EARLIEST_WORK_DATE = date(2000, 1, 1)
+ACTION_TAKEN_MAX = 2000
+MAX_COST = Decimal("9999999999.99")
+_COST_RE = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
+_THAI_DIGITS = str.maketrans("๐๑๒๓๔๕๖๗๘๙", "0123456789")
+
+LOG_FIELDS = ["title", "machine", "location", "work_date", "action_taken", "cost"]
+
+
+def _clean_cost(value) -> Decimal | None:
+    """Money as typed ("2,345.50", Thai digits too). Empty -> None."""
+    text = re.sub(r"[\s,]", "", "" if value is None else str(value)).translate(_THAI_DIGITS)
+    if not text:
+        return None
+    if not _COST_RE.fullmatch(text):
+        raise _invalid("Cost must be a number with at most 2 decimals", "invalid_number", "cost")
+    amount = Decimal(text)
+    if amount > MAX_COST:
+        raise _invalid("Cost is too large", "too_large", "cost")
+    return amount.quantize(Decimal("0.01"))
+
+
+def _clean_work_date(value) -> date:
+    if value is None:
+        raise _invalid("Date of work is required", "required", "work_date")
+    if value > timezone.localdate():
+        raise _invalid("Date of work cannot be in the future", "work_date_future", "work_date")
+    if value < EARLIEST_WORK_DATE:
+        raise _invalid("Date of work is too old", "invalid_date", "work_date")
+    return value
+
+
+def _clean_log(data: dict, files: list) -> dict:
+    """Every value of the log form, checked before anything is written (files included)."""
+    work_date = _clean_work_date(data.get("work_date"))
+    title = _clean_title(" ".join((data.get("title") or "").split()))  # one line on the sheet
+    # Browsers send textarea line breaks as CRLF in multipart forms.
+    action_taken = (data.get("action_taken") or "").replace("\r\n", "\n").strip()
+    if not action_taken:
+        raise _invalid("Describe what was done", "action_taken_required", "action_taken")
+    if len(action_taken) > ACTION_TAKEN_MAX:
+        raise _invalid("The description is too long", "too_long", "action_taken")
+    cost = _clean_cost(data.get("cost"))
+    location = _clean_location(data.get("location"))
+    machine = data.get("machine")
+    if machine is None and not location:
+        raise _invalid("Pick a machine or give a location", "place_required", "location")
+    for f in files:
+        validate_upload(f)
+    return {
+        "title": title,
+        "machine": machine,
+        "location": location,
+        "work_date": work_date,
+        "action_taken": action_taken,
+        "cost": cost,
+    }
+
+
+def _notify_logged(ticket: Ticket, user) -> None:
+    """Tell whoever can check this log. The author cannot, so with no other manager
+    the system administrators are told."""
+    recipients = manager_ids() - {user.pk}
+    if not recipients:
+        recipients = set(
+            get_user_model().objects.filter(is_active=True, is_superuser=True).values_list("id", flat=True)
+        )
+    name = display_name(user)
+    notify(
+        recipients,
+        f"{name} บันทึกงานซ่อม {_label(ticket)} · {ticket.place} รอคุณตรวจ",
+        ticket.get_absolute_url(),
+        MODULE,
+        actor=user,
+        code="maintenance.logged",
+        params=_np(ticket, place=ticket.place, actor=name),
+    )
+
+
+@transaction.atomic
+def log_repair(user, data: dict, files=None, request=None) -> Ticket:
+    """Record work that is already done: {machine: Machine | None, location, work_date,
+    title, action_taken, cost}. The ticket starts at "done", waiting to be checked."""
+    if not can_log(user):
+        raise PermissionDenied("forbidden")
+    files = list(files or [])
+    values = _clean_log(data, files)
+    now = timezone.now()
+    ticket = Ticket(
+        number=next_document_number("MR"),
+        status=S.DONE,
+        reporter=user,
+        assignee=user,
+        created_at=now,
+        done_at=now,
+        **values,
+    )
+    ticket.save()
+    _event(ticket, user, TicketEvent.Kind.CREATED, text="บันทึกงานที่ทำแล้ว", to_status=S.DONE, code="logged")
+    if files:
+        save_attachments(ticket, files, MODULE, user, kind="after")
+    _notify_logged(ticket, user)
+    audit(user, MODULE, "ticket_log", f"บันทึกงานซ่อม {_label(ticket)}", ticket, request)
+    _changed()
+    return ticket
+
+
+@transaction.atomic
+def update_log(ticket: Ticket, user, data: dict, files=None, request=None) -> Ticket:
+    """Save the whole log form again. A log that was sent back goes to "done" again."""
+    ticket = Ticket.objects.select_for_update().get(pk=ticket.pk)
+    if not ticket.is_log:
+        raise PermissionDenied("forbidden")
+    _require(user, ticket, "edit")
+    files = list(files or [])
+    values = _clean_log(data, files)
+
+    changed = [name for name in LOG_FIELDS if getattr(ticket, name) != values[name]]
+    resend = ticket.status == S.IN_PROGRESS
+    if not (changed or files or resend):
+        return ticket
+    for name in changed:
+        setattr(ticket, name, values[name])
+    if resend:
+        ticket.status = S.DONE
+        ticket.done_at = timezone.now()
+    ticket.save()
+
+    text = ""
+    if changed:
+        text = "แก้ไข " + ", ".join(str(Ticket._meta.get_field(n).verbose_name) for n in changed)
+        _event(ticket, user, TicketEvent.Kind.EDITED, text=text, code="edited", params={"fields": changed})
+    if files:
+        save_attachments(ticket, files, MODULE, user, kind="after")
+        text = text or f"แนบไฟล์ {len(files)} ไฟล์"
+    if resend:
+        text = text or "แก้แล้วส่งตรวจอีกครั้ง"
+        _event(
+            ticket,
+            user,
+            TicketEvent.Kind.STATUS,
+            text="แก้แล้วส่งตรวจอีกครั้ง",
+            from_status=S.IN_PROGRESS,
+            to_status=S.DONE,
+            code="log_resent",
+        )
+        _notify_logged(ticket, user)
+    audit(user, MODULE, "ticket_edit", f"{text} ใน {_label(ticket)}", ticket, request)
+    _changed()
+    return ticket
+
+
+@transaction.atomic
+def save_heading(user, data: dict, request=None) -> LogSheetHeading:
+    """Title and form number of the machine record sheet (managers only)."""
+    _require_manage(user)
+    values = {}
+    for name in ("title", "form_no"):
+        value = (data.get(name) or "").strip()
+        if len(value) > LogSheetHeading._meta.get_field(name).max_length:
+            raise _invalid("Text is too long", "too_long", name)
+        values[name] = value
+    heading, _ = LogSheetHeading.objects.update_or_create(pk=1, defaults=values)
+    audit(user, MODULE, "log_heading", f"แก้หัวใบประวัติเครื่อง {heading.title} {heading.form_no}".strip(), heading, request)
+    return heading
 
 
 # --- Assignment ------------------------------------------------------------------
@@ -497,9 +713,33 @@ _NOTIFY = {
 _NOTE_FIELD = {"wait_parts", "reject", "cancel"}  # notification params carry the note
 
 
+def _milliseconds(moment):
+    return moment.replace(microsecond=moment.microsecond // 1000 * 1000)
+
+
+def _check_seen(ticket: Ticket, seen, required: bool) -> None:
+    """`seen` is the `updated_at` the checker's page showed; anything newer means the entry
+    was edited since. The API prints times to the millisecond, so that is compared."""
+    if seen is None:
+        if required:
+            raise _invalid("Reload the page and check the entry again", "required", "updated_at")
+    elif _milliseconds(ticket.updated_at) != _milliseconds(seen):
+        raise Conflict("entry_changed", "The entry was edited, look at it again before signing")
+
+
 @transaction.atomic
-def perform(ticket: Ticket, user, key: str, note: str = "", request=None, report: dict | None = None) -> Ticket:
-    """Run one workflow action. `report` is required for "complete"."""
+def perform(
+    ticket: Ticket,
+    user,
+    key: str,
+    note: str = "",
+    request=None,
+    report: dict | None = None,
+    seen=None,
+    require_seen: bool = False,
+) -> Ticket:
+    """Run one workflow action. `report` is required for "complete". `seen` / `require_seen`
+    only matter when signing off a log (see _check_seen)."""
     action = ACTIONS.get(key)
     if action is None:
         raise WorkflowError(f"Unknown action {key}")
@@ -507,6 +747,8 @@ def perform(ticket: Ticket, user, key: str, note: str = "", request=None, report
     # Re-read with a row lock so two people clicking at once cannot both win.
     ticket = Ticket.objects.select_for_update().get(pk=ticket.pk)
     _require(user, ticket, key)
+    if key == "verify" and ticket.is_log:
+        _check_seen(ticket, seen, require_seen)
 
     note = (note or "").strip()
     if action.needs_note and not note:
@@ -525,9 +767,11 @@ def perform(ticket: Ticket, user, key: str, note: str = "", request=None, report
     elif key == "complete":
         if not report or not (report.get("action_taken") or "").strip():
             raise _invalid("Describe what was done", "action_taken_required", "action_taken")
+        cost = _clean_cost(report.get("cost"))
         for field in ("cause", "action_taken", "parts_used", "work_minutes"):
             if field in report:
                 setattr(ticket, field, report[field])
+        ticket.cost = cost
         ticket.done_at = now
     elif key == "verify":
         ticket.closed_at = now
@@ -540,6 +784,12 @@ def perform(ticket: Ticket, user, key: str, note: str = "", request=None, report
     ticket.status = action.to_status
     ticket.save()
 
+    params = None
+    if ticket.is_log:
+        if key == "reject":
+            params = {"log": True}
+    elif key in {"verify", "reject"} and user.pk != ticket.reporter_id:
+        params = {"on_behalf_of": display_name(ticket.reporter)}
     _event(
         ticket,
         user,
@@ -549,10 +799,12 @@ def perform(ticket: Ticket, user, key: str, note: str = "", request=None, report
         from_status=from_status,
         to_status=action.to_status,
         code=key,
-        params={"on_behalf_of": display_name(ticket.reporter)} if key in {"verify", "reject"} and user.pk != ticket.reporter_id else None,
+        params=params,
     )
 
     who, code, template = _NOTIFY[key]
+    if ticket.is_log and key == "verify":
+        code, template = "maintenance.log_checked", "{actor} ตรวจ {label} แล้ว ปิดงาน"
     target = ticket.reporter if who == "reporter" else ticket.assignee
     if target is not None:
         short_note = truncatechars(note, 80)

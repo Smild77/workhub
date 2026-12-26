@@ -1,0 +1,7 @@
+<!-- Report a problem, or record work that is already done. The surrounding x-data has `f.machine`, `canLog` and `editNo`. -->
+<template x-if="canLog && !editNo">
+  <nav class="seg mb-1" x-data="{log: location.pathname === '/maintenance/log.html'}" :aria-label="$t('maintenance.log.mode_aria')">
+    <a :href="'/maintenance/new.html' + (f.machine ? '?machine=' + encodeURIComponent(f.machine) : '')" :class="{active: !log}" :aria-current="log ? null : 'page'" x-text="$t('maintenance.log.mode_report')"></a>
+    <a :href="'/maintenance/log.html' + (f.machine ? '?machine=' + encodeURIComponent(f.machine) : '')" :class="{active: log}" :aria-current="log ? 'page' : null" x-text="$t('maintenance.log.mode_log')"></a>
+  </nav>
+</template>

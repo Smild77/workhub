@@ -1,4 +1,11 @@
 <!-- What this person can do with the repair now. The surrounding x-data is maintTicketPage from ticket.js. -->
+<!-- A recorded job that was sent back: why, and the way to correct it. -->
+<template x-if="t.is_log && t.status === 'in_progress'">
+  <div class="actions mb-05">
+    <div class="info-note prewrap wrap-any m-0" x-show="sentBack" x-text="$t('maintenance.log.sent_back', {note: sentBack})"></div>
+    <a class="btn block" x-show="can('edit')" :href="'/maintenance/log.html?edit=' + encodeURIComponent(t.number)" x-text="$t('maintenance.log.resend')"></a>
+  </div>
+</template>
 <div class="actions" x-show="actionKeys.length" x-cloak>
   <template x-for="k in actionKeys" :key="k">
     <div>
@@ -10,20 +17,20 @@
       </template>
       <template x-if="!needsNote(k) && k !== 'complete'">
         <div>
-          <button type="button" class="btn block" :class="btnStyle(k)" :disabled="busy" @click="run(k)" x-text="$t('maintenance.action.' + k)"></button>
+          <button type="button" class="btn block" :class="btnStyle(k)" :disabled="busy" @click="run(k)" x-text="actionText(k)"></button>
           <p class="help muted m-0 mt-025 fs-sm" x-show="hasHint(k)" x-text="hasHint(k) ? $t('maintenance.action_hint.' + k) : ''"></p>
         </div>
       </template>
       <template x-if="needsNote(k)">
         <div class="action-note">
-          <button type="button" class="btn block" :class="btnStyle(k)" @click="toggleNote(k)" x-text="$t('maintenance.action.' + k)"></button>
+          <button type="button" class="btn block" :class="btnStyle(k)" @click="toggleNote(k)" x-text="actionText(k)"></button>
           <form class="note-box mt-05" x-show="openNote === k" x-cloak @submit.prevent="run(k, noteText)" novalidate>
             <div class="field" :class="{'has-error': noteError}">
-              <label :for="'note-' + k"><span x-text="$t('maintenance.note_label.' + k)"></span> <span class="req">*</span></label>
+              <label :for="'note-' + k"><span x-text="noteLabel(k)"></span> <span class="req">*</span></label>
               <textarea :id="'note-' + k" rows="2" x-model="noteText"></textarea>
               <p class="error" x-show="noteError" x-text="noteError"></p>
             </div>
-            <button class="btn" :class="k === 'reject' ? 'danger' : 'secondary'" type="submit" :disabled="busy" x-text="$t('maintenance.confirm_action', {label: $t('maintenance.action.' + k)})"></button>
+            <button class="btn" :class="k === 'reject' ? 'danger' : 'secondary'" type="submit" :disabled="busy" x-text="$t('maintenance.confirm_action', {label: actionText(k)})"></button>
           </form>
         </div>
       </template>

@@ -15,6 +15,8 @@
     </div>
   </div>
 
+  <!--# include virtual="/partials/repair-mode.html" -->
+
   <div class="err-box" x-show="loadError" x-cloak role="alert" x-text="loadError"></div>
   <div class="card mb-1 maxw-720" x-show="notice" x-cloak><span x-text="notice"></span></div>
 
@@ -32,7 +34,7 @@
       <div>
         <hr>
         <p class="m-0 mb-03"><b x-text="$t('maintenance.form.recent_open')">This machine already has open requests.</b> <span x-text="$t('maintenance.form.recent_hint')">If it is the same problem, add a comment to the existing one instead.</span></p>
-        <!--# include virtual="/partials/ticket-rows.html" -->
+        <div class="in-card"><!--# include virtual="/partials/ticket-rows.html" --></div>
       </div>
     </template>
   </div>
